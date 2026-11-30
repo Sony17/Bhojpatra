@@ -54,13 +54,22 @@ function toYmd(d: Date) {
 }
 
 /** `trustBadges={false}` drops the four-badge strip under the booking bar;
- * `cta` replaces the booking button label. Both used by /home-recreate. */
+ * `cta` replaces the booking button label; `browseVenues` turns the second
+ * button into "Explore venues" (→ /venues); `giftBoxes` adds a third
+ * "Explore gift boxes" button (→ /baina-box). All used by /home-recreate. */
 export default function Hero({
   trustBadges = true,
   cta,
+  headlineTop = true,
+  browseVenues = false,
+  giftBoxes = false,
 }: {
   trustBadges?: boolean;
   cta?: { en: string; hi: string };
+  browseVenues?: boolean;
+  giftBoxes?: boolean;
+  /** false hides the small uppercase line above the big headline. */
+  headlineTop?: boolean;
 }) {
   const { lang, t } = useLang();
   const { hero, occasions: homeOccasions } = useHomeContent();
@@ -168,7 +177,8 @@ export default function Hero({
   const vendorsHref = `/book/stall?${stallParams.toString()}`;
 
   const ctaLabel = cta ? (lang === "hi" ? cta.hi : cta.en) : lang === "hi" ? hero.ctaHi : hero.cta;
-  const browseLabel = t("Explore food stalls", "फूड स्टॉल देखें");
+  const browseLabel = browseVenues ? t("Explore venues", "वेन्यू देखें") : t("Explore food stalls", "फूड स्टॉल देखें");
+  const browseHref = browseVenues ? "/venues" : vendorsHref;
 
   const fieldLabel =
     "block truncate text-[8px] font-bold uppercase tracking-[0.12em] text-ink/65 sm:text-[10px] sm:tracking-[0.16em]";
@@ -285,7 +295,7 @@ export default function Hero({
           <a
             href={bookHref}
             aria-label={ctaLabel}
-            className="btn-sheen flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-maroon px-3 py-2.5 text-[12px] font-bold tracking-wide text-white shadow-brand transition-all duration-200 hover:shadow-pop active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-5 sm:text-[13px]"
+            className={`btn-sheen flex flex-1 items-center ${giftBoxes ? "col-span-2" : ""} justify-center gap-1.5 rounded-xl bg-maroon px-3 py-2.5 text-[12px] font-bold tracking-wide text-white shadow-brand transition-all duration-200 hover:shadow-pop active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-5 sm:text-[13px]`}
           >
             <ChefHat className="h-3.5 w-3.5 shrink-0" />
             <span className="whitespace-nowrap">{ctaLabel}</span>
@@ -295,16 +305,16 @@ export default function Hero({
             type="button"
             onClick={() => setFeastInterestOpen(true)}
             aria-label={ctaLabel}
-            className="btn-sheen flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-maroon px-3 py-2.5 text-[12px] font-bold tracking-wide text-white shadow-brand transition-all duration-200 hover:shadow-pop active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-5 sm:text-[13px]"
+            className={`btn-sheen flex flex-1 items-center ${giftBoxes ? "col-span-2" : ""} justify-center gap-1.5 rounded-xl bg-maroon px-3 py-2.5 text-[12px] font-bold tracking-wide text-white shadow-brand transition-all duration-200 hover:shadow-pop active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-5 sm:text-[13px]`}
           >
             <ChefHat className="h-3.5 w-3.5 shrink-0" />
             <span className="whitespace-nowrap">{ctaLabel}</span>
           </button>
         )}
         <a
-          href={vendorsHref}
+          href={browseHref}
           aria-label={browseLabel}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-maroon/15 bg-cream/50 px-3 py-2.5 text-[12px] font-bold tracking-wide text-maroon transition-all duration-200 hover:border-maroon hover:bg-cream active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-4 sm:text-[13px]"
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-cream bg-cream px-3 py-2.5 text-[12px] font-bold tracking-wide text-maroon transition-all duration-200 hover:border-maroon hover:bg-cream active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-4 sm:text-[13px]"
         >
           <svg
             aria-hidden="true"
@@ -316,11 +326,39 @@ export default function Hero({
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
+            {browseVenues ? (
+              <path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6" />
+            ) : (
+              <>
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </>
+            )}
           </svg>
           <span className="whitespace-nowrap">{browseLabel}</span>
         </a>
+        {giftBoxes && (
+          <a
+            href="/baina-box"
+            aria-label={t("Explore gift boxes", "गिफ्ट बॉक्स देखें")}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-maroon bg-white px-3 py-2.5 text-[12px] font-bold tracking-wide text-maroon transition-all duration-200 hover:bg-maroon hover:text-white active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-4 sm:text-[13px]"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="h-3.5 w-3.5 shrink-0"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="3" y="8" width="18" height="4" rx="1" />
+              <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
+            </svg>
+            <span className="whitespace-nowrap">{t("Explore gift boxes", "गिफ्ट बॉक्स देखें")}</span>
+          </a>
+        )}
       </div>
     </div>
   );
@@ -363,10 +401,12 @@ export default function Hero({
       <div className="relative mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-end px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] pt-[calc(5.75rem+var(--safe-top))]  sm:px-8 sm:pb-10 sm:pt-[calc(6.5rem+var(--safe-top))] lg:px-6 lg:pb-12 lg:pt-[calc(7.5rem+var(--safe-top))]">
         <div className="max-w-3xl">
           <h1 className="text-hero text-ink">
-            <span className="animate-rise delay-1 block max-w-2xl font-sans text-[13px] font-bold uppercase leading-relaxed tracking-[0.12em] text-ink sm:text-base lg:text-lg">
-              {lang === "hi" ? hero.headlineTopHi : hero.headlineTop}
-            </span>
-            <span className="animate-rise delay-2 mt-2 block max-w-3xl font-display text-[2.25rem] font-normal leading-[1.05] text-maroon sm:mt-3 sm:text-[clamp(2.75rem,2rem+3.2vw,4.75rem)]">
+            {headlineTop && (
+              <span className="animate-rise delay-1 block max-w-2xl font-sans text-[13px] font-bold uppercase leading-relaxed tracking-[0.12em] text-ink sm:text-base lg:text-lg">
+                {lang === "hi" ? hero.headlineTopHi : hero.headlineTop}
+              </span>
+            )}
+            <span className={`animate-rise delay-2 block ${headlineTop ? "mt-2 sm:mt-3" : ""} max-w-3xl font-display text-[2.25rem] font-normal leading-[1.05] text-maroon sm:text-[clamp(2.75rem,2rem+3.2vw,4.75rem)]`}>
               {lang === "hi" ? hero.headlineBottomHi : hero.headlineBottom}
             </span>
           </h1>

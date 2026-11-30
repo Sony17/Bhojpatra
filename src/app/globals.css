@@ -1259,11 +1259,105 @@ html.header-hidden .app-sticky-chrome {
 /* Chandan page ground for redesigned pages: an almost flat warm off-white
    (brand cream at low alpha over white) with one faint top glow, so cards
    read as white surfaces lifted off a calm ground. */
+/* One flat chandan ground for the whole page — no glows or bands that start
+   and stop at section edges. Every section below is transparent so the same
+   wash runs unbroken from under the hero down to the footer. */
 .chandan-page {
-  background:
-    radial-gradient(80% 30% at 50% 0%, rgba(240, 208, 158, 0.18), transparent 75%),
-    rgba(240, 208, 158, 0.1);
+  background: rgba(240, 208, 158, 0.16);
 }
-.chandan-page .home-band-cream {
-  background: radial-gradient(90% 70% at 50% 0%, rgba(240, 208, 158, 0.55), transparent 70%);
+/* Sections that paint their own white / cream band on the classic home go
+   see-through here, so there are no seams between them. */
+.chandan-page .home-band-cream,
+.chandan-page #catering,
+.chandan-page section[aria-label="Promotional offers"] {
+  background: transparent;
+}
+.chandan-page .promo-lead-band {
+  background: transparent;
+  border-color: transparent;
+}
+/* Phones: one even 44px gap between every section's content (the spacing
+   between the catering cards and the offer banner). Each section keeps 22px
+   of air above and below its content; the bottom values are smaller where
+   the content already carries its own trailing space (tile rows, gallery). */
+@media (max-width: 639px) {
+  .chandan-page .home-services > div {
+    padding-top: 22px;
+    padding-bottom: 14px;
+  }
+  .chandan-page #catering > div:first-of-type,
+  .chandan-page #offers > div {
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+  .chandan-page #occasions,
+  .chandan-page #venues,
+  .chandan-page .home-band-cream > section {
+    padding-top: 22px;
+    padding-bottom: 10px;
+  }
+  .chandan-page .home-gallery {
+    padding-top: 22px;
+    padding-bottom: 1px;
+  }
+  .chandan-page .promo-lead-band > div {
+    padding-top: 22px;
+  }
+}
+/* The hero photo veil ends in white; feather its last stretch into the
+   chandan ground (white + cream@0.16 = the page ground) so the hero melts
+   into the services section instead of ending on a hard line. */
+.chandan-page #home::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 220px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(240, 208, 158, 0), rgba(240, 208, 158, 0.16));
+}
+
+/* ── Scroll reveal (ScrollReveal.tsx) ──────────────────────────────────────
+   Sections ease up into place as they scroll in; the cards inside them follow
+   one after another. The hidden start state only exists while `.reveal-on` is
+   set (added by JS), and never under reduced motion. `translate` (not
+   `transform`) so revealed sections don't become containing blocks for
+   fixed-position popups inside them. */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-on [data-reveal] {
+    opacity: 0;
+    translate: 0 36px;
+    transition:
+      opacity 700ms cubic-bezier(0, 0, 0.2, 1),
+      translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal-on [data-reveal] [data-reveal-item] {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.97;
+    transition:
+      opacity 520ms cubic-bezier(0, 0, 0.2, 1) var(--reveal-delay, 0ms),
+      translate 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+      scale 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+  }
+  .reveal-on [data-reveal].is-in,
+  .reveal-on [data-reveal].is-in [data-reveal-item] {
+    opacity: 1;
+    translate: none;
+    scale: none;
+  }
+}
+
+/* ── Page enter (PublicShell <main class="page-enter">) ────────────────────
+   A new page fades in on every navigation. Opacity only: a transform here
+   would make <main> the containing block for fixed bars/modals mid-fade. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: bp-page-in 320ms cubic-bezier(0, 0, 0.2, 1) backwards;
+  }
+}
+@keyframes bp-page-in {
+  from {
+    opacity: 0;
+  }
 }

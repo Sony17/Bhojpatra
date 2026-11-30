@@ -9,13 +9,18 @@ export const metadata: Metadata = {
     "Discover banquet halls, lawns, resorts and convention centers near you. Filter venues by city and locality across India.",
 };
 
-export default async function VenuesPage() {
+export default async function VenuesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { q } = await searchParams;
   // The live catalogue, read here so the first frame already lists every venue
   // (no seed-count → live-count swap).
   const initialVenues = await listPublicVenueRecords();
   return (
     <PublicShell>
-      <VenueExplorer initialVenues={initialVenues} />
+      <VenueExplorer initialVenues={initialVenues} initialQuery={typeof q === "string" ? q.slice(0, 80) : ""} />
     </PublicShell>
   );
 }

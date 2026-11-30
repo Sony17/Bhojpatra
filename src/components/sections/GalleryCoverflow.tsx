@@ -8,7 +8,8 @@ import { useHomeContent, isUnoptimized, type HomeGalleryItem } from "@/lib/homeC
 /**
  * Event gallery as one row of photo prints: the selected print sits large in
  * the centre, neighbours fan out smaller and dimmer on each side. Arrows,
- * keyboard, swipe and tapping a side print move the row. The row follows the
+ * keyboard, swipe (touch, mouse drag or a two-finger trackpad swipe) and
+ * tapping a side print move the row. The row follows the
  * finger while dragging, and a flick keeps it gliding through several prints
  * one after another (a longer or faster swipe goes further). It never moves
  * on its own otherwise.
@@ -51,6 +52,11 @@ export default function GalleryCoverflow() {
   const moved = useRef(false);
   const [drag, setDrag] = useState(0);
   const glide = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Trackpad two-finger swipes arrive as horizontal wheel events: add up
+  // deltaX and move one print per gesture, then wait for the gesture's
+  // momentum to die down before another can fire.
+  const wheelAcc = useRef(0);
+  const wheelLock = useRef(0);
 
   const stopGlide = () => {
     if (glide.current) clearInterval(glide.current);
@@ -85,7 +91,7 @@ export default function GalleryCoverflow() {
   const current = items[index];
 
   return (
-    <section className="relative overflow-hidden py-10 sm:py-14">
+    <section className="home-gallery relative overflow-hidden py-10 sm:py-14">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[700px] max-w-[110vw] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(185,32,37,0.08),transparent_68%)] blur-3xl"
@@ -111,6 +117,21 @@ export default function GalleryCoverflow() {
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") go(-1);
           if (e.key === "ArrowRight") go(1);
+        }}
+        onWheel={(e) => {
+          if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // vertical scroll: leave it
+          const now = performance.now();
+          if (now < wheelLock.current) {
+            wheelLock.current = now + 220; // still the same gesture's momentum
+            return;
+          }
+          wheelAcc.current += e.deltaX;
+          if (Math.abs(wheelAcc.current) > 45) {
+            stopGlide();
+            go(wheelAcc.current > 0 ? 1 : -1);
+            wheelAcc.current = 0;
+            wheelLock.current = now + 220;
+          }
         }}
         onPointerDown={(e) => {
           stopGlide();

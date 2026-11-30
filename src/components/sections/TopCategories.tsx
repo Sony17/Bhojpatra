@@ -6,7 +6,7 @@ import SectionIntro from "@/components/SectionIntro";
 import { Button } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 import { useHomeContent, isUnoptimized } from "@/lib/homeContent";
-import TileRow from "@/components/sections/TileRow";
+import TileRow, { TileIntro, brandFlavour } from "@/components/sections/TileRow";
 import { serviceCategoryHref } from "@/lib/homeLinks";
 
 /**
@@ -52,31 +52,42 @@ export default function TopCategories({
       id="services"
       className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16"
     >
-      <SectionIntro
-        eyebrow={title ? undefined : t("What's on your mind?", "क्या मन है?")}
-        title={
-          title ? (
-            // Kept on one line: centred on the section and sized to the screen.
-            <span className="relative left-1/2 inline-block -translate-x-1/2 whitespace-nowrap text-[clamp(1.05rem,4.6vw,2.6rem)]">
-              {lang === "hi" ? title.hi : title.en}
-            </span>
-          ) : lang === "hi" ? (
-            services.headingHi
-          ) : (
-            services.heading
-          )
-        }
-        subtitle={title ? undefined : lang === "hi" ? services.subtitleHi : services.subtitle}
-      />
+      {tiles ? (
+        <TileIntro
+          eyebrow={t("Explore top brands", "टॉप ब्रांड देखें")}
+          viewAll={{ href: "/categories", label: t("More", "और देखें") }}
+          title={title ? (lang === "hi" ? title.hi : title.en) : lang === "hi" ? services.headingHi : services.heading}
+        />
+      ) : (
+        <SectionIntro
+          eyebrow={title ? undefined : t("What's on your mind?", "क्या मन है?")}
+          title={
+            title ? (
+              // Kept on one line: centred on the section and sized to the screen.
+              <span className="relative left-1/2 inline-block -translate-x-1/2 whitespace-nowrap text-[clamp(1.05rem,4.6vw,2.6rem)]">
+                {lang === "hi" ? title.hi : title.en}
+              </span>
+            ) : lang === "hi" ? (
+              services.headingHi
+            ) : (
+              services.heading
+            )
+          }
+          subtitle={title ? undefined : lang === "hi" ? services.subtitleHi : services.subtitle}
+        />
+      )}
 
       {tiles ? (
         <TileRow
           variant="caption"
-          tiles={cards.map((c) => ({
-            ...c,
-            sub: showPrices && c.priceFrom ? (lang === "hi" ? `${c.priceFrom} से` : `From ${c.priceFrom}`) : undefined,
-          }))}
-          viewAll={{ href: "/categories", label: t("View all brands", "सभी ब्रांड") }}
+          tiles={cards.map((c) => {
+            // Icon and flavour line come from the English name; Hindi keeps the icon.
+            const en = c.id === services.bainaBox.id ? services.bainaBox.name : services.categories.find((x) => x.id === c.id)?.name ?? c.name;
+            const f = brandFlavour(en);
+            const price = showPrices && c.priceFrom ? (lang === "hi" ? `${c.priceFrom} से` : `From ${c.priceFrom}`) : undefined;
+            return { ...c, icon: f.icon, sub: (lang === "hi" ? undefined : f.sub) ?? price };
+          })}
+          viewAll={{ href: "/categories", lead: t("View All", "सभी"), label: t("Brands", "ब्रांड") }}
         />
       ) : (
         <>

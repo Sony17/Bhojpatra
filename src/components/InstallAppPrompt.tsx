@@ -84,6 +84,15 @@ export default function InstallAppPrompt() {
   // Catch Chrome's install signal (it can fire before this mounts, so the
   // inline script in the root layout stashes an early one on `window`).
   useEffect(() => {
+    // Dev-only preview: localhost has no service worker, so Chrome never fires
+    // `beforeinstallprompt` there. `?installPrompt=1` shows the card anyway.
+    if (
+      process.env.NODE_ENV !== "production" &&
+      new URLSearchParams(window.location.search).has("installPrompt")
+    ) {
+      const t = window.setTimeout(() => setOpen(true), 0);
+      return () => window.clearTimeout(t);
+    }
     if (isInstalled() || snoozed()) return;
 
     const onPrompt = (e: Event) => {
@@ -169,22 +178,22 @@ export default function InstallAppPrompt() {
       aria-label={t("Install the Bhojpatra app", "भोजपत्र ऐप इंस्टॉल करें")}
       // Ride above a docked Continue bar rather than covering it.
       style={{ ["--dock-lift" as string]: `${dock.visible ? dock.height : 0}px` }}
-      className="animate-rise fixed inset-x-0 bottom-[calc(var(--tab-bar-h)_+_var(--safe-bottom)_+_var(--dock-lift)_+_0.75rem)] z-[70] px-3 [animation-duration:0.4s] lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-[25rem] lg:px-0"
+      className="animate-rise fixed right-3 w-[12.5rem] bottom-[calc(var(--tab-bar-h)_+_var(--safe-bottom)_+_var(--dock-lift)_+_0.75rem)] z-[70] [animation-duration:0.4s] lg:bottom-6 lg:right-6"
     >
       {/* Cream surface so the red app tile reads as the tile — the same
           artwork the OS is about to drop on the home screen. */}
-      <div className="relative overflow-hidden rounded-sheet bg-cream p-4 shadow-modal ring-1 ring-maroon">
-        <div className="flex items-start gap-3">
+      <div className="relative overflow-hidden rounded-sheet bg-cream p-3 shadow-modal ring-1 ring-maroon">
+        <div className="flex items-start gap-2">
           <Image
             src="/icons/icon-192.png"
             alt=""
             width={112}
             height={112}
-            className="h-14 w-14 shrink-0 rounded-[1rem] shadow-card"
+            className="h-10 w-10 shrink-0 rounded-[0.7rem] shadow-card"
           />
 
           <div className="min-w-0 flex-1">
-            <p className="font-display text-[22px] leading-none text-maroon">
+            <p className="font-display text-[18px] leading-none text-maroon">
               bhojpatra
             </p>
             <p className="mt-1.5 text-sm leading-snug text-ink">
@@ -194,8 +203,8 @@ export default function InstallAppPrompt() {
                     "एक टैप में बुकिंग के लिए भोजपत्र को होम स्क्रीन पर जोड़ें।",
                   )
                 : t(
-                    "Install the app — book faster, track orders, works offline.",
-                    "ऐप इंस्टॉल करें — तेज़ बुकिंग, ऑर्डर ट्रैकिंग, ऑफ़लाइन भी चले।",
+                    "Install the app.",
+                    "ऐप इंस्टॉल करें।",
                   )}
             </p>
           </div>
@@ -244,11 +253,11 @@ export default function InstallAppPrompt() {
             </span>
           </div>
         ) : (
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-1.5">
             <button
               type="button"
               onClick={close}
-              className="focus-ring tap flex-1 rounded-control border border-maroon px-4 py-2.5 text-sm font-semibold text-maroon transition-colors hover:bg-maroon hover:text-cream"
+              className="focus-ring tap flex-1 rounded-control border border-maroon px-1.5 py-2.5 text-sm font-semibold text-maroon transition-colors hover:bg-maroon hover:text-cream"
             >
               {t("Not now", "अभी नहीं")}
             </button>
@@ -256,7 +265,7 @@ export default function InstallAppPrompt() {
               type="button"
               onClick={install}
               disabled={installing}
-              className="btn-sheen focus-ring tap group relative flex-1 rounded-control bg-maroon px-4 py-2.5 text-sm font-semibold text-cream shadow-brand transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-pop active:scale-[.98] disabled:pointer-events-none disabled:opacity-60"
+              className="btn-sheen focus-ring tap group relative flex-1 rounded-control bg-maroon px-1.5 py-2.5 text-sm font-semibold text-cream shadow-brand transition duration-200 ease-out hover:-translate-y-0.5 hover:shadow-pop active:scale-[.98] disabled:pointer-events-none disabled:opacity-60"
             >
               {installing
                 ? t("Opening…", "खुल रहा है…")

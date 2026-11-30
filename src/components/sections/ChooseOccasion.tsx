@@ -6,7 +6,7 @@ import SectionIntro from "@/components/SectionIntro";
 import { Button } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
 import { useHomeContent, isUnoptimized } from "@/lib/homeContent";
-import TileRow from "@/components/sections/TileRow";
+import TileRow, { TileIntro, type TileIcon } from "@/components/sections/TileRow";
 import { useEffect, useState } from "react";
 
 /**
@@ -15,12 +15,12 @@ import { useEffect, useState } from "react";
  */
 /** Event types shown as tiles on /home-recreate; `match` picks the stored
  * occasions each one covers. */
-const EVENT_GROUPS = [
-  { id: "wedding-events", name: "Wedding Events", nameHi: "शादी के कार्यक्रम", match: ["wedding", "engagement", "mehndi", "haldi", "tilak", "reception", "sangeet"], fallbackImage: "/gallery/event-1.jpg" },
-  { id: "corporate-events", name: "Corporate Events", nameHi: "कॉर्पोरेट इवेंट", match: ["corporate", "office", "conference"], fallbackImage: "/gallery/event-5.jpg" },
-  { id: "house-party", name: "House Party", nameHi: "हाउस पार्टी", match: ["birthday", "house", "anniversary", "kitty"], fallbackImage: "/gallery/event-2.jpg" },
-  { id: "society-events", name: "Society Events", nameHi: "सोसाइटी इवेंट", match: ["society", "community", "get-together", "gathering"], fallbackImage: "/gallery/event-4.jpg" },
-  { id: "puja-festivals", name: "Puja & Festivals", nameHi: "पूजा और त्योहार", match: ["puja", "pooja", "festival", "diwali", "griha", "religious"], fallbackImage: "/gallery/event-3.jpg" },
+const EVENT_GROUPS: { id: string; name: string; nameHi: string; icon: TileIcon; match: string[]; fallbackImage: string }[] = [
+  { id: "wedding-events", name: "Wedding Events", nameHi: "शादी के कार्यक्रम", icon: "rings", match: ["wedding", "engagement", "mehndi", "haldi", "tilak", "reception", "sangeet"], fallbackImage: "/gallery/event-1.jpg" },
+  { id: "house-party", name: "House Parties", nameHi: "हाउस पार्टी", icon: "house", match: ["birthday", "house", "anniversary", "kitty"], fallbackImage: "/gallery/event-2.jpg" },
+  { id: "corporate-events", name: "Corporate Events", nameHi: "कॉर्पोरेट इवेंट", icon: "briefcase", match: ["corporate", "office", "conference"], fallbackImage: "/gallery/event-5.jpg" },
+  { id: "society-events", name: "Society Events", nameHi: "सोसाइटी इवेंट", icon: "people", match: ["society", "community", "get-together", "gathering"], fallbackImage: "/gallery/event-4.jpg" },
+  { id: "puja-festivals", name: "Pujas & Festivals", nameHi: "पूजा और त्योहार", icon: "lotus", match: ["puja", "pooja", "festival", "diwali", "griha", "religious"], fallbackImage: "/gallery/event-3.jpg" },
 ];
 
 /** `tiles`: one row of wide photo tiles with View all in the same row
@@ -77,6 +77,7 @@ export default function ChooseOccasion({
     return {
       id: g.id,
       name: lang === "hi" ? g.nameHi : g.name,
+      icon: g.icon,
       image: match?.image || g.fallbackImage,
       href: match ? `/book?occasion=${match.id}` : "/book",
       best,
@@ -88,16 +89,26 @@ export default function ChooseOccasion({
       id="occasions"
       className="relative mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16"
     >
-      <SectionIntro
-        eyebrow={eyebrow ? t("Occasions", "अवसर") : undefined}
-        title={title ? (lang === "hi" ? title.hi : title.en) : lang === "hi" ? occasions.headingHi : occasions.heading}
-        subtitle={subtitle ? (lang === "hi" ? subtitle.hi : subtitle.en) : lang === "hi" ? occasions.subtitleHi : occasions.subtitle}
-      />
+      {tiles ? (
+        <TileIntro
+          eyebrow={t("Explore by occasion", "अवसर के अनुसार देखें")}
+          viewAll={{ href: "/occasions", label: t("More", "और देखें") }}
+          title={title ? (lang === "hi" ? title.hi : title.en) : lang === "hi" ? occasions.headingHi : occasions.heading}
+          subtitle={subtitle ? (lang === "hi" ? subtitle.hi : subtitle.en) : lang === "hi" ? occasions.subtitleHi : occasions.subtitle}
+        />
+      ) : (
+        <SectionIntro
+          eyebrow={eyebrow ? t("Occasions", "अवसर") : undefined}
+          title={title ? (lang === "hi" ? title.hi : title.en) : lang === "hi" ? occasions.headingHi : occasions.heading}
+          subtitle={subtitle ? (lang === "hi" ? subtitle.hi : subtitle.en) : lang === "hi" ? occasions.subtitleHi : occasions.subtitle}
+        />
+      )}
 
       {tiles ? (
         <TileRow
+          square
           tiles={groups}
-          viewAll={{ href: "/occasions", label: t("View all occasions", "सभी अवसर") }}
+          viewAll={{ href: "/occasions", lead: t("View All", "सभी"), label: t("Occasions", "अवसर") }}
         />
       ) : (
         <>

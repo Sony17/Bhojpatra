@@ -117,12 +117,13 @@ const GREETING_EN =
 const GREETING_HI =
   "नमस्ते! 🙏 मैं भोजपत्र असिस्टेंट हूँ। मुझसे कीमत, अवसर, शहर या बुकिंग के बारे में पूछें — या नीचे से कोई सवाल चुनें।";
 
-/** Support headset glyph — used for the assistant avatar and launcher. */
-function HeadsetIcon({ className }: { className?: string }) {
+/** Bhojpatra's handi artwork (cream pot with a spoon, /bhoj7.png) — the same
+ *  mark as the footer tagline band; the chat launcher's and avatar's icon.
+ *  Always sits on the brand red, so the cream art reads as intended. */
+function HandiIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
-      <path d="M12 1c-4.97 0-9 4.03-9 9v7c0 1.66 1.34 3 3 3h3v-8H5v-2c0-3.87 3.13-7 7-7s7 3.13 7 7v2h-4v8h4v1h-7v2h6c1.66 0 3-1.34 3-3V10c0-4.97-4.03-9-9-9z" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/bhoj7.png" alt="" width={424} height={538} draggable={false} className={`object-contain ${className ?? ""}`} aria-hidden />
   );
 }
 
@@ -363,7 +364,7 @@ export default function FloatingChat() {
           {/* Header */}
           <div className="flex items-center gap-3 bg-maroon px-4 py-3.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream/20 text-cream ring-1 ring-cream/40">
-              <HeadsetIcon className="h-5 w-5" />
+              <HandiIcon className="h-6 w-6" />
             </span>
             <div className="flex-1 leading-tight">
               <p className="font-display text-base text-cream">{t("Bhojpatra Assistant", "भोजपत्र असिस्टेंट")}</p>
@@ -675,7 +676,7 @@ export default function FloatingChat() {
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           ) : (
-            <HeadsetIcon className="relative h-[1.4rem] w-[1.4rem] sm:h-[1.6rem] sm:w-[1.6rem]" />
+            <HandiIcon className="relative h-[1.85rem] w-[1.85rem] sm:h-[2rem] sm:w-[2rem]" />
           )}
         </button>
       </div>

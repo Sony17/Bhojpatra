@@ -17,8 +17,11 @@ import { FEAST_BOOKING_OPEN } from "@/lib/launchFlags";
 export default function Packages({
   compactSubtitle = false,
   singleStallBanner = true,
+  curatedEnquiry = true,
 }: {
   compactSubtitle?: boolean;
+  /** false hides the WhatsApp curated-package form + price footnote (used by /home-recreate). */
+  curatedEnquiry?: boolean;
   /** false hides the Single Stall banner under the tiers (used by /home-recreate). */
   singleStallBanner?: boolean;
 }) {
@@ -291,6 +294,7 @@ export default function Packages({
             enquiry as a link. The price disclaimer is clubbed in beneath as a
             small un-boxed footnote (rather than its own bordered block) so the
             section tail stays compact. */}
+        {curatedEnquiry && (
         <Reveal className="mx-auto mt-10 max-w-2xl">
           <CuratedEnquiryForm />
           {/* Disclaimer — small un-boxed footnote clubbed under the box above.
@@ -305,6 +309,7 @@ export default function Packages({
             )}
           </p>
         </Reveal>
+        )}
       </div>
     </section>
     {!FEAST_BOOKING_OPEN && (

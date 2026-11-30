@@ -5,23 +5,29 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n";
 
-/**
- * "Our Services" block: four service cards (Baina, Catering, Venues, Event Essentials) and a
- * one-bar trust strip. Brand colours only; Ananda Neptouch 2 for
- * the section title and card names, Open Sans for the rest.
- */
-export default function ServiceCards() {
-  const { t } = useLang();
+const ESSENTIALS_HREF = "/categories";
 
-  const services: {
-    href: string;
-    img: string;
-    alt: string;
-    title: string;
-    text: string;
-    icon: ReactNode;
-  }[] = [
+/** How many services the phone row shows before "All services". */
+const PHONE_COUNT = 3;
+
+/** Single source of every Bhojpatra service, in display order. The home
+ * section shows the first few on phones; /services lists them all, so a new
+ * service added here appears in both. */
+export type Service = {
+  id: string;
+  href: string;
+  img: string;
+  alt: string;
+  title: string;
+  text: string;
+  icon: ReactNode;
+};
+
+export function useServices(): Service[] {
+  const { t } = useLang();
+  return [
     {
+      id: "baina",
       href: "/baina-box",
       img: "/services/baina.jpg",
       alt: t("A Baina box of sweets and dry fruits", "मिठाई और मेवे का बैना बॉक्स"),
@@ -33,6 +39,7 @@ export default function ServiceCards() {
       icon: <GiftIcon />,
     },
     {
+      id: "catering",
       href: "/vendors",
       img: "/services/catering.jpg",
       alt: t("A lit buffet counter in front of a decorated mandap", "सजे मंडप के सामने रोशन बुफे काउंटर"),
@@ -44,6 +51,7 @@ export default function ServiceCards() {
       icon: <ClocheIcon />,
     },
     {
+      id: "venues",
       href: "/venues",
       img: "/services/venue-peepals-retreat.jpg",
       alt: t("The Peepal's Retreat venue lit up for an evening event", "शाम के इवेंट के लिए सजा द पीपल्स रिट्रीट वेन्यू"),
@@ -55,7 +63,8 @@ export default function ServiceCards() {
       icon: <BuildingIcon />,
     },
     {
-      href: "/categories",
+      id: "essentials",
+      href: ESSENTIALS_HREF,
       img: "/gallery/event-3.jpg",
       alt: t("Lit buffet counters with decor at an evening event", "शाम के इवेंट में सजे हुए बुफे काउंटर"),
       title: t("Event Essentials", "इवेंट ज़रूरतें"),
@@ -66,6 +75,17 @@ export default function ServiceCards() {
       icon: <SparkleIcon />,
     },
   ];
+}
+
+/**
+ * "Our Services" block: the service cards and a one-bar trust strip. Phones
+ * show the first PHONE_COUNT services with "All services" → /services; tablet
+ * and up show every service. Brand colours only; Ananda Neptouch 2 for the
+ * section title, Open Sans for the rest.
+ */
+export default function ServiceCards() {
+  const { t } = useLang();
+  const services = useServices();
 
   const reasons = [
     { label: t("Verified Vendors", "सत्यापित वेंडर"), icon: <LaurelIcon /> },
@@ -75,45 +95,51 @@ export default function ServiceCards() {
   ];
 
   return (
-    <section>
+    <section className="home-services">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-        <p className="flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-maroon">
-          <span aria-hidden="true" className="flex items-center">
-            <span className="h-px w-10 bg-maroon/35" />
-            <span className="h-1.5 w-1.5 rotate-45 bg-maroon/60" />
-          </span>
-          {t("Explore our services", "हमारी सेवाएं देखें")}
-          <span aria-hidden="true" className="flex items-center">
-            <span className="h-1.5 w-1.5 rotate-45 bg-maroon/60" />
-            <span className="h-px w-10 bg-maroon/35" />
-          </span>
-        </p>
-        <h2 className="font-display mt-2 text-center text-3xl leading-tight text-maroon sm:text-[46px]">
+        {/* Phones: eyebrow left, "All services" (→ Event Essentials) right,
+            then the title on one line. Tablet and up: centred heading. */}
+        <div className="flex items-center justify-between gap-3 sm:justify-center">
+          <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-maroon">
+            <span aria-hidden="true" className="hidden items-center sm:flex">
+              <span className="h-px w-10 bg-maroon/35" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-maroon/60" />
+            </span>
+            {t("Explore our services", "हमारी सेवाएं देखें")}
+            <span aria-hidden="true" className="hidden items-center sm:flex">
+              <span className="h-1.5 w-1.5 rotate-45 bg-maroon/60" />
+              <span className="h-px w-10 bg-maroon/35" />
+            </span>
+          </p>
+          <Link
+            href="/services"
+            className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-maroon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:hidden"
+          >
+            {t("More", "और देखें")}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
+        </div>
+        <h2 className="font-display mt-1.5 whitespace-nowrap text-left text-[clamp(20px,6.6vw,28px)] leading-tight text-maroon sm:mt-2 sm:whitespace-normal sm:text-center sm:text-[46px]">
           {t("Plan your perfect celebration", "अपना परफेक्ट जश्न प्लान करें")}
         </h2>
 
-        {/* Phones: one horizontal row card per service */}
-        <ul className="mt-6 space-y-2.5 sm:hidden">
-          {services.map((s) => (
-            <li key={s.href}>
+        {/* Phones: the three core services in one row, photo on top, icon +
+            name below; "All services" opens /services with every service. */}
+        <ul className="mt-5 grid grid-cols-3 gap-2.5 sm:hidden">
+          {services.slice(0, PHONE_COUNT).map((s) => (
+            <li key={s.id}>
               <Link
                 href={s.href}
-                className="flex min-h-[5.75rem] items-stretch overflow-hidden rounded-2xl bg-white shadow-[0_8px_20px_-16px_rgba(0,0,0,0.3)] ring-1 ring-cream/70 transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
+                className="grid aspect-[3/4] grid-rows-[7fr_3fr] overflow-hidden rounded-xl bg-[rgba(240,208,158,0.18)] shadow-[0_6px_14px_-10px_rgba(0,0,0,0.35)] ring-1 ring-cream/70 transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
               >
-                <span className="relative w-[34%] shrink-0 overflow-hidden rounded-l-2xl">
-                  <Image src={s.img} alt={s.alt} fill sizes="34vw" className="object-cover" />
+                <span className="relative block overflow-hidden">
+                  <Image src={s.img} alt={s.alt} fill sizes="33vw" className="object-cover" />
                 </span>
-                <span className="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-2.5 pr-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full bg-cream/45 text-maroon [&_svg]:h-4 [&_svg]:w-4">
-                    {s.icon}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="font-display block truncate text-[17px] leading-tight text-maroon">{s.title}</span>
-                    <span className="mt-1 block line-clamp-2 text-[12.5px] leading-snug text-black/70">{s.text}</span>
-                  </span>
-                  <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cream/45 text-maroon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="h-4 w-4"><path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                  </span>
+                <span className="flex min-h-0 items-center justify-center gap-1.5 px-1.5">
+                  <span className="shrink-0 text-maroon [&_svg]:h-4 [&_svg]:w-4">{s.icon}</span>
+                  <span className="line-clamp-2 text-[12px] font-bold leading-tight text-black">{s.title}</span>
                 </span>
               </Link>
             </li>
@@ -124,7 +150,7 @@ export default function ServiceCards() {
         <div className="mt-8 hidden gap-4 sm:grid sm:grid-cols-2 lg:mt-10 lg:grid-cols-4 lg:gap-5">
           {services.map((s) => (
             <Link
-              key={s.href}
+              key={s.id}
               href={s.href}
               className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04),0_18px_40px_-22px_rgba(0,0,0,0.28)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_2px_6px_rgba(0,0,0,0.05),0_26px_48px_-22px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
             >
@@ -159,15 +185,15 @@ export default function ServiceCards() {
         </div>
 
         {/* Trust strip: one rounded bar, four promises */}
-        <div className="mt-6 rounded-2xl bg-cream/40 px-2 pb-5 pt-4 sm:mt-8 sm:bg-cream/30 sm:px-8 sm:py-4">
-        <p className="mb-4 text-center text-base font-semibold leading-tight text-black sm:hidden">
-          {t("Your celebration,", "आपका उत्सव,")}
-          <span className="font-display mt-0.5 block text-[22px] font-normal text-maroon">{t("our responsibility.", "हमारी ज़िम्मेदारी।")}</span>
+        <div className="mt-4 rounded-xl bg-cream/40 px-1.5 pb-2 pt-1.5 sm:mt-8 sm:rounded-2xl sm:bg-cream/30 sm:px-8 sm:py-4">
+        <p className="mb-1.5 text-center text-[12px] font-semibold leading-tight text-black sm:hidden">
+          {t("Your celebration,", "आपका उत्सव,")}{" "}
+          <span className="font-display text-[15px] font-normal text-maroon">{t("our responsibility.", "हमारी ज़िम्मेदारी।")}</span>
         </p>
         <ul className="grid grid-cols-4 [&>li+li]:border-l [&>li+li]:border-maroon/15 sm:flex sm:items-center sm:justify-around">
           {reasons.map((r) => (
-            <li key={r.label} className="flex flex-1 flex-col items-center justify-start gap-2 px-1 text-center text-[11.5px] font-medium leading-tight text-black sm:flex-row sm:justify-center sm:gap-3 sm:text-[15px] sm:font-semibold">
-              <span className="text-maroon [&_svg]:h-6 [&_svg]:w-6 sm:[&_svg]:h-7 sm:[&_svg]:w-7">{r.icon}</span>
+            <li key={r.label} className="flex flex-1 flex-col items-center justify-start gap-0.5 px-1 text-center text-[10px] font-medium leading-tight text-black sm:flex-row sm:justify-center sm:gap-3 sm:text-[15px] sm:font-semibold">
+              <span className="text-maroon [&_svg]:h-4 [&_svg]:w-4 sm:[&_svg]:h-7 sm:[&_svg]:w-7">{r.icon}</span>
               {r.label}
             </li>
           ))}

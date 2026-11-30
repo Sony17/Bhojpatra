@@ -48,7 +48,10 @@ const cityName = (id: string) =>
 
 export default function VenueExplorer({
   initialVenues,
+  initialQuery = "",
 }: {
+  /** Pre-filled search from a ?q= deep link (e.g. homepage venue-type tiles). */
+  initialQuery?: string;
   /** Server-read public venue records — the live catalogue paints on the
    *  first frame; without them the client fetches as before. */
   initialVenues?: VenueRecord[] | null;
@@ -56,7 +59,7 @@ export default function VenueExplorer({
   const { lang, t } = useLang();
   const [city, setCity] = useState<string>(ALL);
   const [location, setLocation] = useState<string>(ALL);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
 
   const ratings = useVendorRatings();
 

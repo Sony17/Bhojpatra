@@ -37,9 +37,11 @@ export default function PublicShell({
   return (
     <div className={cn("flex min-h-full flex-1 flex-col w-full min-w-0 max-w-full overflow-x-clip", className)}>
       <Header links={navLinks} />
+      {/* `page-enter`: each page softly fades in when you navigate to it
+          (opacity only, so fixed bars inside the page never shift). */}
       <main
         className={cn(
-          "app-shell-main flex-1 w-full min-w-0 max-w-full",
+          "page-enter app-shell-main flex-1 w-full min-w-0 max-w-full",
           !hero &&
             (detail
               ? "app-page-wash app-detail-page-pad"
