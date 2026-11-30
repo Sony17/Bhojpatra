@@ -163,7 +163,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const nav = links ?? headerNavLinks;
   const { lang } = useLang();
   const pathname = usePathname();
-  const isHome = pathname === "/" || pathname === "/home-recreate";
+  const isHome = pathname === "/" || pathname === "/home-recreate" || pathname === "/ui-backup";
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const prevScrollY = useRef(0);
