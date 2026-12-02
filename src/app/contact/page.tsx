@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function Contact() {
   return (
-    <PublicShell>
+    <PublicShell detail chat={false} mainClassName="lg:!pt-[calc(1rem+var(--safe-top))]">
       <ContactPage />
     </PublicShell>
   );

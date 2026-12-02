@@ -64,7 +64,15 @@ function CheckBadge() {
   );
 }
 
-export default function VenueReviews({ venue }: { venue: BookableVenue }) {
+export default function VenueReviews({
+  venue,
+  compact = false,
+}: {
+  venue: BookableVenue;
+  /** Venue detail redesign: a tight score block + empty state that sits inside
+   *  the page's own white "Ratings & reviews" section (no outer wrapper/id). */
+  compact?: boolean;
+}) {
   const { t } = useLang();
   const session = useSession();
 
@@ -144,6 +152,56 @@ export default function VenueReviews({ venue }: { venue: BookableVenue }) {
     }
     return buckets;
   }, [reviews]);
+
+  if (compact) {
+    const editableFor = (r: StoredReview) => {
+      const ownBooking =
+        session?.type === "customer" ? myBookingById.get(r.bookingId) : undefined;
+      return ownBooking ? { booking: ownBooking, onSaved: loadReviews } : undefined;
+    };
+    return (
+      <div>
+        <div className="flex items-center gap-3.5 rounded-card border border-cream p-3">
+          <div className="shrink-0 rounded-control bg-maroon px-3 py-2 text-center text-white">
+            <p className="text-[22px] font-extrabold leading-none">
+              {shownCount > 0 ? shownRating : "New"}
+            </p>
+            <p className="mt-1 text-[10px]">
+              {shownCount > 0
+                ? t(`${shownCount} rated`, `${shownCount} रेटिंग`)
+                : t("no ratings", "रेटिंग नहीं")}
+            </p>
+          </div>
+          <p className="text-[12.5px] leading-snug text-ink">
+            <b className="block">
+              {hasWritten
+                ? t(
+                    `${reviews.length} written ${reviews.length === 1 ? "review" : "reviews"}`,
+                    `${reviews.length} लिखित समीक्षाएँ`,
+                  )
+                : t("No written reviews yet", "अभी कोई लिखित समीक्षा नहीं")}
+            </b>
+            {t(
+              "Reviews come only from completed Bhojpatra bookings — never paid, never stock photos.",
+              "समीक्षाएँ केवल पूर्ण Bhojpatra बुकिंग से आती हैं — कभी पेड नहीं, कभी स्टॉक फ़ोटो नहीं।",
+            )}
+          </p>
+        </div>
+        <VenueReviewPanel venue={venue} onReviewed={loadReviews} />
+        {hasWritten && (
+          <ul className="mt-4 grid gap-3 lg:grid-cols-2">
+            {reviews.map((r) => (
+              <ReviewCard
+                key={`${r.bookingId}:${r.vendorId || slugifyName(r.vendor)}`}
+                review={r}
+                editable={editableFor(r)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

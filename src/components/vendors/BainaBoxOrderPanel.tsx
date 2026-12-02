@@ -67,6 +67,7 @@ export default function BainaBoxOrderPanel({
   data,
   heading,
   allHref,
+  compact = false,
 }: {
   data: BainaOrderVendor;
   /** Section heading over the box grid. Defaults to "Order Sweets & Boxes". */
@@ -74,6 +75,9 @@ export default function BainaBoxOrderPanel({
   /** When set, a "View All →" link beside the heading (the curated storefronts
    *  point it at the Baina Box marketplace; a live vendor has nowhere to go). */
   allHref?: string;
+  /** Standalone listing page (/vendors/:id/baina): no profile-section
+   *  divider / big top gap above the grid. */
+  compact?: boolean;
 }) {
   const { t } = useLang();
   // null = signed out, undefined = still resolving — the tri-state keeps the
@@ -217,7 +221,7 @@ export default function BainaBoxOrderPanel({
   /* ── Confirmed — replace the panel with the order summary ─────────── */
   if (placed) {
     return (
-      <div className="mt-12 border-t border-cream-3 pt-8" id="baina-order">
+      <div className={compact ? "mt-5" : "mt-12 border-t border-cream-3 pt-8"} id="baina-order">
         <div className="mx-auto max-w-lg rounded-card border border-maroon/15 bg-cream/40 p-6 text-center sm:p-8">
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-maroon text-2xl text-cream">
             ✓
@@ -257,7 +261,7 @@ export default function BainaBoxOrderPanel({
   return (
     <>
       {/* ── Boxes & sweets grid — pick quantities ─────────────────────── */}
-      <div className="mt-12 border-t border-cream-3 pt-8">
+      <div className={compact ? "mt-5" : "mt-12 border-t border-cream-3 pt-8"}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-maroon sm:text-2xl">
             {heading ?? t("Order Sweets & Boxes", "मिठाई और डिब्बे ऑर्डर करें")}
@@ -272,24 +276,98 @@ export default function BainaBoxOrderPanel({
           )}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <div
+          className={
+            compact
+              ? "mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4"
+              : "mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
+          }
+        >
           {data.products.map((prod) => {
             const count = qty[prod.id] ?? 0;
+            if (compact) {
+              // Standalone listing (/vendors/:id/baina): horizontal row —
+              // photo left; name, contents, then price + Add on one line.
+              return (
+                <div
+                  key={prod.id}
+                  className={`flex gap-3 rounded-2xl border bg-white p-2.5 transition ${
+                    count > 0 ? "border-maroon" : "border-cream"
+                  }`}
+                >
+                  <div className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-xl bg-cream/40 sm:h-28 sm:w-28">
+                    {prod.image ? (
+                      <Image
+                        src={prod.image}
+                        alt={prod.name}
+                        unoptimized={photoNeedsUnoptimized(prod.image)}
+                        fill
+                        sizes="112px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl">🎁</span>
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <h3 className="line-clamp-2 font-sans text-[13px] font-bold capitalize leading-snug text-ink sm:text-sm">
+                      {prod.name.toLowerCase()}
+                    </h3>
+                    {prod.desc && (
+                      <p className="mt-0.5 line-clamp-2 text-[11px] capitalize leading-snug text-ink/70">
+                        {prod.desc.toLowerCase()}
+                      </p>
+                    )}
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
+                      <p className="min-w-0 leading-tight">
+                        <span className="text-[15px] font-bold text-maroon">₹{prod.price.toLocaleString("en-IN")}</span>
+                        <span className="block truncate text-[10.5px] text-ink/70">{prod.unit}</span>
+                      </p>
+                      {count === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setCount(prod.id, 1)}
+                          className="h-8 shrink-0 rounded-lg border border-maroon bg-white px-4 text-xs font-bold text-maroon transition-colors active:bg-maroon active:text-white"
+                        >
+                          {t("ADD", "जोड़ें")}
+                        </button>
+                      ) : (
+                        <QuantitySelector
+                          value={count}
+                          onChange={(n) => setCount(prod.id, n)}
+                          min={0}
+                          max={200}
+                          size="sm"
+                          label={prod.name}
+                          className="shrink-0"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
             return (
               <div
                 key={prod.id}
-                className={`group flex flex-col overflow-hidden rounded-card border bg-white p-3 shadow-sm transition hover:shadow-card ${
+                className={`group flex overflow-hidden rounded-card border bg-white p-3 shadow-sm transition hover:shadow-card ${
+                  compact ? "flex-row gap-3" : "flex-col"
+                } ${
                   count > 0 ? "border-maroon/40" : "border-cream-3 hover:border-maroon/20"
                 }`}
               >
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-cream">
+                <div
+                  className={`relative overflow-hidden rounded-lg bg-cream ${
+                    compact ? "aspect-square w-28 shrink-0 self-start sm:w-32" : "aspect-[4/3] w-full"
+                  }`}
+                >
                   {prod.image ? (
                     <Image
                       src={prod.image}
                       alt={prod.name}
                       unoptimized={photoNeedsUnoptimized(prod.image)}
                       fill
-                      sizes="(min-width: 640px) 250px, 180px"
+                      sizes={compact ? "128px" : "(min-width: 640px) 250px, 180px"}
                       className="object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
@@ -303,7 +381,7 @@ export default function BainaBoxOrderPanel({
                     </span>
                   )}
                 </div>
-                <div className="mt-3 flex flex-1 flex-col justify-between">
+                <div className={`flex min-w-0 flex-1 flex-col justify-between ${compact ? "" : "mt-3"}`}>
                   <div>
                     <h3 className="font-sans text-sm font-bold text-ink">
                       {prod.name}
@@ -325,7 +403,7 @@ export default function BainaBoxOrderPanel({
                       variant="secondary"
                       size="sm"
                       onClick={() => setCount(prod.id, 1)}
-                      className="mt-3 w-full border-maroon/20 text-maroon hover:bg-maroon hover:text-white"
+                      className={`border-maroon/20 text-maroon hover:bg-maroon hover:text-white ${compact ? "mt-2 w-full sm:w-auto sm:self-start sm:px-6" : "mt-3 w-full"}`}
                     >
                       {t("Add Box", "डिब्बा जोड़ें")}
                     </Button>
@@ -337,7 +415,7 @@ export default function BainaBoxOrderPanel({
                       max={200}
                       size="sm"
                       label={prod.name}
-                      className="mt-3 self-center"
+                      className={compact ? "mt-2 self-start" : "mt-3 self-center"}
                     />
                   )}
                 </div>

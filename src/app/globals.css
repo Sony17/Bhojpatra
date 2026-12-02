@@ -543,6 +543,31 @@ html.header-hidden .app-sticky-chrome {
   html.hide-mobile-footer .app-shell-main .app-bottom-safe {
     padding-bottom: 0;
   }
+  /* Checkout-style screens (venue detail / booking) own the bottom edge with
+     their own sticky bar — drop the tab bar and every clearance built on it. */
+  html.hide-tab-bar {
+    --tab-bar-h: 0px;
+  }
+  html.hide-tab-bar .mobile-tab-bar {
+    display: none;
+  }
+}
+
+/* Venue page section tabs — stick under the header (phones have no header on
+   detail pages, so they pin to the very top). */
+.venue-sticky-tabs {
+  position: sticky;
+  top: var(--safe-top, 0px);
+  z-index: 20;
+  transition: top 300ms ease-in-out;
+}
+@media (min-width: 1024px) {
+  .venue-sticky-tabs {
+    top: calc(5.75rem + var(--safe-top, 0px));
+  }
+  html.header-hidden .venue-sticky-tabs {
+    top: var(--safe-top, 0px);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -1596,5 +1621,21 @@ html.header-hidden .app-sticky-chrome {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Venue detail + booking screens render 10% smaller than the base scale
+   (text, controls, spacing and their sticky bars together). */
+.venue-compact {
+  zoom: 0.9;
+}
+/* `zoom` scales the sticky offset too — divide it back out so the tabs still
+   clear the 5.75rem desktop header. */
+@media (min-width: 1024px) {
+  .venue-compact .venue-sticky-tabs {
+    top: calc((5.75rem + var(--safe-top, 0px)) / 0.9);
+  }
+  html.header-hidden .venue-compact .venue-sticky-tabs {
+    top: var(--safe-top, 0px);
   }
 }

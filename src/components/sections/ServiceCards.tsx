@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n";
 import { PopularSearches } from "@/components/sections/Hero";
 
-const ESSENTIALS_HREF = "/categories";
+const ESSENTIALS_HREF = "/event-essentials";
 
 /** How many services the phone row shows before "All services". */
 const PHONE_COUNT = 3;

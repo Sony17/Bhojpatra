@@ -310,6 +310,10 @@ interface StallQuery {
   /** "" clears a stale type when a `?vendor=` hand-off carries none. */
   counterType?: string;
   referralCode?: string;
+  /** `?service=` from a Book button on /service-packages; "" = no service. */
+  serviceId?: string;
+  /** `?addons=a,b` from a Book button on /event-essentials. */
+  addOnIds?: string[];
 }
 
 function parseStallQuery(sp: URLSearchParams): StallQuery {
@@ -349,6 +353,15 @@ function parseStallQuery(sp: URLSearchParams): StallQuery {
   else if (vendorParam) q.counterType = "";
   const ref = sp.get("ref");
   if (ref) q.referralCode = ref.trim().toUpperCase();
+  // Book buttons on /service-packages and /event-essentials send the guest
+  // here with their pick already in the basket.
+  const service = sp.get("service")?.trim();
+  if (service) q.serviceId = service === "none" ? "" : service;
+  const extras = (sp.get("addons") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((id) => addOns.some((a) => a.id === id));
+  if (extras.length) q.addOnIds = extras;
   return q;
 }
 
@@ -400,6 +413,11 @@ export default function StallBookingWizard({
   useHideMobileFooter();
   const sessionStatus = useSessionStatus();
   const hydrated = useRef(false);
+  // Flips in the same batch as the rehydrated draft, so the persist effect
+  // first runs on the restored state. Gating it on the ref alone let it write
+  // the mount-time defaults over the saved draft on the very first pass (seen
+  // on in-app navigation: a saved add-on vanished on arrival).
+  const [draftReady, setDraftReady] = useState(false);
 
   const brandsBaseHref = BRANDS_HREF;
 
@@ -468,7 +486,9 @@ export default function StallBookingWizard({
   );
   const [venue, setVenue] = useState<string>(initialQuery.venue ?? "");
   const [venueFee, setVenueFee] = useState<number>(0);
-  const [selectedAddOns, setSelectedAddOns] = useState<string[]>([]);
+  const [selectedAddOns, setSelectedAddOns] = useState<string[]>(
+    initialQuery.addOnIds ?? [],
+  );
   // add-on id → the catalogue vendor running it. A Single Stall order keeps one
   // vendor per counter (the whole point is a single kitchen per line item).
   const [addOnVendor, setAddOnVendor] = useState<Record<string, string>>({});
@@ -477,7 +497,9 @@ export default function StallBookingWizard({
   const services = useServices();
   // Essentials open on Package A (pitched "For Single Stall & Small
   // Functions"); "" = the guest dropped the service.
-  const [serviceId, setServiceId] = useState<string>("essential");
+  const [serviceId, setServiceId] = useState<string>(
+    initialQuery.serviceId ?? "essential",
+  );
 
   // Step 3 — confirm.
   const [couponInput, setCouponInput] = useState<string>("");
@@ -576,6 +598,7 @@ export default function StallBookingWizard({
       if (d.counter && toStallTypeId(d.counter)) setCounterType(toStallTypeId(d.counter));
     }
     hydrated.current = true;
+    setDraftReady(true);
   }, []);
 
   // Prefill from the query string — the Hero booking bar, a brand page's "book
@@ -593,6 +616,20 @@ export default function StallBookingWizard({
     if (q.pendingVendorId) setPendingVendorId(q.pendingVendorId);
     if (q.counterType !== undefined) setCounterType(q.counterType);
     if (q.referralCode) setReferralCode(q.referralCode);
+    // A Book button's pick joins whatever the saved draft already holds.
+    if (q.serviceId !== undefined) setServiceId(q.serviceId);
+    const extras = q.addOnIds;
+    if (extras) {
+      setSelectedAddOns((prev) => [...new Set([...prev, ...extras])]);
+    }
+    if (q.serviceId || extras) {
+      actionToast(
+        t(
+          "Added to your booking — pick a stall to continue.",
+          "आपकी बुकिंग में जोड़ा गया — आगे बढ़ने के लिए स्टॉल चुनें।",
+        ),
+      );
+    }
     // `?pick=1` ("See all stall types") lands on the stall-type grid even when
     // a saved draft already holds a stall — the rest of the draft is kept.
     const sp = new URLSearchParams(window.location.search);
@@ -608,7 +645,7 @@ export default function StallBookingWizard({
 
   // Persist the draft on every change (once the rehydrate above has run).
   useEffect(() => {
-    if (!hydrated.current) return;
+    if (!draftReady) return;
     writeStallDraft({
       step,
       stallId,
@@ -648,6 +685,7 @@ export default function StallBookingWizard({
     addOnVendor,
     serviceId,
     counterType,
+    draftReady,
   ]);
 
   // When the URL didn't pass a city, reuse the detected / persisted one.

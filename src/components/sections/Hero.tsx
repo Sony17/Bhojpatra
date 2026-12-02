@@ -541,7 +541,7 @@ export default function Hero({
       : service === "baina"
         ? { label: t("Explore Baina", "बैना देखें"), href: "/baina-box" }
         : service === "essentials"
-          ? { label: t("Explore Essentials", "ज़रूरी सेवाएं देखें"), href: "/categories" }
+          ? { label: t("Explore Essentials", "ज़रूरी सेवाएं देखें"), href: "/event-essentials" }
           : { label: t("Explore Services", "सेवाएँ देखें"), href: FEAST_BOOKING_OPEN ? bookHref : null };
   // A tab picks the service and, with slides, crossfades the hero to that
   // service's photo (slides 0–3 follow tab order; see `slides`).
@@ -1002,7 +1002,7 @@ const POPULAR: { en: string; hi: string; href: string; icon: ReactNode }[] = [
   {
     en: "Event Essentials",
     hi: "इवेंट ज़रूरतें",
-    href: "/categories",
+    href: "/event-essentials",
     icon: <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12.5l9 5 9-5M3 16.5l9 5 9-5" />,
   },
   {

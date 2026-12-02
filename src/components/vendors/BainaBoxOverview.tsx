@@ -220,7 +220,7 @@ export default function BainaBoxOverview({
 
 function SweetHouseCard({ vendor }: { vendor: VendorListing }) {
   const { t } = useLang();
-  const href = `/vendors/${vendor.id}#baina-order`;
+  const href = `/vendors/${vendor.id}/baina`;
   const rating = vendor.googleRating || vendor.rating;
   const reviews = vendor.googleRating ? vendor.googleReviews ?? 0 : vendor.reviews;
 
@@ -541,7 +541,7 @@ function BainaPhone({ vendors, loaded }: { vendors: VendorListing[]; loaded: boo
 
 function PhoneSweetHouseCard({ vendor }: { vendor: VendorListing }) {
   const { t } = useLang();
-  const href = `/vendors/${vendor.id}#baina-order`;
+  const href = `/vendors/${vendor.id}/baina`;
   const rating = vendor.googleRating || vendor.rating;
   const reviews = vendor.googleRating ? vendor.googleReviews ?? 0 : vendor.reviews;
 

@@ -231,8 +231,11 @@ function PackageRow({
           </p>
         </div>
         <div className="w-[8.5rem] shrink-0">
-          <DetailsButton onClick={onDetails} popular={popular} t={t} />
+          <BookButton pkg={pkg} t={t} />
         </div>
+      </div>
+      <div className="mt-1.5">
+        <DetailsButton onClick={onDetails} t={t} subtle />
       </div>
     </article>
   );
@@ -292,8 +295,9 @@ function PackageCard({
             {!free && <span className="ml-1 text-[11px]">{pkg.perPlate ? t("/ guest", "/ मेहमान") : t("flat", "एकमुश्त")}</span>}
           </p>
         </div>
-        <div className="mt-2.5">
-          <DetailsButton onClick={onDetails} popular={popular} t={t} />
+        <div className="mt-2.5 space-y-2">
+          <BookButton pkg={pkg} t={t} />
+          <DetailsButton onClick={onDetails} t={t} />
         </div>
       </div>
     </article>
@@ -358,7 +362,7 @@ function PackageDialog({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1.25rem,var(--safe-bottom))] pt-3 sm:px-6 sm:pb-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-6">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="font-display text-[22px] leading-tight text-maroon">{name}</h2>
@@ -375,6 +379,9 @@ function PackageDialog({
           <div className="mt-3 border-t border-cream pt-3">
             <PackageDetails pkg={pkg} packages={packages} lang={lang} t={t} />
           </div>
+        </div>
+        <div className="shrink-0 border-t border-cream bg-white px-4 pb-[max(0.75rem,var(--safe-bottom))] pt-3 sm:px-6 sm:pb-4">
+          <BookButton pkg={pkg} t={t} />
         </div>
       </div>
     </div>,
@@ -398,22 +405,37 @@ function PopularPill({ t, small = false }: { t: T; small?: boolean }) {
   );
 }
 
-function DetailsButton({ onClick, popular, t }: { onClick: () => void; popular: boolean; t: T }) {
+/** Single Stall checkout with this package already chosen — service
+ *  packages are sold alongside a stall, never on their own. */
+function bookHref(pkg: ServicePackage): string {
+  return `/book/stall?service=${pkg.id === "no-service" ? "none" : encodeURIComponent(pkg.id)}`;
+}
+
+function BookButton({ pkg, t }: { pkg: ServicePackage; t: T }) {
+  return (
+    <Link
+      href={bookHref(pkg)}
+      className={`flex w-full items-center justify-center gap-1 rounded-full border border-maroon bg-maroon px-3 py-2 text-[13.5px] font-semibold text-white transition-colors hover:border-black hover:bg-black ${ring}`}
+    >
+      {t("Book Now", "अभी बुक करें")}
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4 shrink-0" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </Link>
+  );
+}
+
+function DetailsButton({ onClick, t, subtle = false }: { onClick: () => void; t: T; subtle?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className={`flex w-full items-center justify-center gap-1 rounded-full border px-3 py-2 text-[13.5px] font-semibold transition-colors ${ring} ${
-        popular
-          ? "border-maroon bg-maroon text-white hover:border-black hover:bg-black"
-          : "border-maroon text-maroon hover:bg-maroon hover:text-white"
+      className={`flex w-full items-center justify-center gap-1 rounded-full px-3 text-[13.5px] font-semibold text-maroon transition-colors ${ring} ${
+        subtle ? "py-1 underline-offset-2 hover:underline" : "border border-maroon py-2 hover:bg-maroon hover:text-white"
       }`}
     >
       {t("View Details", "विवरण देखें")}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4 shrink-0" aria-hidden="true">
-        <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
     </button>
   );
 }
@@ -502,13 +524,21 @@ const TRUST: { icon: TileIcon; en: string; hi: string; subEn: string; subHi: str
 
 function TrustStrip({ t }: { t: T }) {
   return (
-    <ul className="mt-3 grid grid-cols-4 divide-x divide-cream rounded-2xl bg-white py-2.5 shadow-[0_8px_20px_-16px_rgba(0,0,0,0.45)] ring-1 ring-cream sm:mt-8 sm:py-4">
+    // 2×2 on phones / small tablets (four side-by-side columns were too
+    // narrow — titles ran into the next cell), one row of four from md up.
+    // `gap-px` over a cream fill draws the dividers in both directions.
+    <ul className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-cream shadow-[0_8px_20px_-16px_rgba(0,0,0,0.45)] ring-1 ring-cream sm:mt-8 md:grid-cols-4">
       {TRUST.map((item) => (
-        <li key={item.en} className="flex items-start gap-1 px-1.5 sm:items-center sm:justify-center sm:gap-3 sm:px-4">
-          <Glyph name={item.icon} className="h-5 w-5 shrink-0 text-maroon sm:h-8 sm:w-8" />
+        <li
+          key={item.en}
+          className="flex min-w-0 items-center gap-2.5 bg-white px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5 md:justify-center"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream/40 sm:h-10 sm:w-10">
+            <Glyph name={item.icon} className="h-5 w-5 text-maroon sm:h-6 sm:w-6" />
+          </span>
           <span className="min-w-0">
-            <span className="block text-[10px] font-bold leading-tight text-maroon sm:text-[14px]">{t(item.en, item.hi)}</span>
-            <span className="mt-0.5 block text-[9px] leading-snug text-black sm:text-[12px]">{t(item.subEn, item.subHi)}</span>
+            <span className="block text-[12.5px] font-bold leading-tight text-maroon sm:text-[14px]">{t(item.en, item.hi)}</span>
+            <span className="mt-0.5 block text-[11px] leading-snug text-black sm:text-[12px]">{t(item.subEn, item.subHi)}</span>
           </span>
         </li>
       ))}

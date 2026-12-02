@@ -24,7 +24,9 @@ export async function POST(request: Request) {
   if (!name) {
     return Response.json({ error: "Please enter your name." }, { status: 400 });
   }
-  if (!isValidEmail(body.email)) {
+  // Email is optional on the contact form — validate only when one is given.
+  const email = typeof body.email === "string" ? body.email.trim() : "";
+  if (email && !isValidEmail(email)) {
     return Response.json(
       { error: "Please enter a valid email address." },
       { status: 400 },
@@ -43,9 +45,12 @@ export async function POST(request: Request) {
   const record: EnquiryRecord = {
     id: newEnquiryId(),
     name,
-    email: (body.email as string).trim().toLowerCase(),
+    email: email.toLowerCase(),
     phone: normalizePhone((body.phone as string).trim()),
-    subject: typeof body.subject === "string" ? body.subject.trim() : "General",
+    subject:
+      typeof body.subject === "string" && body.subject.trim()
+        ? body.subject.trim()
+        : "General",
     message,
     source: "contact-page",
     createdAt: new Date().toISOString(),

@@ -199,6 +199,24 @@ export function parseVenuePrice(priceFrom: string): number {
   return digits ? Number(digits) : 0;
 }
 
+/** "300–600 Guests" → [300, 600]; "500 Guests" → [500, 500]; none → null. */
+export function venueGuestRange(capacity: string | undefined): [number, number] | null {
+  const nums = ((capacity ?? "").match(/\d[\d,]*/g) ?? []).map((n) =>
+    Number(n.replace(/,/g, "")),
+  );
+  if (!nums.length) return null;
+  return [Math.min(...nums), Math.max(...nums)];
+}
+
+/** Short Indian-style amount for tight tiles: 190000 → "₹1.9 L",
+ *  12500000 → "₹1.25 Cr", 85000 → "₹85,000". */
+export function compactRupees(n: number): string {
+  const trim = (v: number) => String(Math.round(v * 100) / 100).replace(/\.0+$/, "");
+  if (n >= 1e7) return `₹${trim(n / 1e7)} Cr`;
+  if (n >= 1e5) return `₹${trim(n / 1e5)} L`;
+  return money(n);
+}
+
 /** Format a numeric fee back into the "₹85,000" display style. */
 export function formatVenuePrice(amount: number): string {
   return money(amount);

@@ -319,6 +319,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
     pathname.startsWith("/bookings/invoice") ||
     pathname === "/compare" ||
     pathname === "/about" ||
+    pathname === "/contact" ||
     pathname === "/careers" ||
     pathname === "/terms" ||
     pathname === "/refund" ||

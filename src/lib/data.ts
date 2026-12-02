@@ -983,10 +983,10 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Essentials",
     labelHi: "ज़रूरी सेवाएं",
-    href: "/categories",
+    href: "/event-essentials",
     hasDropdown: true,
     items: [
-      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, entertainment and more", subtitleHi: "सजावट, मनोरंजन और भी बहुत कुछ", href: "/categories", iconKey: "essentials" },
+      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, entertainment and more", subtitleHi: "सजावट, मनोरंजन और भी बहुत कुछ", href: "/event-essentials", iconKey: "essentials" },
       { title: "Essential Service", titleHi: "एसेंशियल सर्विस", subtitle: "Serving crew and buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
       { title: "All Services", titleHi: "सभी सेवाएं", subtitle: "Everything in one place", subtitleHi: "सब कुछ एक जगह", href: "/services", iconKey: "packages" },
     ],

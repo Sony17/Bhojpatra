@@ -75,9 +75,9 @@ const tabs: {
   {
     label: "Essentials",
     labelHi: "ज़रूरी",
-    href: "/categories",
-    section: "/categories",
-    also: ["/services"],
+    href: "/event-essentials",
+    section: "/event-essentials",
+    also: ["/categories", "/services"],
     icon: <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />,
   },
 ];
@@ -136,7 +136,7 @@ export default function MobileTabBar() {
     <nav
       ref={navRef}
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-maroon/8 bg-white/96 pb-[var(--safe-bottom)] shadow-pop-up backdrop-blur-xl lg:hidden"
+      className="mobile-tab-bar fixed inset-x-0 bottom-0 z-50 border-t border-maroon/8 bg-white/96 pb-[var(--safe-bottom)] shadow-pop-up backdrop-blur-xl lg:hidden"
     >
       {openMenu && menuItems(openMenu) && (
         <div
@@ -156,7 +156,12 @@ export default function MobileTabBar() {
           const expanded = !!tab.section && openMenu === tab.section;
           const active =
             expanded ||
-            (!openMenu && [tab.href, ...(tab.also ?? [])].some((h) => tabActive(pathname, h)));
+            (!openMenu &&
+              // A sweet house's baina listing (/vendors/:id/baina) belongs to
+              // the Baina tab, not Catering's /vendors prefix.
+              (/^\/vendors\/[^/]+\/baina\/?$/.test(pathname)
+                ? tab.href === "/baina-box"
+                : [tab.href, ...(tab.also ?? [])].some((h) => tabActive(pathname, h))));
           const tabClass =
             "focus-ring tap relative flex min-h-12 w-full flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition duration-200 active:scale-95 touch-manipulation " +
             (active ? "text-maroon" : "text-ink/55 hover:text-maroon");
