@@ -7,10 +7,12 @@ import {
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useLang, type Lang } from "@/lib/i18n";
+import { useLang } from "@/lib/i18n";
 import { useCompareTrayState } from "@/lib/compareTray";
 import { useBookingBarState } from "@/lib/bookingBar";
 import { Button, Chip } from "@/components/ui";
+import { KNOWLEDGE, findAnswer } from "@/lib/assistantKnowledge";
+import { CHAT_TOGGLE_EVENT, announceChatState } from "@/lib/chatLauncher";
 
 /* Bhojpatra contact — mirrors the placeholder in the Footer. Swap for the
    real WhatsApp business number later. */
@@ -18,70 +20,6 @@ const WHATSAPP_NUMBER = "911234567890";
 
 const waLink = (text: string) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-
-/* ── Knowledge base ───────────────────────────────────────────────────
-   Self-contained, scripted answers (EN + HI). Each entry matches on
-   keywords (matched in either script); the first match wins. Anything
-   unmatched falls back to a WhatsApp handoff. */
-interface Knowledge {
-  keywords: string[];
-  answer: string;
-  answerHi: string;
-}
-
-const KNOWLEDGE: Knowledge[] = [
-  {
-    keywords: ["price", "cost", "plate", "package", "budget", "rate", "charge", "fee", "कीमत", "पैकेज", "रेट", "प्लेट"],
-    answer:
-      "Our per-plate packages:\n• Silver — ₹799\n• Gold — ₹1199 (most popular)\n• Platinum — ₹1599+\n\nEvery package is fully customizable to your menu and guest count.",
-    answerHi:
-      "हमारे प्रति-प्लेट पैकेज:\n• सिल्वर — ₹799\n• गोल्ड — ₹1199 (सबसे लोकप्रिय)\n• प्लैटिनम — ₹1599+\n\nहर पैकेज आपके मेन्यू और मेहमानों की संख्या के अनुसार पूरी तरह कस्टमाइज़ किया जा सकता है।",
-  },
-  {
-    keywords: ["city", "cities", "location", "where", "area", "serve", "available", "near", "शहर", "लोकेशन", "कहाँ", "कहां"],
-    answer:
-      "We cover 500+ cities across India — including Lucknow, Delhi, Mumbai, Bengaluru, Kolkata, Hyderabad, Jaipur and Pune. Tell us your city and we'll match you with trusted local caterers.",
-    answerHi:
-      "हम पूरे भारत में 500+ शहरों में सेवा देते हैं — लखनऊ, दिल्ली, मुंबई, बेंगलुरु, कोलकाता, हैदराबाद, जयपुर और पुणे सहित। अपना शहर बताएं और हम आपको भरोसेमंद स्थानीय कैटरर से जोड़ देंगे।",
-  },
-  {
-    keywords: ["occasion", "wedding", "haldi", "mehndi", "tilak", "engagement", "reception", "birthday", "corporate", "event", "party", "अवसर", "शादी", "हल्दी", "मेहंदी", "बर्थडे", "पार्टी"],
-    answer:
-      "We cater every celebration — Weddings, Engagements, Tilak, Haldi, Mehndi, Receptions, Birthday Parties and Corporate Events. Which one are you planning?",
-    answerHi:
-      "हम हर उत्सव के लिए कैटरिंग करते हैं — शादी, सगाई, तिलक, हल्दी, मेहंदी, रिसेप्शन, बर्थडे पार्टी और कॉर्पोरेट इवेंट। आप कौन-सा प्लान कर रहे हैं?",
-  },
-  {
-    keywords: ["book", "booking", "process", "step", "how", "start", "begin", "बुक", "बुकिंग", "प्रोसेस", "कैसे", "शुरू"],
-    answer:
-      "Booking takes 4 easy steps:\n1. Choose your occasion\n2. Pick a package\n3. Choose your caterers\n4. Take one last look & confirm\n\nYou'll hear from us right away — we're with you the whole way.",
-    answerHi:
-      "बुकिंग सिर्फ़ 4 आसान चरणों में:\n1. अपना अवसर चुनें\n2. पैकेज चुनें\n3. अपने कैटरर चुनें\n4. एक आख़िरी नज़र डालें और कन्फ़र्म करें\n\nआपको तुरंत पुष्टि मिलेगी — हम शुरू से अंत तक साथ हैं।",
-  },
-  {
-    keywords: ["vendor", "specialist", "caterer", "verified", "trust", "safe", "quality", "review", "वेंडर", "स्पेशलिस्ट", "वेरिफाइड", "समीक्षा", "भरोसा"],
-    answer:
-      "Every one of our 10,000+ caterers is verified and rated by real customers (we average 4.8/5 across 1 Lakh+ happy customers). You can compare menus and reviews before you choose.",
-    answerHi:
-      "हमारे 10,000+ कैटरर में से हर एक वेरिफाइड है और असली ग्राहकों द्वारा रेट किया गया है (1 लाख+ खुश ग्राहकों में औसत 4.8/5)। चुनने से पहले आप मेन्यू और समीक्षाओं की तुलना कर सकते हैं।",
-  },
-  {
-    keywords: ["contact", "call", "phone", "human", "talk", "agent", "support", "whatsapp", "help", "संपर्क", "कॉल", "बात", "मदद", "सहायता"],
-    answer:
-      "Happy to connect you with our team! Tap “Chat on WhatsApp” below and we'll reply instantly. 🙏",
-    answerHi:
-      "हम आपको हमारी टीम से जोड़कर खुश होंगे! नीचे “WhatsApp पर चैट करें” दबाएं और हम तुरंत जवाब देंगे। 🙏",
-  },
-];
-
-function findAnswer(input: string, lang: Lang): string {
-  const text = input.toLowerCase();
-  const hit = KNOWLEDGE.find((k) => k.keywords.some((w) => text.includes(w)));
-  if (hit) return lang === "hi" ? hit.answerHi : hit.answer;
-  return lang === "hi"
-    ? "हमारी टीम तुरंत मदद कर सकती है। नीचे “WhatsApp पर चैट करें” दबाएं। 🙏"
-    : "Our team can help right away. Tap “Chat on WhatsApp” below and we'll get you sorted. 🙏";
-}
 
 /* Collapsible FAQ shortcuts — tapping one drops the answer straight into chat.
    `kb` indexes into KNOWLEDGE so the answer follows the active language. */
@@ -179,6 +117,97 @@ export default function FloatingChat() {
     return () => mq.removeEventListener("change", update);
   }, []);
   const [open, setOpen] = useState(false);
+
+  // On phones the launcher lives in the tab bar (centre handi button).
+  useEffect(() => {
+    const onToggle = () => setOpen((v) => !v);
+    window.addEventListener(CHAT_TOGGLE_EVENT, onToggle);
+    return () => window.removeEventListener(CHAT_TOGGLE_EVENT, onToggle);
+  }, []);
+  useEffect(() => announceChatState(open), [open]);
+
+  // ── Keep the launcher off the page's own controls ──────────────────
+  // The bubble floats over the page, so a button/link can scroll under it
+  // (hero "Explore", footer links…). Plain text that must stay readable can
+  // opt in with `data-fab-avoid`. Whenever that happens, lift it
+  // the smallest distance that leaves every control fully visible.
+  const fabRef = useRef<HTMLDivElement>(null);
+  const avoidLiftRef = useRef(0);
+  const [avoidLift, setAvoidLift] = useState(0);
+  useEffect(() => {
+    if (open || launcherPosition) return;
+    const GAP = 6;
+    const INTERACTIVE =
+      "a[href],button,input,select,textarea,[role='button'],[role='tab'],[role='link'],[data-fab-avoid]";
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const btn = fabRef.current?.querySelector<HTMLElement>("button[aria-expanded]");
+      if (!btn) return;
+      const r = btn.getBoundingClientRect();
+      // Rect of the bubble at its resting spot. Undo the translate it is
+      // showing right now (read live, so a half-finished slide doesn't skew
+      // it), then re-apply only the sticky-dock lift.
+      const shown = new DOMMatrixReadOnly(getComputedStyle(fabRef.current!).transform).m42;
+      const dockShift = dockLift > 0 ? dockLift + 8 : 0;
+      const restTop = r.top - shown - dockShift;
+      const base = {
+        left: r.left,
+        right: r.right,
+        top: restTop,
+        bottom: restTop + r.height,
+      };
+      const obstacles: DOMRect[] = [];
+      document.querySelectorAll<HTMLElement>(INTERACTIVE).forEach((el) => {
+        if (fabRef.current?.contains(el)) return;
+        const o = el.getBoundingClientRect();
+        if (o.width === 0 || o.height === 0) return;
+        // Only real controls (buttons, fields, text links). Whole-card links
+        // are bigger than any gap, so dodging them would just send the
+        // bubble flying up the screen.
+        if (o.height > 96) return;
+        if (o.right <= base.left - GAP || o.left >= base.right + GAP) return;
+        if (o.bottom <= 0 || o.top >= base.bottom + GAP) return;
+        // Ignore controls painted underneath something else (closed menus,
+        // off-screen carousels) — only what the user can actually see.
+        const cx = Math.min(Math.max((o.left + o.right) / 2, 0), window.innerWidth - 1);
+        const cy = Math.min(Math.max((o.top + o.bottom) / 2, 0), window.innerHeight - 1);
+        const top = document.elementFromPoint(cx, cy);
+        if (top && !el.contains(top) && !top.contains(el) && !fabRef.current?.contains(top)) return;
+        if (getComputedStyle(el).visibility === "hidden") return;
+        obstacles.push(o);
+      });
+      const clashes = (lift: number) =>
+        obstacles.some(
+          (o) => o.bottom > base.top - lift - GAP && o.top < base.bottom - lift + GAP,
+        );
+      // Candidate lifts: resting spot, or just above each obstacle.
+      const candidates = [0, ...obstacles.map((o) => base.bottom - o.top + GAP)]
+        .filter((l) => l >= 0 && base.top - l >= 80) // stay below the header
+        .sort((a, b) => a - b);
+      const next = candidates.find((l) => !clashes(l)) ?? 0;
+      if (Math.abs(next - avoidLiftRef.current) > 0.5) {
+        avoidLiftRef.current = next;
+        setAvoidLift(next);
+      }
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    const settle = window.setTimeout(schedule, 800);
+    document.addEventListener("scroll", schedule, { capture: true, passive: true });
+    window.addEventListener("resize", schedule);
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(settle);
+      document.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("resize", schedule);
+      mo.disconnect();
+    };
+  }, [open, launcherPosition, dockLift]);
   const [view, setView] = useState<"chat" | "callback">("chat");
   const [messages, setMessages] = useState<Message[]>([
     { from: "bot", text: GREETING_EN },
@@ -341,6 +370,7 @@ export default function FloatingChat() {
 
   return (
     <div
+      ref={fabRef}
       className="chat-fab fixed bottom-[calc(var(--tab-bar-h)+var(--safe-bottom)+0.75rem)] right-3 z-[60] flex flex-col-reverse items-end gap-3 transition-transform duration-200 ease-out lg:bottom-6 lg:right-6"
       style={
         !isDesktop && launcherPosition
@@ -350,8 +380,10 @@ export default function FloatingChat() {
               right: "auto",
               bottom: "auto",
             }
-          : dockLift > 0
-          ? { transform: `translateY(-${dockLift + 8}px)` }
+          : dockLift > 0 || avoidLift > 0
+          ? {
+              transform: `translateY(-${(dockLift > 0 ? dockLift + 8 : 0) + avoidLift}px)`,
+            }
           : undefined
       }
     >
@@ -652,7 +684,7 @@ export default function FloatingChat() {
       )}
 
       {/* ── Launcher bubble ─────────────────────────────────────────── */}
-      <div className={open ? undefined : "animate-float lg:animate-none"}>
+      <div className={"hidden lg:block " + (open ? "" : "animate-float lg:animate-none")}>
         <button
           type="button"
           onClick={() => {

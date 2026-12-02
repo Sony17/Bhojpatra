@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { headerNavLinks, navLinks } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
@@ -10,7 +10,68 @@ import { useSession } from "@/lib/session";
 import AccountMenuPanel from "./AccountMenuPanel";
 import MobileTabBar from "./MobileTabBar";
 import PartnerMenuPanel from "./PartnerMenuPanel";
+import SearchAssistant from "./SearchAssistant";
 import { AppLocationBar } from "@/components/ui";
+import { useWishlist } from "@/lib/wishlist";
+import { useCartEntries } from "@/lib/cart";
+
+/** Header icon link with an optional count badge (Wishlist, Cart). */
+function HeaderIconLink({
+  href,
+  label,
+  count,
+  compact = false,
+  children,
+}: {
+  href: string;
+  label: string;
+  count: number;
+  compact?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-label={count > 0 ? `${label} (${count})` : label}
+      title={label}
+      className={
+        "relative flex shrink-0 items-center justify-center rounded-full text-maroon transition-colors hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon " +
+        "h-8 w-8"
+      }
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        {children}
+      </svg>
+      {count > 0 && (
+        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-maroon px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+          {count > 9 ? "9+" : count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+const HEART_PATH = "M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.3 0 5.6 3.1 4.4 6.6-1.7 4.8-9.2 9.4-9.2 9.4Z";
+
+/** Wishlist + Cart icons, shared by the phone app bar and the desktop bar. */
+function HeaderSavedActions({ compact = false }: { compact?: boolean }) {
+  const { t } = useLang();
+  const pathname = usePathname();
+  const { count: saved } = useWishlist();
+  const cart = useCartEntries(pathname);
+  return (
+    <>
+      <HeaderIconLink href="/wishlist" label={t("Wishlist", "विशलिस्ट")} count={saved} compact={compact}>
+        <path d={HEART_PATH} />
+      </HeaderIconLink>
+      <HeaderIconLink href="/cart" label={t("Cart", "कार्ट")} count={cart.length} compact={compact}>
+        <path d="M3 4h2.2l2.1 10.4a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6.1" />
+        <circle cx="9.5" cy="19.5" r="1.2" />
+        <circle cx="17" cy="19.5" r="1.2" />
+      </HeaderIconLink>
+    </>
+  );
+}
 
 function LogoMark() {
   const { t } = useLang();
@@ -21,7 +82,7 @@ function LogoMark() {
       aria-label="Bhojpatra home"
     >
       {/* Icon cropped live from the lockup PNG so the two-tone mark stays pixel-identical */}
-      <span className="block h-[43px] w-[40px] overflow-hidden sm:h-[53px] sm:w-[50px] lg:h-[58px] lg:w-[54px]">
+      <span className="block h-[39px] w-[36px] overflow-hidden max-[359px]:h-[34px] max-[359px]:w-[31px] sm:h-[53px] sm:w-[50px] lg:h-[58px] lg:w-[54px]">
         <Image
           src="/bhojpatra-logo.png"
           alt=""
@@ -32,11 +93,11 @@ function LogoMark() {
         />
       </span>
       {/* Wordmark + tagline column matches the icon height exactly */}
-      <span className="flex h-[43px] flex-col justify-between py-[2px] sm:h-[53px] lg:h-[58px]">
-        <span className="font-display text-[26px] leading-none text-maroon sm:text-[32px] lg:text-[35px]">
+      <span className="flex h-[39px] flex-col justify-between py-[2px] max-[359px]:h-[34px] sm:h-[53px] lg:h-[58px]">
+        <span className="font-display text-[23px] leading-none text-maroon max-[359px]:text-[20px] sm:text-[32px] lg:text-[35px]">
           bhojpatra
         </span>
-        <span className="font-sans text-[9px] leading-none tracking-[0.08em] text-maroon lg:text-[11px]">
+        <span className="font-sans text-[8px] leading-none tracking-[0.08em] sm:text-[9px] text-maroon lg:text-[11px]">
           {t("Feast Booking Platform", "भोज बुकिंग प्लेटफॉर्म")}
         </span>
       </span>
@@ -81,6 +142,18 @@ function ProfileMenu({ onLight = false }: { onLight?: boolean }) {
   const displayName = name || typeLabel || t("Account", "अकाउंट");
   const initial = displayName.charAt(0).toUpperCase();
 
+  // Logged out: one clear call to action instead of an anonymous avatar.
+  if (!session) {
+    return (
+      <Link
+        href="/login"
+        className="focus-ring inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full bg-maroon px-4 text-[12px] font-semibold tracking-[0.2px] text-white shadow-soft transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95"
+      >
+        {t("Login", "लॉगिन")}
+      </Link>
+    );
+  }
+
   return (
     <div ref={ref} className="relative shrink-0">
       <button
@@ -90,7 +163,7 @@ function ProfileMenu({ onLight = false }: { onLight?: boolean }) {
         aria-expanded={open}
         aria-label={t("Account menu", "अकाउंट मेन्यू")}
         className={
-          "focus-ring flex min-h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-3.5 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0 active:scale-95 " +
+          "focus-ring flex items-center gap-1.5 rounded-full p-0.5 pr-2 text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:scale-[1.02] active:translate-y-0 active:scale-95 " +
           (onLight
             ? "border border-maroon/10 bg-white text-ink shadow-soft hover:border-maroon/20 hover:bg-cream/30"
             : "border border-white/20 bg-white/15 text-white hover:border-white/30 hover:bg-white/25")
@@ -98,7 +171,7 @@ function ProfileMenu({ onLight = false }: { onLight?: boolean }) {
       >
         <span
           className={
-            "flex h-8 w-8 items-center justify-center rounded-full " +
+            "flex h-7 w-7 items-center justify-center rounded-full " +
             (onLight
               ? "bg-maroon text-cream"
               : "bg-white text-maroon ring-1 ring-white/30")
@@ -122,7 +195,7 @@ function ProfileMenu({ onLight = false }: { onLight?: boolean }) {
             </svg>
           )}
         </span>
-        <span className={"max-w-[9rem] truncate " + (onLight ? "hidden xl:inline" : "")}>
+        <span className={"max-w-[9rem] truncate " + (onLight ? "hidden" : "")}>
           {session ? displayName : t("Account", "अकाउंट")}
         </span>
         <svg
@@ -168,6 +241,20 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const prevScrollY = useRef(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  // Ctrl/⌘ K opens the search + assistant from anywhere.
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     prevScrollY.current = typeof window !== "undefined" ? window.scrollY : 0;
@@ -262,19 +349,11 @@ export default function Header({ links }: { links?: NavLink[] }) {
           (visible ? "translate-y-0" : "-translate-y-[200%]")
         }
       >
-        {/* Light top veil blends the floating white glass into the hero. */}
-        {isHome && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-40 bg-gradient-to-b from-white/70 via-cream/25 to-transparent"
-          />
-        )}
-
         {/* Mobile app bar — location + mark (hidden on detail; AppBar takes over) */}
         {!isDetail && (
           <div
             className={
-              "animate-fade mx-4 flex h-16 items-center justify-between gap-2 rounded-[18px] px-4 max-[389px]:mx-2.5 max-[389px]:px-2.5 lg:hidden " +
+              "animate-fade mx-4 flex h-[58px] items-center justify-between gap-5 max-[359px]:gap-2 rounded-[16px] pl-3.5 pr-2.5 max-[389px]:mx-2.5 max-[389px]:pl-2.5 max-[389px]:pr-1.5 lg:hidden " +
               navSurface
             }
           >
@@ -283,25 +362,32 @@ export default function Header({ links }: { links?: NavLink[] }) {
               <LogoMark />
             </div>
             {/* Search · location (pin only) · account, as on desktop. */}
-            <div className="flex shrink-0 items-center gap-1 max-[389px]:gap-0">
-              <Link
-                href="/vendors"
-                aria-label={lang === "hi" ? "खोजें" : "Search caterers, stalls and more"}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon max-[389px]:h-9 max-[389px]:w-9"
+            <div className="flex shrink-0 items-center [&>a]:!h-7 [&>a]:!w-7 [&>button]:!h-7 [&>button]:!w-7">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-haspopup="dialog"
+                aria-label={lang === "hi" ? "खोजें या असिस्टेंट से पूछें" : "Search or ask the assistant"}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon"
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
                   <circle cx="11" cy="11" r="7" />
                   <path d="m20 20-3.5-3.5" />
                 </svg>
-              </Link>
-              <AppLocationBar compact onDark={false} className="shrink-0" labelClassName="hidden" />
+              </button>
+              <HeaderSavedActions compact />
+              <AppLocationBar compact bare onDark={false} className="h-8 w-8 shrink-0 justify-center" labelClassName="hidden" />
               <Link
                 href={session ? "/account" : "/login"}
-                aria-label={lang === "hi" ? "अकाउंट" : "Account"}
-                className="flex h-10 w-10 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon max-[389px]:h-9 max-[389px]:w-9"
+                aria-label={
+                  session
+                    ? lang === "hi" ? "अकाउंट" : "Account"
+                    : lang === "hi" ? "लॉगिन / साइन अप" : "Login / Sign Up"
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-full text-maroon focus-visible:outline-2 focus-visible:outline-maroon"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-maroon text-white">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-maroon text-white">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[15px] w-[15px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
                     <circle cx="12" cy="8" r="3.5" />
                     <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" />
                   </svg>
@@ -314,16 +400,17 @@ export default function Header({ links }: { links?: NavLink[] }) {
         {/* Desktop nav bar */}
         <div
           className={
-            "animate-fade relative mx-auto hidden h-[72px] w-[calc(100%-40px)] max-w-[1240px] items-center rounded-[18px] px-6 lg:flex " +
+            "animate-fade relative mx-auto hidden h-[68px] w-[calc(100%-40px)] max-w-[1240px] grid-cols-[1fr_auto_1fr] items-center gap-6 rounded-[18px] px-7 lg:grid " +
             navSurface
           }
         >
-          <div className="flex shrink-0 items-center">
+          <div className="flex min-w-0 items-center justify-self-start">
             <LogoMark />
           </div>
 
-          <nav className="flex min-w-0 flex-1 items-center justify-center gap-3 px-3 xl:gap-6">
-            {nav.map((link) => {
+          <nav className="flex items-center justify-center gap-5 xl:gap-8">
+            {/* Home is dropped on desktop — the logo already links home. */}
+            {nav.filter((link) => link.href !== "/").map((link) => {
               const active = isSectionActive(link);
               return (
                 <div key={link.label} className="group relative">
@@ -331,13 +418,19 @@ export default function Header({ links }: { links?: NavLink[] }) {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "relative flex items-center gap-0.5 whitespace-nowrap py-2 text-[13.5px] font-medium xl:gap-1.5 xl:text-[15px] tracking-[0.3px] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:transition-transform after:duration-200 " +
-                      (active
-                        ? "text-maroon after:scale-x-100 after:bg-maroon"
-                        : "text-ink after:scale-x-0 after:bg-maroon hover:text-maroon hover:after:scale-x-100")
+                      "flex items-center gap-0.5 whitespace-nowrap py-2 text-[12px] font-medium xl:gap-1 xl:text-[13px] tracking-[0.3px] transition-colors duration-200 " +
+                      (active ? "text-maroon" : "text-ink hover:text-maroon")
                     }
                   >
-                    {lang === "hi" ? link.labelHi : link.label}
+                    {/* Underline sits on the label only, not under the chevron. */}
+                    <span
+                      className={
+                        "relative after:absolute after:inset-x-0 after:-bottom-2.5 after:h-px after:origin-left after:bg-maroon after:transition-transform after:duration-200 " +
+                        (active ? "after:scale-x-100" : "after:scale-x-0 group-hover:after:scale-x-100")
+                      }
+                    >
+                      {lang === "hi" ? link.labelHi : link.label}
+                    </span>
                     {link.hasDropdown && (
                       <svg
                         aria-hidden="true"
@@ -362,27 +455,31 @@ export default function Header({ links }: { links?: NavLink[] }) {
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center justify-end gap-2 xl:gap-3">
-            <Link
-              href="/vendors"
-              aria-label={lang === "hi" ? "खोजें" : "Search caterers, stalls and more"}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-maroon transition-colors hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
+          <div className="flex items-center justify-self-end gap-1">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-haspopup="dialog"
+              aria-label={lang === "hi" ? "खोजें या असिस्टेंट से पूछें" : "Search or ask the assistant"}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-maroon transition-colors hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
               </svg>
-            </Link>
+            </button>
+            <HeaderSavedActions />
             <AppLocationBar
               compact
               onDark={false}
-              className="hidden min-w-0 lg:flex xl:max-w-[11rem]"
-              labelClassName="hidden xl:flex"
+              bare
+              className="hidden h-8 w-8 shrink-0 justify-center lg:flex"
+              labelClassName="hidden"
               labelText={lang === "hi" ? "वेन्यू" : "Venue"}
             />
             <span
               aria-hidden="true"
-              className="hidden h-8 w-px shrink-0 bg-maroon/10 lg:block"
+              className="mx-1.5 hidden h-5 w-px shrink-0 bg-maroon/15 lg:block"
             />
             <ProfileMenu onLight />
           </div>
@@ -390,6 +487,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
       </header>
 
       <MobileTabBar />
+      <SearchAssistant open={searchOpen} onClose={closeSearch} />
     </>
   );
 }

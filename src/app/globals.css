@@ -344,6 +344,12 @@ select:-webkit-autofill {
   }
 }
 
+/* Hero slider: the readability veil is pinned to the text block in
+   Hero.tsx, so the section-wide veil is off and the photo stays clear. */
+.hero-scrim-slides {
+  background: none;
+}
+
 /* Hero readability — a light veil keeps the photography luminous while
    preserving contrast for the brand's dark typography. */
 .hero-scrim-readability {
@@ -529,7 +535,8 @@ html.header-hidden .app-sticky-chrome {
       var(--tab-bar-h) + var(--safe-bottom) + var(--booking-bar-h, 0px) + 0.75rem
     );
   }
-  html.hide-chat-fab .chat-fab {
+  html.hide-chat-fab .chat-fab,
+  html.hide-chat-fab .tab-chat {
     display: none;
   }
   /* …so a screen's own bottom-bar clearance would only double it. */
@@ -992,29 +999,13 @@ html.header-hidden .app-sticky-chrome {
     }
   }
 
-  /* Sweeping sheen on primary buttons (apply .btn-sheen). */
+  /* .btn-sheen used to paint a white gloss over primary buttons. At rest it
+     sat half-visible and turned the brand red pink, so it's gone: primary
+     buttons stay solid #B92025. The class is kept so markup needn't change. */
   .btn-sheen {
     position: relative;
     overflow: hidden;
     isolation: isolate;
-  }
-  .btn-sheen::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      110deg,
-      transparent 25%,
-      rgba(255, 255, 255, 0.45) 50%,
-      transparent 75%
-    );
-    background-size: 220% 100%;
-    background-position: 200% 0;
-    transition: background-position 0.9s var(--ease-out-soft);
-    pointer-events: none;
-  }
-  .btn-sheen:hover::after {
-    background-position: -40% 0;
   }
 }
 
@@ -1316,6 +1307,11 @@ html.header-hidden .app-sticky-chrome {
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(240, 208, 158, 0), rgba(240, 208, 158, 0.16));
 }
+@media (max-width: 639px) {
+  .chandan-page #home::after {
+    background: linear-gradient(to bottom, rgba(240, 208, 158, 0), rgba(240, 208, 158, 0.112));
+  }
+}
 
 /* ── Scroll reveal (ScrollReveal.tsx) ──────────────────────────────────────
    Sections ease up into place as they scroll in; the cards inside them follow
@@ -1360,4 +1356,123 @@ html.header-hidden .app-sticky-chrome {
   from {
     opacity: 0;
   }
+}
+
+/* ── Home hero intro ───────────────────────────────────────────────
+   One-time entrance timeline (≈2s): photo zooms out of a close-up,
+   eyebrow tracks in, line 1 drops word by word, "Ek" / "Experience."
+   slide in from the sides, the brand word zooms in with a small
+   overshoot, a brush stroke draws beneath it, then the search bar and
+   chips cascade up. A cream glint re-sweeps the brand word every few
+   seconds. Reduced-motion users get the static, fully drawn state. */
+.hero-brand::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: transparent;
+  text-shadow: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(240, 208, 158, 0.95) 50%,
+    transparent 62%
+  );
+  background-size: 250% 100%;
+  background-position: 120% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@keyframes bp-hero-bg-in {
+  from { opacity: 0; transform: scale(1.18); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes bp-hero-drop {
+  from { opacity: 0; transform: translateY(-0.9em) rotateX(70deg); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes bp-hero-from-left {
+  from { opacity: 0; transform: translateX(-1.2em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes bp-hero-from-right {
+  from { opacity: 0; transform: translateX(1.2em); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+@keyframes bp-hero-zoom {
+  0% { opacity: 0; transform: scale(2.4); filter: blur(14px); }
+  60% { opacity: 1; transform: scale(0.94); filter: blur(0); }
+  80% { transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes bp-hero-stroke {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes bp-hero-glint {
+  0%, 62% { background-position: 120% 0; }
+  82%, 100% { background-position: -20% 0; }
+}
+@keyframes bp-hero-track-in {
+  from { opacity: 0; letter-spacing: 0.7em; filter: blur(4px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes bp-hero-rule {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes bp-hero-bar-in {
+  from { opacity: 0; transform: translateY(36px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes bp-hero-chip-in {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-intro-bg {
+    animation: bp-hero-bg-in 2.4s var(--ease-out-expo) both;
+  }
+  .hero-intro-eyebrow {
+    animation: bp-hero-track-in 1s var(--ease-out-expo) 0.1s both;
+  }
+  .hero-intro-rule {
+    animation: bp-hero-rule 0.8s var(--ease-out-expo) 0.55s both;
+  }
+  .hero-intro-drop {
+    transform-origin: 50% 0;
+    animation: bp-hero-drop 0.8s var(--ease-out-expo) both;
+  }
+  .hero-intro-left {
+    animation: bp-hero-from-left 0.8s var(--ease-out-expo) 0.6s both;
+  }
+  .hero-intro-zoom {
+    animation: bp-hero-zoom 1s var(--ease-out-soft) 0.72s both;
+  }
+  .hero-intro-right {
+    animation: bp-hero-from-right 0.8s var(--ease-out-expo) 0.95s both;
+  }
+  .hero-brand-stroke path {
+    stroke-dasharray: 1;
+    animation: bp-hero-stroke 0.7s var(--ease-out-soft) 1.45s both;
+  }
+  .hero-brand::after {
+    animation: bp-hero-glint 6s ease-in-out 1.2s infinite;
+  }
+  .hero-intro-lede {
+    animation: bp-rise 0.7s var(--ease-out-expo) 1.1s both;
+  }
+  .hero-intro-bar {
+    animation: bp-hero-bar-in 0.9s var(--ease-out-expo) 1.2s both;
+  }
+  .hero-intro-chips > span,
+  .hero-intro-chips li {
+    animation: bp-hero-chip-in 0.6s var(--ease-out-expo) 1.45s both;
+  }
+  .hero-intro-chips li:nth-child(2) { animation-delay: 1.52s; }
+  .hero-intro-chips li:nth-child(3) { animation-delay: 1.59s; }
+  .hero-intro-chips li:nth-child(4) { animation-delay: 1.66s; }
+  .hero-intro-chips li:nth-child(n + 5) { animation-delay: 1.73s; }
 }

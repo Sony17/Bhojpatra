@@ -184,7 +184,7 @@ export default function GalleryCoverflow() {
               aria-current={off === 0 || undefined}
               tabIndex={off === 0 ? -1 : 0}
               className={
-                "absolute left-1/2 top-1/2 w-[74vw] max-w-[345px] bg-white p-2 pb-9 text-left shadow-[0_2px_6px_rgba(0,0,0,0.06),0_24px_44px_-18px_rgba(0,0,0,0.35)] ring-1 ring-cream transition-[transform,filter] duration-500 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none sm:max-w-none sm:w-[390px] sm:p-3 sm:pb-12 lg:w-[485px] " +
+                "absolute left-1/2 top-1/2 w-[74vw] max-w-[345px] bg-white p-2 pb-9 text-left shadow-[0_2px_6px_rgba(0,0,0,0.06),0_24px_44px_-18px_rgba(0,0,0,0.35)] ring-1 ring-cream transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none sm:max-w-none sm:w-[390px] sm:p-3 sm:pb-12 lg:w-[485px] " +
                 (dist >= 2 ? "hidden sm:block " : "") +
                 (off === 0 ? "cursor-default" : "cursor-pointer")
               }
@@ -192,10 +192,14 @@ export default function GalleryCoverflow() {
                 transform: `translate(-50%, -50%) translateX(calc(${Math.sign(off) * slot.x}% + ${drag * 0.6}px)) scale(${slot.scale})`,
                 transitionDuration: drag ? "0ms" : undefined,
                 zIndex: slot.z,
-                filter: off === 0 ? "none" : `brightness(${dist === 1 ? 0.9 : 0.8})`,
               }}
             >
-              <span className="relative block aspect-[4/3] w-full overflow-hidden bg-cream">
+              {/* Side cards dim only the PHOTO. Dimming the whole card darkened
+                  the red title and white frame to off-brand shades. */}
+              <span
+                className="relative block aspect-[4/3] w-full overflow-hidden bg-cream transition-[filter] duration-500 motion-reduce:transition-none"
+                style={{ filter: off === 0 ? "none" : `brightness(${dist === 1 ? 0.9 : 0.8})` }}
+              >
                 <Image
                   src={item.image}
                   alt={off === 0 ? title : ""}

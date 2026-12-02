@@ -19,7 +19,7 @@ import StickyBookingBar from "@/components/StickyBookingBar";
 import WhatsAppShareButton from "@/components/WhatsAppShareButton";
 import VendorActionRow from "@/components/vendors/VendorActionRow";
 import BainaBoxOrderPanel from "@/components/vendors/BainaBoxOrderPanel";
-import { Button, Card, Badge, AppBar, ImageCarousel } from "@/components/ui";
+import { Button, Card, Badge, AppBar, ImageCarousel, WishlistButton } from "@/components/ui";
 import { inr } from "@/lib/money";
 import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
 import {
@@ -118,6 +118,16 @@ export default function VendorProfile({
                   <span aria-hidden="true">✓</span> {t("Verified", "वेरिफाइड")}
                 </Badge>
               )}
+              <WishlistButton
+                kind="vendor"
+                id={profile.id}
+                name={profile.business}
+                href={`/vendors/${profile.id}`}
+                image={profile.image}
+                subtitle={[profile.city, profile.state].filter(Boolean).join(", ")}
+                tone="light"
+                className="ml-auto"
+              />
             </div>
 
             <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">

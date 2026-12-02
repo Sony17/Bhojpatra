@@ -19,6 +19,34 @@ import PromoLeadCapture from "@/components/sections/PromoLeadCapture";
 // to bring both back.
 const SHOW_BRANDS_AND_REVIEWS = false;
 
+// Hero slider art, in display order. Add more files under
+// public/hero-slides/ and list them here; 2+ slides auto-rotate with dots.
+const HERO_SLIDES = [
+  "/hero-slides/catering-copper.jpg",
+  "/hero-slides/venue-mandap-lawn.jpg",
+  "/hero-slides/baina-box.jpg",
+  "/hero-slides/lantern-walkway.jpg",
+  "/hero-slides/corporate-buffet.jpg",
+  "/hero-slides/table-service.jpg",
+];
+
+// Desktop slides nudged 20% right so the photo clears the headline.
+const HERO_SLIDES_SHIFTED = [
+  "/hero-slides/catering-copper.jpg",
+  "/hero-slides/baina-box.jpg",
+];
+
+// Portrait versions for phones (shown below the sm breakpoint).
+const HERO_SLIDES_MOBILE = [
+  "/hero-slides/m-chef-buffet.jpg",
+  "/hero-slides/m-venue-night.jpg",
+  "/hero-slides/m-baina-gifts.jpg",
+  "/hero-slides/m-lantern-arch.jpg",
+  "/hero-slides/m-live-counters.jpg",
+  "/hero-slides/m-table-service.jpg",
+  "/hero-slides/m-corporate-buffet.jpg",
+];
+
 /**
  * Conversion-first home funnel:
  * 1. Hero — location + book / find caterers
@@ -34,7 +62,20 @@ const SHOW_BRANDS_AND_REVIEWS = false;
 export default function HomeRecreate() {
   return (
     <PublicShell hero className="chandan-page">
-      <Hero trustBadges={false} headlineTop={false} browseVenues giftBoxes cta={{ en: "Plan your feast", hi: "अपना भोज प्लान करें" }} />
+      <Hero slides={HERO_SLIDES} mobileSlides={HERO_SLIDES_MOBILE} shiftedSlides={HERO_SLIDES_SHIFTED} trustBadges={false} headlineTop={false} browseVenues giftBoxes serviceTabs popularSearches
+        cta={{ en: "Plan your feast", hi: "अपना भोज प्लान करें" }}
+        headline={{
+          line1: { en: "Har Celebration,", hi: "हर सेलिब्रेशन," },
+          before: { en: "Ek ", hi: "एक " },
+          accent: { en: "Bhojpatra", hi: "भोजपत्र" },
+          after: { en: " Experience.", hi: " अनुभव।" },
+        }}
+        eyebrow={{ en: "Plan • Book • Celebrate", hi: "प्लान • बुक • सेलिब्रेट" }}
+        lede={{
+          en: "Everything you need to celebrate.",
+          hi: "जश्न के लिए सब कुछ।",
+        }}
+      />
       {/* Baina strip hidden here; three service cards take its place. */}
       <ServiceCards />
       {/* Packages stay hidden until Multi-Brand Feast Booking is tapped */}

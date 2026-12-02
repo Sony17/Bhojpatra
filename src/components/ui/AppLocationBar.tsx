@@ -25,6 +25,7 @@ export default function AppLocationBar({
   labelText,
   /** Light-on-dark labels when the bar sits over a darkened hero. */
   onDark = false,
+  bare = false,
 }: {
   className?: string;
   compact?: boolean;
@@ -33,6 +34,8 @@ export default function AppLocationBar({
   /** Fixed text to show instead of the chosen city (e.g. "Venue" in the header). */
   labelText?: string;
   onDark?: boolean;
+  /** Plain red pin with no disc, matching the header's other icons. */
+  bare?: boolean;
 }) {
   const { t, lang } = useLang();
   const locations = useLocations();
@@ -139,22 +142,25 @@ export default function AppLocationBar({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t(`Change location: ${display}`, `लोकेशन बदलें: ${display}`)}
+        title={labelText ?? display}
       >
         <span
           aria-hidden="true"
           className={cn(
             "flex shrink-0 items-center justify-center rounded-full",
-            onDark
-              ? "bg-white/15 text-cream ring-1 ring-white/25"
-              : "bg-cream text-maroon",
+            bare
+              ? "text-maroon"
+              : onDark
+                ? "bg-white/15 text-cream ring-1 ring-white/25"
+                : "bg-cream text-maroon",
             // Very narrow phones (≤359px): drop the pin disc so the city
             // name itself keeps the room beside the logo.
-            compact ? "h-8 w-8 max-[359px]:hidden" : "h-9 w-9",
+            compact ? (bare ? "h-7 w-7" : "h-7 w-7 max-[359px]:hidden") : "h-9 w-9",
           )}
         >
           <svg
             viewBox="0 0 24 24"
-            className="h-4 w-4"
+            className={bare ? "h-[18px] w-[18px]" : compact ? "h-[15px] w-[15px]" : "h-4 w-4"}
             fill="none"
             stroke="currentColor"
             strokeWidth="2"

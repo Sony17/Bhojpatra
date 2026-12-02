@@ -232,7 +232,7 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
       <img src="/footer-skyline-mobile.png" alt="" aria-hidden="true" width={887} height={60} className="mt-3 block h-auto w-full lg:hidden" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/footer-skyline-desktop.png" alt="" aria-hidden="true" width={2000} height={72} className="-mt-6 hidden h-auto w-full lg:block" />
-      <p className="px-4 py-2.5 text-center text-[11px] text-white/70 lg:text-xs">
+      <p data-fab-avoid className="px-4 py-2.5 text-center text-[11px] text-white/70 lg:text-xs">
         © {year} Bhojpatra · Norion India Pvt Ltd. {t("All rights reserved.", "सर्वाधिकार सुरक्षित।")}
       </p>
     </footer>

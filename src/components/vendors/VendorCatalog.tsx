@@ -45,6 +45,7 @@ import {
   type StoredLocation,
 } from "@/lib/detectedLocation";
 import BackLink from "@/components/ui/BackLink";
+import WishlistButton from "@/components/ui/WishlistButton";
 import ThemedSelect from "@/components/ThemedSelect";
 import CompareTray from "@/components/vendors/CompareTray";
 import { useStallEventBrief } from "@/components/vendors/StallEventBrief";
@@ -1840,6 +1841,17 @@ function VendorCard({
   const compareDisabled = !inCompare && isFull;
 
   const vendorHref = `/vendors/${vendor.id}`;
+  const heart = (size: "sm" | "md") => (
+    <WishlistButton
+      kind="vendor"
+      id={vendor.id}
+      name={vendor.name}
+      href={vendorHref}
+      image={vendor.image}
+      subtitle={[vendor.cuisines.slice(0, 2).join(", "), vendor.city].filter(Boolean).join(" · ")}
+      size={size}
+    />
+  );
 
   // "Book" from a brand card starts a Single Stall order with this vendor
   // pre-selected (still changeable in that wizard). Live vendors resolve by id;
@@ -2077,18 +2089,21 @@ function VendorCard({
                 {isSample ? t("Sample", "नमूना") : t("New", "नया")}
               </span>
             )}
-            {servedDiets.length > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-1 py-1 shadow-sm">
-                {servedDiets.map((diet) => (
-                  <DietMark
-                    key={diet}
-                    diet={diet}
-                    className="h-3.5 w-3.5"
-                    label={diet === "veg" ? t("Veg", "वेज") : t("Non-veg", "नॉन-वेज")}
-                  />
-                ))}
-              </span>
-            )}
+            <span className="flex shrink-0 items-center gap-1.5">
+              {servedDiets.length > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-1 py-1 shadow-sm">
+                  {servedDiets.map((diet) => (
+                    <DietMark
+                      key={diet}
+                      diet={diet}
+                      className="h-3.5 w-3.5"
+                      label={diet === "veg" ? t("Veg", "वेज") : t("Non-veg", "नॉन-वेज")}
+                    />
+                  ))}
+                </span>
+              )}
+              {heart("sm")}
+            </span>
           </div>
           <button
             type="button"
@@ -2260,6 +2275,15 @@ function VendorCard({
             {inCompare ? "✓" : "+"}
           </span>
         </button>
+
+        <div
+          className={
+            "absolute z-10 sm:right-12 sm:top-2.5 " +
+            (compact ? "right-10 top-2" : "right-12 top-2.5")
+          }
+        >
+          {heart(compact ? "sm" : "md")}
+        </div>
 
         {/* Rating on image — Swiggy/Zomato signature chip */}
         <div

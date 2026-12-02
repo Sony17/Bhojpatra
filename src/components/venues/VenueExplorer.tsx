@@ -28,6 +28,7 @@ import {
   ListingCard,
   ListingBadge,
   PullToRefresh,
+  WishlistButton,
   AppSearchBar,
 } from "@/components/ui";
 
@@ -294,6 +295,16 @@ function VenueListing({
       }
       price={venue.priceFrom}
       priority={priority}
+      topRight={
+        <WishlistButton
+          kind="venue"
+          id={venue.id}
+          name={venue.name}
+          href={`/venues/${venue.id}`}
+          image={venue.image}
+          subtitle={`${venue.location} · ${cityName(venue.city)}`}
+        />
+      }
       badges={
         <>
           {/* Explicit "Venue" tag so customers never mistake an event space for

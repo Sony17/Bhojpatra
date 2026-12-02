@@ -33,7 +33,7 @@ import VendorReviewPanel from "@/components/vendors/VendorReviewPanel";
 import ReviewCard from "@/components/vendors/ReviewCard";
 import VendorActionRow from "@/components/vendors/VendorActionRow";
 import { Stars, StarIcon } from "@/components/reviews/reviewDisplay";
-import { AppBar, BackLink } from "@/components/ui";
+import { AppBar, BackLink, WishlistButton } from "@/components/ui";
 import WhatsAppShareButton, { SITE_ORIGIN } from "@/components/WhatsAppShareButton";
 
 /** A small cream disc with a red check — the trust marker in the summary. */
@@ -507,9 +507,20 @@ function VendorProfile({
         {/* ── Header Info + Right-Aligned Price Card ────────────────── */}
         <div className="mt-3.5 flex flex-row items-start justify-between gap-2.5 sm:mt-7 sm:gap-6">
           <div className="min-w-0 flex-1">
-            <h1 className="font-sans text-lg font-bold tracking-tight text-ink sm:text-3xl">
-              {vendor.name}
-            </h1>
+            <div className="flex items-start gap-2">
+              <h1 className="min-w-0 flex-1 font-sans text-lg font-bold tracking-tight text-ink sm:text-3xl">
+                {vendor.name}
+              </h1>
+              <WishlistButton
+                kind="vendor"
+                id={vendor.id}
+                name={vendor.name}
+                href={`/vendors/${vendor.id}`}
+                image={vendor.image}
+                subtitle={`${vendor.city}, ${vendor.state}`}
+                tone="light"
+              />
+            </div>
             <p className="mt-1 flex items-center gap-1 text-xs text-ink-soft sm:mt-2 sm:gap-1.5 sm:text-base">
               <MapPinIcon className="h-3.5 w-3.5 shrink-0 text-maroon sm:h-4 sm:w-4" />
               {vendor.city}, {vendor.state}

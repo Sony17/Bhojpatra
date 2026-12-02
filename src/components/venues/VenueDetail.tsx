@@ -54,6 +54,7 @@ import {
   QuantitySelector,
 } from "@/components/ui";
 import { controlClass } from "@/components/ui/Input";
+import WishlistButton from "@/components/ui/WishlistButton";
 import { money } from "@/lib/money";
 import { bookingRef } from "@/lib/bookingPricing";
 import { getBookingSalt, rotateBookingSalt } from "@/lib/bookingSalt";
@@ -607,7 +608,18 @@ function VenueBooking({
 
           <div className="mt-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <h1 className="font-display text-3xl text-ink">{venue.name}</h1>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <h1 className="font-display text-3xl text-ink">{venue.name}</h1>
+                <WishlistButton
+                  kind="venue"
+                  id={venue.id}
+                  name={venue.name}
+                  href={`/venues/${venue.id}`}
+                  image={photos[0]}
+                  subtitle={[venue.location, cityLabel].filter(Boolean).join(" · ")}
+                  tone="light"
+                />
+              </div>
               {/* Rating badge — jumps to the reviews section below. */}
               <a
                 href="#reviews"

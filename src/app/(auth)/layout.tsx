@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
-import { Card } from "@/components/ui";
+import { BackLink, Card } from "@/components/ui";
 
 /**
  * Shared shell for the auth routes (/login, /signup).
@@ -18,6 +19,18 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const { t } = useLang();
+  const router = useRouter();
+
+  // Back to wherever the visitor came from (e.g. the header login icon);
+  // landing here directly (bookmark, shared link) falls back to home.
+  const goBack = () => {
+    const cameFromSite =
+      typeof document !== "undefined" &&
+      document.referrer.startsWith(window.location.origin);
+    if (cameFromSite && window.history.length > 1) router.back();
+    else router.push("/");
+  };
+
   return (
     <main className="flex min-h-screen flex-col bg-surface-beige pt-[var(--safe-top)] pb-[var(--safe-bottom)] lg:flex-row-reverse">
       {/* Brand panel */}
@@ -49,6 +62,11 @@ export default function AuthLayout({
 
       {/* Form column */}
       <div className="flex flex-1 flex-col px-4 py-6 sm:px-8 lg:py-12">
+        <BackLink
+          label={t("Back", "वापस")}
+          onClick={goBack}
+          className="-ml-1 self-start"
+        />
         <div className="flex flex-1 flex-col items-center justify-center">
           <Link href="/" className="mb-6 inline-flex w-fit sm:mb-10">
             <Image

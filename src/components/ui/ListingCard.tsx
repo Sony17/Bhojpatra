@@ -22,6 +22,7 @@ export default function ListingCard({
   footer,
   className,
   priority = false,
+  topRight,
 }: {
   href: string;
   image: string;
@@ -35,6 +36,8 @@ export default function ListingCard({
   footer?: ReactNode;
   className?: string;
   priority?: boolean;
+  /** Interactive control pinned to the photo's top-right (e.g. wishlist heart). */
+  topRight?: ReactNode;
 }) {
   return (
     <article
@@ -68,6 +71,7 @@ export default function ListingCard({
           </div>
         )}
       </div>
+      {topRight && <div className="absolute right-3 top-3 z-[2]">{topRight}</div>}
       <div className="relative z-[1] space-y-1.5 p-4 pointer-events-none">
         <h3 className="line-clamp-1 text-[15px] font-bold tracking-tight text-ink sm:text-base">
           {title}
