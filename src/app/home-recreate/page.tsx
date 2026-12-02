@@ -5,7 +5,11 @@ import ScrollReveal from "@/components/ScrollReveal";
 import Hero from "@/components/sections/Hero";
 import PromoBanner from "@/components/sections/PromoBanner";
 import ChooseOccasion from "@/components/sections/ChooseOccasion";
-import TopCategories from "@/components/sections/TopCategories";
+import DiscoverOfferings from "@/components/sections/DiscoverOfferings";
+import ExploreCuisines from "@/components/sections/ExploreCuisines";
+import ServiceStyles from "@/components/sections/ServiceStyles";
+import LiveCounters from "@/components/sections/LiveCounters";
+import DietaryTypes from "@/components/sections/DietaryTypes";
 import ServiceCards from "@/components/sections/ServiceCards";
 import CateringOptions from "@/components/sections/CateringOptions";
 import Packages from "@/components/sections/Packages";
@@ -90,7 +94,15 @@ export default function HomeRecreate() {
         subtitle={{ en: "From festive home gatherings to grand wedding feasts.", hi: "त्योहारी घरेलू महफ़िलों से भव्य शादी के भोज तक।" }}
       />
       <div className="home-band-cream">
-        <TopCategories tiles title={{ en: "Discover the flavours you love.", hi: "अपने पसंदीदा स्वाद खोजें।" }} />
+        <DiscoverOfferings />
+      </div>
+      <ExploreCuisines />
+      <div className="home-band-cream">
+        <ServiceStyles />
+      </div>
+      <LiveCounters />
+      <div className="home-band-cream">
+        <DietaryTypes />
       </div>
       <HomeVenues />
       <GalleryCoverflow />

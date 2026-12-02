@@ -10,11 +10,11 @@ import { useLang } from "@/lib/i18n";
  * VENUE_TYPES label it stands for.
  */
 const VENUE_TILES: { id: string; name: string; nameHi: string; q: string; image: string; icon: TileIcon }[] = [
-  { id: "banquet", name: "Banquet Halls", nameHi: "बैंक्वेट हॉल", q: "Banquet Hall", image: "/landing/ven_ty1.jpg", icon: "hall" },
-  { id: "lawn", name: "Open Lawns", nameHi: "खुले लॉन", q: "Open Lawn", image: "/landing/ven_ty2.jpg", icon: "lawn" },
-  { id: "resort", name: "Resorts", nameHi: "रिज़ॉर्ट", q: "Resort", image: "/services/venue-peepals-retreat.jpg", icon: "resort" },
-  { id: "convention", name: "Convention Centres", nameHi: "कन्वेंशन सेंटर", q: "Convention Center", image: "/landing/ven_ev3.jpg", icon: "columns" },
-  { id: "heritage", name: "Heritage Venues", nameHi: "हेरिटेज वेन्यू", q: "Heritage", image: "/landing/ven_ev2.jpg", icon: "fort" },
+  { id: "banquet", name: "Banquet Halls", nameHi: "बैंक्वेट हॉल", q: "Banquet Hall", image: "https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=800&q=75", icon: "hall" },
+  { id: "lawn", name: "Open Lawns", nameHi: "खुले लॉन", q: "Open Lawn", image: "/hero-slides/m-venue-night.jpg", icon: "lawn" },
+  { id: "resort", name: "Resorts", nameHi: "रिज़ॉर्ट", q: "Resort", image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=75", icon: "resort" },
+  { id: "convention", name: "Convention Centres", nameHi: "कन्वेंशन सेंटर", q: "Convention Center", image: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=800&q=75", icon: "columns" },
+  { id: "heritage", name: "Heritage Venues", nameHi: "हेरिटेज वेन्यू", q: "Heritage", image: "/hero-slides/m-lantern-arch.jpg", icon: "fort" },
 ];
 
 export default function HomeVenues() {

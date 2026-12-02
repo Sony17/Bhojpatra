@@ -8,7 +8,9 @@ import { isUnoptimized } from "@/lib/homeContent";
 export type TileIcon =
   | "rings" | "house" | "briefcase" | "people" | "lotus"
   | "cloche" | "bowl" | "gift" | "cart" | "cupcake"
-  | "hall" | "lawn" | "resort" | "columns" | "fort";
+  | "hall" | "lawn" | "resort" | "columns" | "fort"
+  | "chef" | "cutlery" | "glass" | "cake" | "nuts" | "mithai" | "store" | "award" | "grid" | "sprout" | "heart" | "flame" | "dosa" | "nogluten" | "nosugar"
+  | "dome" | "leaf" | "noodles" | "gem" | "sliders";
 
 export type Tile = { id: string; name: string; image: string; href: string; sub?: string; icon?: TileIcon };
 
@@ -95,14 +97,14 @@ export default function TileRow({
         <li key={tile.id}>
           <Link
             href={tile.href}
-            className={`${square ? "flex h-full flex-col" : "grid aspect-[3/4] grid-rows-[7fr_3fr]"} overflow-hidden rounded-xl bg-[rgba(240,208,158,0.18)] shadow-[0_6px_14px_-10px_rgba(0,0,0,0.35)] ring-1 ring-cream/70 transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon`}
+            className={`grid aspect-[3/4] grid-rows-[3fr_2fr] overflow-hidden rounded-xl bg-[rgba(240,208,158,0.18)] shadow-[0_6px_14px_-10px_rgba(0,0,0,0.35)] ring-1 ring-cream/70 transition-transform active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon`}
           >
-            <span className={`relative block overflow-hidden bg-cream ${square ? "aspect-square w-full" : ""}`}>
+            <span className="relative block overflow-hidden bg-cream">
               {tile.image && (
                 <Image src={tile.image} alt="" fill sizes="33vw" className="object-cover" unoptimized={isUnoptimized(tile.image)} />
               )}
             </span>
-            <span className={`flex min-h-0 items-center justify-center gap-1 px-1 ${square ? "flex-1 py-2" : ""}`}>
+            <span className="flex min-h-0 items-center justify-center gap-1 px-1">
               {tile.icon && <Glyph name={tile.icon} className="h-3.5 w-3.5 shrink-0 text-maroon" />}
               <span className="text-[10px] font-bold leading-[1.15] text-black">{tile.name}</span>
             </span>
@@ -239,9 +241,54 @@ const GLYPHS: Record<TileIcon, ReactNode> = {
   resort: <path d="M12 20V9M12 9C10 6 6.5 5.5 4 7c2.7.2 5.3 1 8 2Zm0 0c2-3 5.5-3.5 8-2-2.7.2-5.3 1-8 2Zm0 0c-1.5-2.5-1-5 .5-6.5.5 2.2.2 4.4-.5 6.5ZM3 20.5h18" />,
   columns: <path d="M3 20.5h18M4 9h16M12 3.5 4 9M12 3.5 20 9M6.5 9v9M10 9v9M14 9v9M17.5 9v9M4.5 18h15" />,
   fort: <path d="M3 20.5h18M4 20.5V9h3v2h2.5V9h5v2H17V9h3v11.5M10 20.5v-4.5a2 2 0 0 1 4 0v4.5M4 9V6.5M20 9V6.5" />,
+  chef: <path d="M7 14.5V20h10v-5.5M7 14.5A3.8 3.8 0 0 1 6.2 7a5 5 0 0 1 11.6 0 3.8 3.8 0 0 1-.8 7.5ZM7 17h10" />,
+  cutlery: <path d="M7 3.5v4.5a2 2 0 0 0 4 0V3.5M9 3.5V20.5M16.5 20.5V3.5c-2 1-3 3.5-3 6.5 0 1.5.8 2.5 3 2.5" />,
+  glass: <path d="M6.5 7h11l-1.5 13.5h-8ZM6.8 10.5h10.4M14 7l1.5-4h2.5" />,
+  cake: <path d="M4 20.5h16M5 20.5v-6.5h14v6.5M7 14v-3.5h10V14M5 17c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0M12 10.5V8M12 6.5c-.7-.8-.7-1.7 0-3 .7 1.3.7 2.2 0 3Z" />,
+  nuts: <path d="M12 20c-3.5 0-5-2.5-5-5.5 0-2.5 2-4 5-4s5 1.5 5 4c0 3-1.5 5.5-5 5.5ZM12 10.5V8M9 8c-2.5 0-4-1.5-4.5-4 2.5 0 4 1.5 4.5 4Zm6 0c2.5 0 4-1.5 4.5-4-2.5 0-4 1.5-4.5 4Z" />,
+  mithai: (
+    <>
+      <circle cx="8" cy="15.5" r="3.3" />
+      <circle cx="16" cy="15.5" r="3.3" />
+      <circle cx="12" cy="9" r="3.3" />
+      <path d="M3 20.5h18" />
+    </>
+  ),
+  store: <path d="M4 10v10.5h16V10M3 10l1.5-5.5h15L21 10c0 1.4-1.1 2.5-2.5 2.5S16 11.4 16 10c0 1.4-1.1 2.5-2.5 2.5h-3C9.1 12.5 8 11.4 8 10c0 1.4-1.1 2.5-2.5 2.5S3 11.4 3 10ZM10 20.5v-4.5h4v4.5" />,
+  sprout: <path d="M12 20.5V11M12 11c0-3.5-2.5-6-7-6 0 4 2.8 6 7 6Zm0 0c0-3 2-5.5 6.5-5.5 0 3.8-2.5 5.5-6.5 5.5ZM7 20.5h10" />,
+  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10C19.5 15.4 12 20 12 20ZM6.5 12.5h3l1.3-2.5 2 4.5 1.4-2h3.3" />,
+  flame: <path d="M12 21c-3.6 0-6-2.4-6-5.8 0-3.6 3-5.4 3.6-9.2 2.5 1.6 3.4 4 3.2 6 1-.6 1.7-1.7 1.8-3 1.9 1.6 3.4 3.8 3.4 6.4 0 3.3-2.4 5.6-6 5.6ZM10 18.5c0-1.6 1-2.4 2-3.7 1 1.3 2 2.1 2 3.7" />,
+  dosa: <path d="M3.5 15.5 16 5a3.5 3.5 0 0 1 4.5 5.3L8.5 21a3.5 3.5 0 0 1-5-5.5ZM11 9.2l3.8 4.3M7.5 12.2l3.8 4.3" />,
+  nogluten: <path d="M12 20.5V8M12 11c-2.2 0-3.5-1.4-3.5-3.5C10.7 7.5 12 9 12 11Zm0 0c2.2 0 3.5-1.4 3.5-3.5-2.2 0-3.5 1.5-3.5 3.5Zm0 4c-2.2 0-3.5-1.4-3.5-3.5 2.2 0 3.5 1.5 3.5 3.5Zm0 0c2.2 0 3.5-1.4 3.5-3.5-2.2 0-3.5 1.5-3.5 3.5ZM12 8c-.8-1.3-.8-2.7 0-4.5.8 1.8.8 3.2 0 4.5ZM4.5 4.5l15 15" />,
+  nosugar: (
+    <>
+      <rect x="5" y="9" width="7" height="7" rx="1" />
+      <rect x="11" y="5" width="7" height="7" rx="1" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </>
+  ),
+  award: (
+    <>
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7M12 6.5l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2Z" />
+    </>
+  ),
+  dome: <path d="M3 20.5h18M6 20.5V12h12v8.5M6 12c0-3.6 2.7-6.3 6-7 3.3.7 6 3.4 6 7M12 5V3M10 20.5v-4a2 2 0 0 1 4 0v4M3.5 20.5V14h2.5M18 14h2.5v6.5" />,
+  leaf: <path d="M5 19C5 10 10 5 19.5 4.5 19 14 14 19 5 19ZM5 19l9-9M9.5 14.5h3.5M12 12V8.8" />,
+  gem: <path d="M6.5 4.5h11L21 9.5l-9 10-9-10ZM3 9.5h18M9.5 4.5 8 9.5l4 10 4-10-1.5-5" />,
+  sliders: <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1M15 5v4M9 10v4M17 15v4" />,
+  noodles: <path d="M3.5 12.5h17a8.5 8.5 0 0 1-17 0ZM8 20.5h8M8 12.5c0-3 1.5-5 1.5-7M11 12.5c0-3 1-5 1-7M14 12.5V9M15.5 3.5l5 6M18.5 3l1.5 7" />,
 };
 
-function Glyph({ name, className = "" }: { name: TileIcon; className?: string }) {
+export function Glyph({ name, className = "" }: { name: TileIcon; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
       {GLYPHS[name]}
@@ -258,4 +305,26 @@ export function brandFlavour(name: string): { icon: TileIcon; sub?: string } {
   if (n.includes("chaat") || n.includes("street")) return { icon: "cart", sub: "Street Favourites" };
   if (n.includes("sweet") || n.includes("cake") || n.includes("dessert")) return { icon: "cupcake", sub: "Cakes • Sweets • More" };
   return { icon: "cloche" };
+}
+
+/** Line drawing of a Lucknow-style domed gateway, drawn in the brand cream. */
+export function Monument({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 240 120" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <path d="M4 116h232" />
+      {/* Central dome + gateway */}
+      <path d="M92 116V62h56v54M92 62c0-18 12-30 28-34 16 4 28 16 28 34M120 28v-10M120 18c-2-2-2-5 0-8 2 3 2 6 0 8" />
+      <path d="M108 116V88a12 12 0 0 1 24 0v28M98 72h44M100 62v-6h40v6" />
+      {/* Flanking minarets */}
+      <path d="M78 116V40h8v76M76 40h12M78 40c0-6 2-10 4-12 2 2 4 6 4 12M82 28v-6" />
+      <path d="M154 116V40h8v76M152 40h12M154 40c0-6 2-10 4-12 2 2 4 6 4 12M158 28v-6" />
+      <path d="M78 64h8M78 88h8M154 64h8M154 88h8" />
+      {/* Side wings with small domes */}
+      <path d="M30 116V78h48M162 78h48v38" />
+      <path d="M36 78c0-8 6-14 12-15 6 1 12 7 12 15M180 78c0-8 6-14 12-15 6 1 12 7 12 15M48 63v-5M192 63v-5" />
+      <path d="M38 116v-16a6 6 0 0 1 12 0v16M56 116v-16a6 6 0 0 1 12 0v16M172 116v-16a6 6 0 0 1 12 0v16M190 116v-16a6 6 0 0 1 12 0v16" />
+      {/* Outer kiosks */}
+      <path d="M12 116V92h18M210 92h18v24M12 92c0-6 4-10 9-10s9 4 9 10M210 92c0-6 4-10 9-10s9 4 9 10" />
+    </svg>
+  );
 }
