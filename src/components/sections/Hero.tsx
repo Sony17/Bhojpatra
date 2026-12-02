@@ -56,7 +56,7 @@ function toYmd(d: Date) {
 /** `trustBadges={false}` drops the four-badge strip under the booking bar;
  * `cta` replaces the booking button label; `browseVenues` turns the second
  * button into "Explore venues" (→ /venues); `giftBoxes` adds a third
- * "Explore gift boxes" button (→ /baina-box). All used by /home-recreate. */
+ * "Explore Baina" button (→ /baina-box). All used by /home-recreate. */
 export default function Hero({
   trustBadges = true,
   cta,
@@ -340,7 +340,7 @@ export default function Hero({
         {giftBoxes && (
           <a
             href="/baina-box"
-            aria-label={t("Explore gift boxes", "गिफ्ट बॉक्स देखें")}
+            aria-label={t("Explore Baina", "बैना देखें")}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-maroon bg-white px-3 py-2.5 text-[12px] font-bold tracking-wide text-maroon transition-all duration-200 hover:bg-maroon hover:text-white active:scale-[0.97] sm:min-w-[7.5rem] sm:rounded-[0.9rem] sm:px-4 sm:text-[13px]"
           >
             <svg
@@ -356,7 +356,7 @@ export default function Hero({
               <rect x="3" y="8" width="18" height="4" rx="1" />
               <path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5" />
             </svg>
-            <span className="whitespace-nowrap">{t("Explore gift boxes", "गिफ्ट बॉक्स देखें")}</span>
+            <span className="whitespace-nowrap">{t("Explore Baina", "बैना देखें")}</span>
           </a>
         )}
       </div>
