@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { headerNavLinks, navLinks } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
@@ -10,6 +10,7 @@ import { useSession } from "@/lib/session";
 import AccountMenuPanel from "./AccountMenuPanel";
 import MobileTabBar from "./MobileTabBar";
 import PartnerMenuPanel from "./PartnerMenuPanel";
+import MobileNavDrawer from "./MobileNavDrawer";
 import { AppLocationBar } from "@/components/ui";
 
 function LogoMark() {
@@ -164,6 +165,10 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const { lang } = useLang();
   const pathname = usePathname();
   const isHome = pathname === "/" || pathname === "/home-recreate" || pathname === "/ui-backup";
+  const session = useSession();
+  // Phone ☰ menu (MobileNavDrawer).
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const prevScrollY = useRef(0);
@@ -245,7 +250,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
     href === "/" ? isHome : pathname === href || pathname.startsWith(`${href}/`);
   // A service heading stays highlighted on any page its drop-down leads to
   // (e.g. Catering on /vendors), not just on its own landing page.
-  const isSectionActive = (link: NavLink) =>
+  const isSectionActive = (link: NavLink): boolean =>
     isNavActive(link.href) ||
     (link.items ?? []).some((item) => {
       const path = item.href.split("?")[0];
@@ -273,20 +278,49 @@ export default function Header({ links }: { links?: NavLink[] }) {
         {!isDetail && (
           <div
             className={
-              "animate-fade mx-4 flex h-16 items-center justify-between gap-3 rounded-[18px] px-4 lg:hidden " +
+              "animate-fade mx-4 flex h-16 items-center justify-between gap-2 rounded-[18px] px-4 max-[389px]:mx-2.5 max-[389px]:px-2.5 lg:hidden " +
               navSurface
             }
           >
-            <LogoMark />
-            {/* A flex row, so the button can be capped at the space left
-                beside the logo — Safari sizes a bare <button> to its content
-                and would push the ˅ past the pill's edge. */}
-            <div className="flex min-w-0 max-w-[13rem] flex-1 justify-end">
-              <AppLocationBar
-                compact
-                onDark={false}
-                className="min-w-0 max-w-full"
-              />
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label={lang === "hi" ? "मेन्यू खोलें" : "Open menu"}
+                aria-expanded={menuOpen}
+                className="-ml-2 flex h-10 w-10 shrink-0 max-[389px]:-ml-1 max-[389px]:w-8 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+              <LogoMark />
+            </div>
+            {/* Search · location (pin only) · account, as on desktop. */}
+            <div className="flex shrink-0 items-center gap-1 max-[389px]:gap-0">
+              <Link
+                href="/vendors"
+                aria-label={lang === "hi" ? "खोजें" : "Search caterers, stalls and more"}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon max-[389px]:h-9 max-[389px]:w-9"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+              </Link>
+              <AppLocationBar compact onDark={false} className="shrink-0" labelClassName="hidden" />
+              <Link
+                href={session ? "/account" : "/login"}
+                aria-label={lang === "hi" ? "अकाउंट" : "Account"}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon max-[389px]:h-9 max-[389px]:w-9"
+              >
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-maroon text-white">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <circle cx="12" cy="8" r="3.5" />
+                    <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" />
+                  </svg>
+                </span>
+              </Link>
             </div>
           </div>
         )}
@@ -368,6 +402,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
         </div>
       </header>
 
+      <MobileNavDrawer open={menuOpen} onClose={closeMenu} isActive={isSectionActive} />
       <MobileTabBar />
     </>
   );

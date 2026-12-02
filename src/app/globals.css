@@ -1361,3 +1361,10 @@ html.header-hidden .app-sticky-chrome {
     opacity: 0;
   }
 }
+
+/* Phone ☰ menu panel (MobileNavDrawer) slides in from the left. */
+@keyframes bp-drawer-in {
+  from {
+    translate: -100% 0;
+  }
+}

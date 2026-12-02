@@ -10,7 +10,7 @@ import PartnerMenuPanel from "./PartnerMenuPanel";
 import { headerNavLinks } from "@/lib/data";
 
 /** Same Partner menu as the header (Explore Caterers first). */
-const partnerItems = headerNavLinks.find((l) => l.href === "/partner")?.items;
+const partnerItems = headerNavLinks.find((l) => l.href === "/landing/partners")?.items;
 
 /** App-style bottom tabs — always visible, active state highlighted.
  *  Same sections as the header nav (Caterers lives in the Partner menu). */
