@@ -16,6 +16,7 @@ export default function PublicShell({
   chat = true,
   footer = true,
   footerNode,
+  footerPromo = false,
   navLinks,
   className,
   mainClassName,
@@ -29,6 +30,8 @@ export default function PublicShell({
   footer?: boolean;
   /** Replaces the standard site footer. */
   footerNode?: ReactNode;
+  /** Show the footer's tagline strip + app-coming-soon block (home only). */
+  footerPromo?: boolean;
   /** Overrides the header's nav links (see Header `links`). */
   navLinks?: NavLink[];
   className?: string;
@@ -52,7 +55,7 @@ export default function PublicShell({
       >
         {children}
       </main>
-      {footer && (footerNode ?? <AdFooter tabBarPad />)}
+      {footer && (footerNode ?? <AdFooter tabBarPad promo={footerPromo} />)}
       {chat && <FloatingChat />}
     </div>
   );

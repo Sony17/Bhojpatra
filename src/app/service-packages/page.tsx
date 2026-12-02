@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PublicShell from "@/components/app/PublicShell";
-import ServicePackages from "@/components/sections/ServicePackages";
+import ServicePackagesShowcase from "@/components/sections/ServicePackagesShowcase";
 
 export const metadata: Metadata = {
   title: "Service Packages — Bhojpatra",
@@ -10,8 +10,10 @@ export const metadata: Metadata = {
 
 export default function ServicePackagesPage() {
   return (
-    <PublicShell>
-      <ServicePackages />
+    // The floating desktop header already sits above <main>; the default
+    // 6.5rem page pad left a big gap, so the packages start right under it.
+    <PublicShell mainClassName="lg:pt-8!">
+      <ServicePackagesShowcase />
     </PublicShell>
   );
 }

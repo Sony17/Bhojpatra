@@ -55,7 +55,38 @@ function sameName(a: string | undefined, b: string): boolean {
 }
 
 export async function GET(request: Request) {
-  const id = new URL(request.url).searchParams.get("id")?.trim();
+  const params = new URL(request.url).searchParams;
+
+  // Batch mode for the /venues date filter: `?date=YYYY-MM-DD&ids=a,b,c` →
+  // `{ booked: [ids taken that day] }`. One bookings read for the whole list
+  // instead of one request (and one full scan) per venue card.
+  const date = params.get("date")?.trim() ?? "";
+  const ids = (params.get("ids") ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 200);
+  if (date || ids.length) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !ids.length) {
+      return Response.json({ error: "Pass date=YYYY-MM-DD and ids." }, { status: 400 });
+    }
+    const [orders, records] = await Promise.all([bookingStore.list(), venueStore.list()]);
+    const nameOf = new Map<string, string>();
+    for (const v of staticBookableVenues) nameOf.set(v.id, v.name.toLowerCase());
+    for (const r of records) nameOf.set(r.id, r.name.toLowerCase());
+    const sameDay = orders.filter((o) => o.status !== "Cancelled" && orderDateISO(o) === date);
+    const booked = ids.filter((vid) => {
+      const name = nameOf.get(vid) ?? "";
+      return sameDay.some(
+        (o) =>
+          o.vendors?.some((v) => v.id === vid) ||
+          (!!name && (sameName(o.venue, name) || sameName(o.vendor, name))),
+      );
+    });
+    return Response.json({ booked });
+  }
+
+  const id = params.get("id")?.trim();
   if (!id) {
     return Response.json({ error: "Missing venue id." }, { status: 400 });
   }

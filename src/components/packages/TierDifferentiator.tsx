@@ -12,8 +12,8 @@ import { Fragment } from "react";
  *
  * The patra scroll card (`PackageScrollCard`) renders its own copy of this
  * line in container-query units so it scales with the artwork — this component
- * serves every ordinary-CSS surface (the Single Stall banner, the /finalise
- * tier cards).
+ * serves every ordinary-CSS surface (the Single Stall banner and the home
+ * package tier cards).
  */
 export default function TierDifferentiator({
   claims,

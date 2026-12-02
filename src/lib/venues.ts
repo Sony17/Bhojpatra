@@ -37,7 +37,17 @@ export const VENUE_TYPES = [
   "Hotel Ballroom",
   "Resort",
   "Heritage Venue",
+  "Farmhouse",
 ] as const;
+
+/** Who may cater at the venue — owner-declared, shown on cards + filterable on
+ *  /venues. Absent on legacy records ("not stated"). */
+export const VENUE_CATERING = ["in-house", "external", "both"] as const;
+export type VenueCatering = (typeof VENUE_CATERING)[number];
+
+export function isVenueCatering(v: unknown): v is VenueCatering {
+  return typeof v === "string" && (VENUE_CATERING as readonly string[]).includes(v);
+}
 
 /** The space categories a venue can offer, each priced separately. */
 export type VenueSpaceKey =
@@ -99,6 +109,8 @@ export interface VenueRecord {
   /** The spaces this venue offers with owner-set prices. Absent on legacy
    *  records, whose spaces are derived from the headline fee instead. */
   spaces?: VenueSpacePrice[];
+  /** Catering arrangement the owner allows (see `VenueCatering`). */
+  catering?: VenueCatering;
   /** Referral code of the Venue-Owner partner who published this venue. */
   ownerCode: string;
   ownerName?: string;
@@ -124,6 +136,7 @@ export interface BookableVenue extends Venue {
   price: number;
   images?: string[];
   spaces?: VenueSpacePrice[];
+  catering?: VenueCatering;
   ownerCode?: string;
   ownerName?: string;
   phone?: string;
@@ -478,6 +491,7 @@ export function recordToBookable(r: VenueRecord): BookableVenue {
     image: r.image,
     images: r.images,
     spaces: r.spaces,
+    catering: r.catering,
     price: r.price,
     ownerCode: r.ownerCode,
     ownerName: r.ownerName,

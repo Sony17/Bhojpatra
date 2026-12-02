@@ -39,6 +39,9 @@ export default function ContactPage() {
   const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     ADDRESS,
   )}`;
+  const mapEmbedSrc = `https://www.google.com/maps?q=${encodeURIComponent(
+    ADDRESS,
+  )}&output=embed`;
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -295,6 +298,37 @@ export default function ContactPage() {
           </Card>
         </div>
       </div>
+
+      {/* Map — follows the CMS address, no API key needed */}
+      {ADDRESS && (
+        <Card padding="none" className="mt-6 overflow-hidden lg:mt-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-semibold text-ink">
+                {t("Find us", "हमें यहाँ पाएं")}
+              </h2>
+              <p className="mt-0.5 text-sm text-ink-soft">{ADDRESS}</p>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              href={directionsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("Open in Google Maps", "Google Maps में खोलें")}
+            </Button>
+          </div>
+          <iframe
+            title={t("Bhojpatra location map", "भोजपत्र का स्थान नक्शा")}
+            src={mapEmbedSrc}
+            className="block h-72 w-full border-0 sm:h-96"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        </Card>
+      )}
     </Container>
   );
 }

@@ -37,17 +37,17 @@ const ITEMS: Record<GroupId, Item[]> = {
     { id: "live", en: "Live Food Counters", hi: "लाइव फ़ूड काउंटर", sub: "Freshly prepared dishes at your event.", subHi: "आपके आयोजन में ताज़ा बने व्यंजन।", icon: "store", image: "/hero-slides/m-live-counters.jpg", href: "/vendors?category=live-stall" },
     { id: "chaat", en: "Chaat Stalls", hi: "चाट स्टॉल", sub: "Popular chaat and street-style favourites.", subHi: "लोकप्रिय चाट और स्ट्रीट-स्टाइल पसंदीदा।", icon: "cart", image: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=800&q=75", href: "/vendors?category=single-stall&q=Chaat" },
     { id: "chinese", en: "Chinese Stalls", hi: "चाइनीज़ स्टॉल", sub: "Indo-Chinese favourites for every gathering.", subHi: "हर महफ़िल के लिए इंडो-चाइनीज़ पसंदीदा।", icon: "bowl", image: "https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=75", href: "/vendors?category=single-stall&q=Chinese" },
-    { id: "sweet", en: "Sweet Stalls", hi: "स्वीट स्टॉल", sub: "Traditional and premium sweets.", subHi: "पारंपरिक और प्रीमियम मिठाइयाँ।", icon: "mithai", image: "/services/baina.jpg", focus: "object-[45%_60%]", href: "/vendors?category=single-stall&q=Sweet" },
+    { id: "sweet", en: "Sweet Stalls", hi: "स्वीट स्टॉल", sub: "Traditional and premium sweets.", subHi: "पारंपरिक और प्रीमियम मिठाइयाँ।", icon: "mithai", image: "/services/baina.jpg", focus: "scale-[1.6] origin-[45%_60%]", href: "/vendors?category=single-stall&q=Sweet" },
     { id: "bev", en: "Beverages & Mocktails", hi: "बेवरेज और मॉकटेल", sub: "Mocktails, juices, tea and welcome drinks.", subHi: "मॉकटेल, जूस, चाय और वेलकम ड्रिंक।", icon: "glass", image: "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=800&q=75", href: "/vendors?category=single-stall&q=Beverage" },
     { id: "cakes", en: "Cakes & Desserts", hi: "केक और डेज़र्ट", sub: "Cakes, desserts and signature treats.", subHi: "केक, डेज़र्ट और खास मिठास।", icon: "cake", image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=75", href: "/vendors?category=single-stall&q=Dessert" },
   ],
   gifts: [
-    { id: "baina", en: "Baina Sets", hi: "बैना सेट", sub: "Traditional Baina, packed for the occasion.", subHi: "मौके के लिए सजा पारंपरिक बैना।", icon: "gift", image: "/hero-slides/baina-box.jpg", focus: "object-[80%_55%]", href: "/baina-box" },
-    { id: "dry", en: "Dry Fruits", hi: "ड्राई फ्रूट्स", sub: "Premium dry fruits in festive boxes.", subHi: "त्योहारी डिब्बों में प्रीमियम ड्राई फ्रूट्स।", icon: "nuts", image: "/services/baina.jpg", focus: "object-[25%_0%]", href: "/baina-box" },
-    { id: "mithai", en: "Sweets & Mithai", hi: "मिठाई", sub: "Classic mithai from trusted sweet makers.", subHi: "भरोसेमंद हलवाइयों की क्लासिक मिठाई।", icon: "mithai", image: "/services/baina.jpg", focus: "object-[45%_75%]", href: "/baina-box" },
+    { id: "baina", en: "Baina Sets", hi: "बैना सेट", sub: "Traditional Baina, packed for the occasion.", subHi: "मौके के लिए सजा पारंपरिक बैना।", icon: "gift", image: "/hero-slides/baina-box.jpg", focus: "object-[80%_55%] scale-[1.3] origin-[50%_30%]", href: "/baina-box" },
+    { id: "dry", en: "Dry Fruits", hi: "ड्राई फ्रूट्स", sub: "Premium dry fruits in festive boxes.", subHi: "त्योहारी डिब्बों में प्रीमियम ड्राई फ्रूट्स।", icon: "nuts", image: "/services/baina.jpg", focus: "scale-[2] origin-[38%_8%]", href: "/baina-box" },
+    { id: "mithai", en: "Sweets & Mithai", hi: "मिठाई", sub: "Classic mithai from trusted sweet makers.", subHi: "भरोसेमंद हलवाइयों की क्लासिक मिठाई।", icon: "mithai", image: "/services/baina.jpg", focus: "scale-[1.9] origin-[42%_72%]", href: "/baina-box" },
     { id: "hampers", en: "Gift Hampers", hi: "गिफ्ट हैम्पर", sub: "Curated hampers you can customise.", subHi: "अपनी पसंद से सजाए जाने वाले हैम्पर।", icon: "gift", image: "/landing/gif_hero.jpg", focus: "object-center", href: "/baina-box" },
     { id: "wedding", en: "Wedding Gifts", hi: "शादी के उपहार", sub: "Return gifts and shagun for the big day.", subHi: "बड़े दिन के लिए रिटर्न गिफ्ट और शगुन।", icon: "rings", image: "/hero-slides/m-baina-gifts.jpg", focus: "object-[50%_8%]", href: "/baina-box" },
-    { id: "corporate", en: "Corporate Gifts", hi: "कॉर्पोरेट उपहार", sub: "Branded gifting for teams and clients.", subHi: "टीम और क्लाइंट के लिए ब्रांडेड उपहार।", icon: "briefcase", image: "/landing/gif_hero.jpg", focus: "object-[85%_35%]", href: "/baina-box" },
+    { id: "corporate", en: "Corporate Gifts", hi: "कॉर्पोरेट उपहार", sub: "Branded gifting for teams and clients.", subHi: "टीम और क्लाइंट के लिए ब्रांडेड उपहार।", icon: "briefcase", image: "/landing/gif_hero.jpg", focus: "scale-[1.9] origin-[62%_28%]", href: "/baina-box" },
   ],
 };
 
@@ -240,7 +240,7 @@ export default function DiscoverOfferings() {
                   alt=""
                   fill
                   sizes="(min-width:1024px) 200px, 64vw"
-                  className={`object-cover transition-transform duration-500 group-hover:scale-[1.05] ${i.focus ?? ""}`}
+                  className={`object-cover ${i.focus ?? "transition-transform duration-500 group-hover:scale-[1.05]"}`}
                 />
               </span>
               <span className="relative flex flex-1 flex-col px-3.5 pb-4 pt-7 lg:px-3 xl:px-4">

@@ -121,7 +121,7 @@ export default function BainaBoxSpecial({
       className="overflow-hidden rounded-card border border-cream-3 bg-cream/40 shadow-card ring-1 ring-cream"
       aria-label={heading}
     >
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div className="grid sm:min-h-[340px] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {/* Image — the dashboard card lets the poster fill whatever height the
             copy column sets. */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-cream-2 sm:aspect-auto">
@@ -131,7 +131,9 @@ export default function BainaBoxSpecial({
               alt={heading}
               fill
               sizes="(min-width: 640px) 50vw, 100vw"
-              className="object-cover"
+              // Posters carry the Bhojpatra mark near the top — keep it in frame
+              // when the wide desktop column crops the height.
+              className="object-cover object-[50%_20%]"
               unoptimized={isUnoptimized(special.image)}
             />
           ) : null}

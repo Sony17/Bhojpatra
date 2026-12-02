@@ -10,6 +10,7 @@ import {
   VENUE_MAX_IMAGES,
   VENUE_MAX_UNITS,
   VENUE_MAX_SPACE_UNITS,
+  isVenueCatering,
   type VenueRecord,
   type VenueSpacePrice,
 } from "@/lib/venues";
@@ -189,6 +190,7 @@ export async function POST(request: Request) {
     image: sanitizeVenueImage(gallery[0]),
     ...(gallery.length ? { images: gallery } : {}),
     ...(spaces ? { spaces } : {}),
+    ...(isVenueCatering(b.catering) ? { catering: b.catering } : {}),
     ownerCode,
     ownerName: str(b.ownerName),
     phone: str(b.phone),

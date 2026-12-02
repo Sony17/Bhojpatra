@@ -19,7 +19,9 @@ export default async function VenuesPage({
   // (no seed-count → live-count swap).
   const initialVenues = await listPublicVenueRecords();
   return (
-    <PublicShell>
+    // `hero`: the explorer's hero owns the top pad, so its wash runs up under
+    // the floating header instead of leaving a blank band above it.
+    <PublicShell hero>
       <VenueExplorer initialVenues={initialVenues} initialQuery={typeof q === "string" ? q.slice(0, 80) : ""} />
     </PublicShell>
   );

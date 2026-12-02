@@ -11,13 +11,20 @@ import { useSiteContent } from "@/lib/sitePages";
  * Brand only: the four brand colours (alpha for soft text/lines), Ananda
  * Neptouch 2 for the two display lines, Open Sans for everything else.
  */
-export default function AdFooter({ tabBarPad = false }: { tabBarPad?: boolean }) {
+export default function AdFooter({
+  tabBarPad = false,
+  promo = false,
+}: {
+  tabBarPad?: boolean;
+  /** Tagline strip + "app coming soon" block — home page only. */
+  promo?: boolean;
+}) {
   return (
     // site-footer-mobile: pages that end on their own content (mobileChrome.ts)
     // hide the footer on phones through html.hide-mobile-footer.
     <div className="site-footer-mobile w-full lg:block">
-      <TaglineStrip />
-      <AppSection />
+      {promo && <TaglineStrip />}
+      {promo && <AppSection />}
       <LinkFooter tabBarPad={tabBarPad} />
     </div>
   );

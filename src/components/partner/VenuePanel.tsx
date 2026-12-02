@@ -22,6 +22,7 @@ import {
   VENUE_MAX_SPACE_UNITS,
   type VenueRecord,
   type VenueSpaceKey,
+  type VenueCatering,
 } from "@/lib/venues";
 
 const inputClass = "mt-1.5 " + controlClass;
@@ -42,6 +43,7 @@ interface VenueForm {
   city: string;
   location: string;
   capacity: string;
+  catering: VenueCatering | "";
   spaces: SpaceForm[];
   images: string[];
 }
@@ -55,6 +57,7 @@ function freshForm(): VenueForm {
     city: "",
     location: "",
     capacity: "",
+    catering: "",
     spaces: VENUE_SPACE_CATALOG.map((c) => ({
       key: c.key,
       on: c.key === "banquet",
@@ -165,6 +168,7 @@ export default function VenuePanel({
       city: v.city,
       location: v.location,
       capacity: v.capacity,
+      catering: v.catering ?? "",
       spaces: VENUE_SPACE_CATALOG.map((c) => {
         const saved = v.spaces?.find((s) => s.key === c.key);
         const price = v.spaces?.length ? saved?.price : legacyDerived[c.key];
@@ -301,6 +305,7 @@ export default function VenuePanel({
           city: form.city,
           location: form.location.trim(),
           capacity: form.capacity.trim(),
+          catering: form.catering || undefined,
           price,
           spaces: chosen.map((s) => ({
             key: s.key,
@@ -464,6 +469,22 @@ export default function VenuePanel({
                 placeholder={t("e.g. 300–600 Guests", "जैसे 300–600 मेहमान")}
                 className={inputClass}
               />
+            </label>
+
+            <label className="block">
+              <span className="text-xs font-medium text-ink-soft">
+                {t("Catering arrangement", "कैटरिंग व्यवस्था")}
+              </span>
+              <select
+                value={form.catering}
+                onChange={(e) => update("catering", e.target.value as VenueCatering | "")}
+                className={inputClass}
+              >
+                <option value="">{t("Select", "चुनें")}</option>
+                <option value="in-house">{t("In-house catering only", "केवल इन-हाउस कैटरिंग")}</option>
+                <option value="external">{t("External caterers allowed", "बाहरी कैटरर की अनुमति")}</option>
+                <option value="both">{t("Both (in-house & external)", "दोनों (इन-हाउस और बाहरी)")}</option>
+              </select>
             </label>
 
             {/* Spaces & pricing — tick what the venue offers; each space gets
