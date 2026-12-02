@@ -92,6 +92,70 @@ const PATHS = {
     <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1ZM9 12l2 2 4-4" />
   ),
   check: <path d="M20 6 9 17l-5-5" />,
+  leaf: (
+    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+  ),
+  drumstick: (
+    <path d="M15.4 15.63a7.88 6 135 1 1 6.23-6.23 4.5 3.43 135 0 0-6.23 6.23M8.58 13.5l-3.08 3.08a2 2 0 1 0-1.85 3.27 2 2 0 1 0 3.27-1.85l3.08-3.08" />
+  ),
+  hand: (
+    <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+  ),
+  sprout: (
+    <path d="M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8ZM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z" />
+  ),
+  garlic: (
+    <path d="M12 3c-.5 2-2 3-4 4.5C5.5 9.3 4 11.5 4 14.5 4 18.6 7.6 21 12 21s8-2.4 8-6.5c0-3-1.5-5.2-4-7C14 6 12.5 5 12 3ZM12 9c-1.5 2-2 5-1 12M12 9c1.5 2 2 5 1 12" />
+  ),
+  wheat: (
+    <path d="M2 22 16 8M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4ZM11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0ZM15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0ZM19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z" />
+  ),
+  plate: (
+    <>
+      <circle cx="12" cy="12" r="7" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M2 4v6M2 7h1.5M22 4v16" />
+    </>
+  ),
+  thali: (
+    <>
+      <ellipse cx="12" cy="13" rx="10" ry="5" />
+      <circle cx="8" cy="12.5" r="1.6" />
+      <circle cx="12" cy="11" r="1.6" />
+      <circle cx="16" cy="12.5" r="1.6" />
+      <path d="M8 16h8" />
+    </>
+  ),
+  flame: (
+    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5Z" />
+  ),
+  family: (
+    <>
+      <circle cx="7" cy="6" r="2.5" />
+      <circle cx="17" cy="6" r="2.5" />
+      <circle cx="12" cy="11" r="2" />
+      <path d="M3 21v-5a4 4 0 0 1 8 0M13 16a4 4 0 0 1 8 0v5M9 21v-2a3 3 0 0 1 6 0v2" />
+    </>
+  ),
+  butler: (
+    <>
+      <circle cx="12" cy="6" r="3" />
+      <path d="M6 21v-3a6 6 0 0 1 12 0v3M10 15l2 2 2-2M3 12h5M5.5 12v-2" />
+    </>
+  ),
+  stall: (
+    <path d="M3 9h18l-1.5-5h-15ZM3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9M9 21v-5h6v5" />
+  ),
+  heart: (
+    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+  ),
+  headset: (
+    <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+  ),
+  rupee: <path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10" />,
+  menu: (
+    <path d="M15 12h-5M15 8h-5M19 17V5a2 2 0 0 0-2-2H4M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3" />
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type FeatureIcon = keyof typeof PATHS;
@@ -253,7 +317,7 @@ export function FeatureStrip({ features, row }: { features: Feature[]; row?: boo
 /** Centred section title; `lines` adds the short rules either side. */
 export function SectionTitle({ children, lines }: { children: ReactNode; lines?: boolean }) {
   return (
-    <h2 className={`mb-4 flex items-center justify-center gap-3 text-center font-sans font-bold ${lines ? "whitespace-nowrap text-[1.08rem]" : "text-[1.3rem]"} leading-tight tracking-tight text-maroon sm:mb-6 sm:gap-5 sm:text-[2rem]`}>
+    <h2 className={`mb-4 flex items-center justify-center gap-3 text-center font-sans font-bold ${lines ? "text-balance text-[1.08rem] sm:whitespace-nowrap" : "text-[1.3rem]"} leading-tight tracking-tight text-maroon sm:mb-6 sm:gap-5 sm:text-[2rem]`}>
       {lines && <span aria-hidden className="h-px w-6 shrink-0 bg-maroon sm:w-12" />}
       {children}
       {lines && <span aria-hidden className="h-px w-6 shrink-0 bg-maroon sm:w-12" />}
