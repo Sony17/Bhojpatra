@@ -954,9 +954,8 @@ export const headerNavLinks: typeof navLinks = [
       { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse, compare and book", subtitleHi: "देखें, तुलना करें और बुक करें", href: "/vendors", iconKey: "caterers" },
       { title: "Plan a Feast", titleHi: "भोज प्लान करें", subtitle: "Multi-brand feast booking", subtitleHi: "मल्टी-ब्रांड भोज बुकिंग", href: "/book", iconKey: "feast" },
       { title: "Single Food Stall", titleHi: "सिंगल फूड स्टॉल", subtitle: "One stall, one trusted brand", subtitleHi: "एक स्टॉल, एक भरोसेमंद ब्रांड", href: "/book/stall", iconKey: "stall" },
-      { title: "Catering Packages", titleHi: "कैटरिंग पैकेज", subtitle: "Silver, Gold and Platinum", subtitleHi: "सिल्वर, गोल्ड और प्लैटिनम", href: "/service-packages", iconKey: "packages" },
-      // Services live with Catering (moved from Essentials).
-      { title: "Essential Service", titleHi: "एसेंशियल सर्विस", subtitle: "Serving crew and buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
+      // "Catering Packages" (Silver / Gold / Platinum) dropped — it duplicated
+      // Plan a Feast, which opens on that same package step.
       { title: "All Services", titleHi: "सभी सेवाएं", subtitle: "Everything in one place", subtitleHi: "सब कुछ एक जगह", href: "/services", iconKey: "essentials" },
     ],
   },
@@ -986,8 +985,13 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Essentials",
     labelHi: "ज़रूरी सेवाएं",
-    // A direct link — its service items moved under Catering.
     href: "/event-essentials",
+    hasDropdown: true,
+    items: [
+      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, staff, tableware and counters", subtitleHi: "सजावट, स्टाफ, टेबलवेयर और काउंटर", href: "/event-essentials", iconKey: "essentials" },
+      // Moved here from the Catering menu.
+      { title: "Service Packages", titleHi: "सर्विस पैकेज", subtitle: "Serving crew & buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
+    ],
   },
   // Partner menu: Caterers first, then short, plain role names.
   {

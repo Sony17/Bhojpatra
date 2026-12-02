@@ -1155,7 +1155,7 @@ export default function VendorCatalog({
                 value={city}
                 onChange={setCity}
                 ariaLabel={t("City", "शहर")}
-                className="w-auto max-w-[9rem] shrink-0"
+                className="w-auto max-w-[9rem] shrink-0 lg:hidden"
                 buttonClassName={selectChipClass(city !== ALL)}
                 options={[
                   { value: ALL, label: t("City", "शहर") },
@@ -1169,6 +1169,7 @@ export default function VendorCatalog({
               {showFilter("price") && !stallMode && (
                 <CategoryChip
                   id="vendor-price-chip"
+                  className="lg:hidden"
                   selected={price !== ALL}
                   onClick={() => {
                     const ranges: PriceRange[] = ["all", "budget", "premium", "luxury"];
@@ -1662,7 +1663,7 @@ export default function VendorCatalog({
             "grid " +
             (stallMode
               ? "mt-3 grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
-              : "sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 " +
+              : "sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4 " +
                 (fromStallPicker ? "mt-2 grid-cols-2 gap-2 sm:mt-3" : "mt-3 grid-cols-1 gap-3"))
           }
         >
@@ -2205,21 +2206,21 @@ function VendorCard({
         // sizes to the nowrap cuisine line and pushed Book off the card.
         (compact
           ? "grid h-[13.5rem] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_4.25rem] rounded-[1.25rem] border-cream shadow-soft sm:flex sm:h-auto sm:flex-col sm:rounded-hero sm:border-maroon/6 sm:shadow-card"
-          : "flex flex-col")
+          : "flex flex-row sm:flex-col")
       }
     >
       {/* Image — Zomato-style media plane with rating chip on the photo */}
       <div
         className={
-          "relative w-full overflow-hidden bg-cream sm:aspect-[16/10] " +
-          (compact ? "min-h-0" : "aspect-[16/10]")
+          "relative overflow-hidden bg-cream sm:aspect-[16/10] sm:w-full " +
+          (compact ? "min-h-0 w-full" : "min-h-[8.75rem] w-[38%] shrink-0")
         }
       >
         <Image
           src={vendor.image} unoptimized={photoNeedsUnoptimized(vendor.image)}
           alt={vendor.name}
           fill
-          sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 40vw"
           className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
         />
         <div
@@ -2237,7 +2238,7 @@ function VendorCard({
         {vendor.verified && !isSample && (
           <span
             className={
-              (compact ? "hidden sm:inline-flex " : "inline-flex ") +
+              "hidden sm:inline-flex " +
               "absolute left-2.5 top-2.5 items-center gap-1 rounded bg-white/95 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-maroon shadow-sm backdrop-blur-sm"
             }
           >
@@ -2263,7 +2264,7 @@ function VendorCard({
           }
           className={
             "absolute z-10 flex items-center justify-center rounded-full shadow-sm backdrop-blur-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:right-2.5 sm:top-2.5 sm:h-8 sm:w-8 " +
-            (compact ? "right-2 top-2 h-7 w-7 ring-1 ring-white/40 " : "right-2.5 top-2.5 h-8 w-8 ") +
+            (compact ? "right-2 top-2 h-7 w-7 ring-1 ring-white/40 " : "right-2 top-2 h-7 w-7 ") +
             (inCompare
               ? "bg-maroon text-cream"
               : compact
@@ -2279,7 +2280,7 @@ function VendorCard({
         <div
           className={
             "absolute z-10 sm:right-12 sm:top-2.5 " +
-            (compact ? "right-10 top-2" : "right-12 top-2.5")
+            (compact ? "right-10 top-2" : "right-10 top-2")
           }
         >
           {heart(compact ? "sm" : "md")}
@@ -2289,7 +2290,7 @@ function VendorCard({
         <div
           className={
             "absolute z-10 flex items-center gap-1.5 sm:bottom-2.5 sm:left-2.5 sm:top-auto " +
-            (compact ? "left-2 top-2" : "bottom-2.5 left-2.5")
+            (compact ? "left-2 top-2" : "bottom-2 left-2")
           }
         >
           {stats || (vendor.reviews > 0 && !isSample) ? (
@@ -2331,7 +2332,7 @@ function VendorCard({
           {badge && (
             <span
               className={
-                (compact ? "hidden sm:inline " : "") +
+                "hidden sm:inline " +
                 "rounded px-1.5 py-0.5 text-[10px] font-semibold shadow-sm " +
                 badge.className
               }
@@ -2371,7 +2372,7 @@ function VendorCard({
       <div
         className={
           "flex flex-1 flex-col sm:justify-start sm:px-3.5 sm:pb-3.5 sm:pt-3 " +
-          (compact ? "min-h-0 justify-center px-2.5 pb-2.5 pt-2" : "px-3.5 pb-3.5 pt-3")
+          (compact ? "min-h-0 justify-center px-2.5 pb-2.5 pt-2" : "min-w-0 px-3 py-2.5")
         }
       >
         <div className={"flex items-start sm:gap-2 " + (compact ? "gap-1.5" : "gap-2")}>
@@ -2381,11 +2382,11 @@ function VendorCard({
                 "font-sans font-bold tracking-tight text-ink sm:truncate sm:text-[15px] sm:leading-snug " +
                 (compact
                   ? "break-words text-[13px] leading-[1.25]"
-                  : "truncate text-[15px] leading-snug")
+                  : "line-clamp-2 text-[14.5px] leading-snug")
               }
             >
               {vendor.name}
-              {compact && vendor.verified && !isSample && (
+              {vendor.verified && !isSample && (
                 <span
                   aria-label={t("Verified", "वेरिफाइड")}
                   title={t("Verified", "वेरिफाइड")}
@@ -2415,7 +2416,7 @@ function VendorCard({
               >
                 {dietBadgeLabel(shownDiet)}
               </span>
-              <span className="min-w-0 leading-snug">
+              <span className="min-w-0 truncate leading-snug">
                 {vendor.cuisines.slice(0, 3).join(" · ")}
                 {vendor.cuisines.length > 3 ? "…" : ""}
               </span>
@@ -2452,7 +2453,7 @@ function VendorCard({
         {/* Signature dishes — the vendor's four "famous for" tags. */}
         {vendor.featured && vendor.featured.length > 0 && (
           <ul
-            className={"mt-2 flex-wrap gap-1 " + (compact ? "hidden sm:flex" : "flex")}
+            className="mt-2 hidden flex-wrap gap-1 sm:flex"
             aria-label={t("Signature dishes", "सिग्नेचर डिश")}
           >
             {vendor.featured.map((dish) => (
@@ -2469,7 +2470,7 @@ function VendorCard({
         <div
           className={
             "items-center justify-between gap-2 border-t border-maroon/8 sm:mt-3 sm:flex sm:pt-2.5 " +
-            (compact ? "hidden" : "mt-3 flex pt-2.5")
+            (compact ? "hidden" : "mt-auto flex pt-2")
           }
         >
           <p
@@ -2481,11 +2482,11 @@ function VendorCard({
             {ctaPrice != null ? (
               <>
                 {cta.kind === "stall" && (
-                  <span className="font-normal text-ink/45">
+                  <span className="hidden font-normal text-ink/45 min-[400px]:inline">
                     {t("Stall from ", "स्टॉल ")}
                   </span>
                 )}
-                <span className="text-maroon">
+                <span className="text-[15px] font-bold text-maroon">
                   ₹{ctaPrice.toLocaleString("en-IN")}
                 </span>
                 <span className="font-normal text-ink/45"> {ctaUnit}</span>

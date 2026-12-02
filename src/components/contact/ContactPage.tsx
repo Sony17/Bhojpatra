@@ -183,7 +183,7 @@ export default function ContactPage() {
     "h-10 w-full rounded-[10px] border border-ink/15 bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/45 focus:border-maroon focus:ring-2 focus:ring-maroon/20";
 
   return (
-    <>
+    <div className="lg:flex lg:min-h-[calc(100svh-5.25rem)] lg:flex-col">
       <AppBar title={t("Contact us", "संपर्क करें")} backHref="/" className="lg:hidden" />
 
       {/* ── Hero + quick actions ─────────────────────────────────────── */}
@@ -261,8 +261,8 @@ export default function ContactPage() {
       </section>
 
       {/* ── Form + info ──────────────────────────────────────────────── */}
-      <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-2.5 px-4 pb-4 pt-2 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-5 lg:px-8 xl:px-0 lg:pb-6 lg:pt-4">
-        <div className="rounded-[16px] border border-brand-cream bg-white p-3 shadow-soft lg:rounded-[18px] lg:p-5">
+      <div className="mx-auto grid w-full max-w-[1240px] grid-cols-1 items-start gap-2.5 px-4 pb-4 pt-2 sm:px-6 lg:flex-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-stretch lg:gap-5 lg:px-8 xl:px-0 lg:pb-6 lg:pt-4">
+        <div className="rounded-[16px] border border-brand-cream bg-white p-3 shadow-soft lg:flex lg:flex-col lg:rounded-[18px] lg:p-5">
           {submitted ? (
             <div className="flex flex-col items-center py-10 text-center" role="status">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-maroon text-white">
@@ -287,7 +287,7 @@ export default function ContactPage() {
               </Button>
             </div>
           ) : (
-            <form id="contact-form" onSubmit={handleSubmit} className="flex scroll-mt-24 flex-col gap-2.5 lg:gap-3">
+            <form id="contact-form" onSubmit={handleSubmit} className="flex scroll-mt-24 flex-col gap-2.5 lg:flex-1 lg:gap-3">
               <div>
                 <h2 className="font-sans text-[15px] font-extrabold text-ink lg:text-[17px]">
                   {t("Send us a message", "हमें संदेश भेजें")}
@@ -381,7 +381,7 @@ export default function ContactPage() {
                 <input type="hidden" name="subject" value={occasion} />
               </div>
 
-              <label className={labelCls}>
+              <label className={cn(labelCls, "lg:flex-1")}>
                 {t("Message", "संदेश")}
                 <textarea
                   name="message"
@@ -393,7 +393,7 @@ export default function ContactPage() {
                     "Tell us about your event — date, guest count & city.",
                     "अपने इवेंट के बारे में बताएं — तारीख, मेहमानों की संख्या और शहर।",
                   )}
-                  className={cn(fieldCls, "h-auto min-h-14 resize-y py-2 lg:min-h-20")}
+                  className={cn(fieldCls, "h-auto min-h-14 resize-y py-2 lg:min-h-20 lg:flex-1 lg:resize-none")}
                 />
               </label>
 
@@ -420,11 +420,11 @@ export default function ContactPage() {
             </InfoRow>
           </div>
 
-          <div className="overflow-hidden rounded-[16px] border border-brand-cream bg-white shadow-soft lg:rounded-[18px]">
+          <div className="overflow-hidden rounded-[16px] border border-brand-cream bg-white shadow-soft lg:flex lg:flex-1 lg:flex-col lg:rounded-[18px]">
             <iframe
               title={t("Bhojpatra location map", "भोजपत्र का स्थान नक्शा")}
               src={mapEmbedSrc}
-              className="hidden h-[130px] w-full border-0 lg:block"
+              className="hidden h-[130px] w-full border-0 lg:block lg:min-h-[130px] lg:flex-1"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
@@ -469,7 +469,7 @@ export default function ContactPage() {
           </Link>
         </aside>
       </div>
-    </>
+    </div>
   );
 }
 
