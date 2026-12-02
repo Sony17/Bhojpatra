@@ -21,6 +21,8 @@ const SHOW_BRANDS_AND_REVIEWS = false;
 
 // Hero slider art, in display order. Add more files under
 // public/hero-slides/ and list them here; 2+ slides auto-rotate with dots.
+// The first four follow the hero's service tabs, in tab order — Catering,
+// Venue, Baina, Essentials — in both lists, so picking a tab shows its photo.
 const HERO_SLIDES = [
   "/hero-slides/catering-copper.jpg",
   "/hero-slides/venue-mandap-lawn.jpg",
@@ -72,8 +74,8 @@ export default function HomeRecreate() {
         }}
         eyebrow={{ en: "Plan • Book • Celebrate", hi: "प्लान • बुक • सेलिब्रेट" }}
         lede={{
-          en: "Everything you need to celebrate.",
-          hi: "जश्न के लिए सब कुछ।",
+          en: "Caterers, venues, baina boxes & décor — booked in one place, verified & transparent.",
+          hi: "कैटरर्स, वेन्यू, बैना बॉक्स और डेकोर — एक ही जगह बुक करें, वेरिफाइड और पारदर्शी।",
         }}
       />
       {/* Baina strip hidden here; three service cards take its place. */}

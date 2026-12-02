@@ -9,6 +9,7 @@ import ScrollWatermark from "@/components/ScrollWatermark";
 import ScrollToTop from "@/components/ScrollToTop";
 import SiteLoader from "@/components/SiteLoader";
 import PwaRegister from "@/components/PwaRegister";
+import MotionProvider from "@/components/MotionProvider";
 import InstallAppPrompt from "@/components/InstallAppPrompt";
 import { brand } from "@/lib/design-tokens";
 import { HomeContentSeed } from "@/lib/homeContent";
@@ -94,6 +95,8 @@ export default async function RootLayout({
     <html
       lang={initialLang}
       className={`${openSans.variable} ${anandaNeptouch.variable} h-full antialiased`}
+      // The head script below may add `hero-seen` before hydration.
+      suppressHydrationWarning
     >
       <head>
         {/* Chrome can fire `beforeinstallprompt` before React hydrates. Stash it
@@ -105,8 +108,21 @@ export default async function RootLayout({
               "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__bpInstallPrompt=e;});",
           }}
         />
+        {/* Home hero entrance, tagged before first paint:
+            - `hero-seen`: the full entrance plays once per session (Hero sets
+              the flag on mount); later views get a quick fade.
+            - `hero-hold`: the entrance waits, paused, under the brand splash
+              and starts as SiteLoader fades out. The timeout releases it even
+              if the client bundle never runs. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){var d=document.documentElement;try{if(sessionStorage.getItem('bp-hero-seen'))d.classList.add('hero-seen')}catch(e){}d.classList.add('hero-hold');setTimeout(function(){d.classList.remove('hero-hold')},3000)})();",
+          }}
+        />
       </head>
       <body className="flex min-h-full flex-col overflow-x-hidden bg-bg text-ink">
+        <MotionProvider>
         <LanguageProvider initialLang={initialLang} signedIn={signedIn}>
           <ToastProvider>
             <ErrorDialogProvider>
@@ -118,6 +134,7 @@ export default async function RootLayout({
           {/* Inside the provider — the prompt is bilingual. */}
           <InstallAppPrompt />
         </LanguageProvider>
+        </MotionProvider>
         <SiteLoader />
         <PwaRegister />
       </body>

@@ -14,11 +14,18 @@ export default function SiteLoader() {
   const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
-    const fade = window.setTimeout(() => setDone(true), FADE_MS);
+    // The home hero's entrance waits (paused) under the splash; release it
+    // as the splash starts to fade so the visitor actually sees it.
+    const release = () => document.documentElement.classList.remove("hero-hold");
+    const fade = window.setTimeout(() => {
+      setDone(true);
+      release();
+    }, FADE_MS);
     const drop = window.setTimeout(() => setRemoved(true), REMOVE_MS);
     return () => {
       window.clearTimeout(fade);
       window.clearTimeout(drop);
+      release();
     };
   }, []);
 

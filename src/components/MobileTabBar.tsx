@@ -192,7 +192,7 @@ export default function MobileTabBar() {
                   }}
                   aria-expanded={chatOpen}
                   aria-label={chatOpen ? t("Close chat", "चैट बंद करें") : t("Chat with Bhojpatra", "भोजपत्र से चैट करें")}
-                  className="focus-ring tap relative -mt-4 flex h-[2.7rem] w-[2.7rem] items-center justify-center rounded-2xl bg-maroon text-cream shadow-[0_8px_20px_rgba(185,32,37,0.4)] ring-4 ring-white transition-transform duration-200 active:scale-95 touch-manipulation"
+                  className="focus-ring tap relative -mt-2 flex h-[2.7rem] w-[2.7rem] items-center justify-center rounded-2xl bg-maroon text-cream shadow-[0_8px_20px_rgba(185,32,37,0.4)] ring-4 ring-white transition-transform duration-200 active:scale-95 touch-manipulation"
                 >
                   {/* Same pulsing ring as the floating launcher (FloatingChat). */}
                   {!chatOpen && <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-2xl bg-maroon/40" />}

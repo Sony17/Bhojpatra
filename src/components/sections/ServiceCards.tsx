@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLang } from "@/lib/i18n";
+import { PopularSearches } from "@/components/sections/Hero";
 
 const ESSENTIALS_HREF = "/categories";
 
@@ -147,6 +148,10 @@ export default function ServiceCards() {
             </li>
           ))}
         </ul>
+
+        {/* Phones only: the hero's Popular searches row lives here, next to
+            the services its chips link to. Tablet/desktop keep it in the hero. */}
+        <PopularSearches inHero={false} className="mt-4 sm:hidden" />
 
         {/* Trust line: four promises, no box. */}
         <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-black/75 sm:mt-8 sm:gap-x-10 sm:text-sm">

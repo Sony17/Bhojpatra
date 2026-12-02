@@ -1,8 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { LayoutGroup, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ease } from "@/lib/motion";
 import BrandSelect from "@/components/BrandSelect";
 import DatePicker from "@/components/DatePicker";
 import { ShieldCheck, PriceTag, ClipboardCheck, Headset, ChefHat, Gift, Sparkle, Calendar, Users, MapPin } from "@/components/icons";
@@ -90,8 +92,12 @@ export default function Hero({
   slides,
   mobileSlides,
   shiftedSlides,
+  trustRow = false,
 }: {
   trustBadges?: boolean;
+  /** One-line row of small trust chips under the booking bar (the first
+   * three CMS trust badges' titles). Lighter than `trustBadges`. */
+  trustRow?: boolean;
   cta?: { en: string; hi: string };
   browseVenues?: boolean;
   giftBoxes?: boolean;
@@ -115,7 +121,10 @@ export default function Hero({
   /** Shows the "Popular searches" quick-link row under the booking bar. */
   popularSearches?: boolean;
   /** Rotating background images (a slider). When set, they replace the
-   * occasion/location-driven background and auto-advance every few seconds. */
+   * occasion/location-driven background and auto-advance every 7s until the
+   * visitor picks a service tab. With `serviceTabs`, slides 0–3 (desktop
+   * and mobile alike) are the Catering / Venue / Baina / Essentials photos:
+   * picking a tab crossfades to its slide. */
   slides?: string[];
   /** Portrait slider art for phones (< sm). Falls back to `slides`. */
   mobileSlides?: string[];
@@ -219,14 +228,74 @@ export default function Hero({
   const shownSlides = isPhone ? phoneSlides : deskSlides;
   const slideCount = shownSlides.length;
   const shownIdx = slideCount ? slideIdx % slideCount : 0;
+  // Once a tab has picked the photo, stop rotating away from it.
+  const [tabsTouched, setTabsTouched] = useState(false);
+  const reduceMotion = useReducedMotion();
+  // Ambient loops (drift, glint, CTA sweep) park while the hero is
+  // off-screen or the tab is hidden; so does the slide timer.
+  const heroRef = useRef<HTMLElement>(null);
+  const [idle, setIdle] = useState(false);
   useEffect(() => {
-    if (slideCount < 2) return;
+    const el = heroRef.current;
+    if (!el) return;
+    let inView = true;
+    const sync = () => setIdle(!inView || document.hidden);
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
+    });
+    io.observe(el);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+  useEffect(() => {
+    if (slideCount < 2 || tabsTouched || reduceMotion || idle) return;
     const id = window.setInterval(
       () => setSlideIdx((i) => (i % slideCount + 1) % slideCount),
-      6000,
+      7000,
     );
     return () => window.clearInterval(id);
-  }, [slideCount, slideIdx]);
+  }, [slideCount, slideIdx, tabsTouched, reduceMotion, idle]);
+  // Warm the other tab photos (slides 1–3, this device's set only) once the
+  // page is idle, so the first tab switch crossfades to a loaded image.
+  // Not `priority`: that would preload ~1MB more ahead of the LCP image.
+  useEffect(() => {
+    if (!serviceTabs || shownSlides.length < 2) return;
+    const warm = () => shownSlides.slice(1, 4).forEach((src) => { new window.Image().src = src; });
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 2500);
+    return () => window.clearTimeout(id);
+  }, [serviceTabs, shownSlides]);
+  // The full entrance plays once per session (see the head script in the
+  // root layout); later views this session get a quick fade.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("bp-hero-seen", "1");
+    } catch {
+      /* storage blocked: every view gets the full entrance */
+    }
+    // Tag <html> on the way out (not now — that would cut this entrance
+    // short) so coming back via in-app navigation gets the quick fade too.
+    return () => document.documentElement.classList.add("hero-seen");
+  }, []);
+
+  // Scroll-out parallax (§2.2): the photo sinks and swells, the headline
+  // lifts away and fades, the search card barely moves (it's the action).
+  const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const photoY = useTransform(scrollYProgress, [0, 1], [0, 120]);
+  const photoScale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
+  const headY = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const headOpacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+  const barY = useTransform(scrollYProgress, [0, 1], [0, -20]);
+  // Always pass a style (static values when motion is reduced) so the
+  // server render — which can't know the OS setting — hydrates cleanly.
+  const parallax = !reduceMotion;
   const hasSlides = deskSlides.length > 0;
   const heroBackgrounds = cmsBackgrounds;
   const activeBackground = cmsActiveBackground;
@@ -272,7 +341,7 @@ export default function Hero({
   const slotInputClass =
     "mt-0.5 w-full bg-transparent py-0.5 pr-1 text-xs font-semibold text-ink outline-none placeholder:text-ink/55 sm:text-sm";
   const slotButtonClass =
-    "py-0.5 pr-5 text-xs font-medium sm:text-sm lg:pr-8";
+    "py-0.5 pr-5 text-[15.5px] font-bold sm:text-sm sm:font-medium lg:pr-8";
 
   const occasionControl = (
     <>
@@ -331,8 +400,8 @@ export default function Hero({
           className="mt-1"
           placeholder={t("Pick a date", "तारीख चुनें")}
           ariaLabel={t("Pick a date", "तारीख चुनें")}
-          buttonClassName={slotButtonClass}
-          iconClassName="right-1"
+          buttonClassName={`${slotButtonClass} max-sm:pr-0`}
+          iconClassName="right-1 hidden sm:block"
           direction="up"
           align="center"
           defaultDaysAhead={occasionLead}
@@ -474,74 +543,125 @@ export default function Hero({
         : service === "essentials"
           ? { label: t("Explore Essentials", "ज़रूरी सेवाएं देखें"), href: "/categories" }
           : { label: t("Explore Services", "सेवाएँ देखें"), href: FEAST_BOOKING_OPEN ? bookHref : null };
+  // A tab picks the service and, with slides, crossfades the hero to that
+  // service's photo (slides 0–3 follow tab order; see `slides`).
+  const pickService = (id: (typeof SERVICE_TABS)[number]["id"]) => {
+    setService(id);
+    setTabsTouched(true);
+    const idx = SERVICE_TABS.findIndex((s) => s.id === id);
+    if (hasSlides && idx >= 0) setSlideIdx(idx);
+  };
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  // WAI-ARIA tabs: arrows / Home / End move focus and select.
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const last = SERVICE_TABS.length - 1;
+    const next =
+      e.key === "ArrowRight" ? (i === last ? 0 : i + 1)
+      : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? last
+      : null;
+    if (next === null) return;
+    e.preventDefault();
+    pickService(SERVICE_TABS[next].id);
+    tabRefs.current[next]?.focus();
+  };
+  // Hover: border warms to brand red; focus: a soft 3px red ring and the
+  // label turns red (§2.5). Border/colour/shadow only — a transform here
+  // would trap the tile's dropdown in a new stacking context.
   const tile =
-    "flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2 py-0 sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-2 lg:[&_button]:text-[15px]";
-  const tileIcon = "h-4 w-4 shrink-0 text-maroon sm:h-[18px] sm:w-[18px] lg:h-5 lg:w-5";
+    "group/tile flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2.5 py-1.5 transition-[border-color,box-shadow] duration-200 hover:border-maroon/40 focus-within:border-maroon/40 focus-within:shadow-[0_0_0_3px_rgba(185,32,37,0.2)] sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-3 lg:[&_button]:text-[19px] lg:[&_button]:font-bold lg:[&_button]:text-ink";
+  const tileIcon = "hidden h-4 w-4 shrink-0 sm:block text-maroon sm:h-[18px] sm:w-[18px] lg:h-7 lg:w-7";
   // Phones: the tile's icon names the field, so the label is screen-reader
   // only there — keeps the card short.
   const tileLabel =
-    "sr-only truncate text-[10px] font-semibold leading-tight text-ink/65 sm:not-sr-only sm:block sm:text-[11px] lg:text-[12.5px]";
+    "block truncate text-[11px] font-semibold leading-tight text-ink/65 transition-colors duration-200 group-focus-within/tile:text-maroon sm:text-[11px] lg:text-[15px] lg:font-normal lg:text-ink/80";
+  // Hover lifts 2px with a deeper shadow and nudges the icon; press 0.97;
+  // a light sweep crosses it every 6s (CSS, paused off-screen).
   const ctaClass =
-    "btn-sheen col-span-2 flex items-center justify-center gap-1.5 rounded-lg bg-maroon px-2 py-1 text-[12.5px] sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-sm font-bold tracking-wide text-white shadow-brand transition-all duration-200 hover:shadow-pop active:scale-[0.97] sm:col-span-4 lg:shrink-0 lg:rounded-full lg:px-9 lg:py-3 lg:text-base";
+    "btn-sheen hero-cta-sweep group/cta order-5 col-span-6 flex items-center justify-center gap-2 rounded-xl bg-maroon px-3 py-3 text-[16.5px] sm:order-none sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-sm font-bold tracking-wide text-white shadow-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:scale-[0.97] active:duration-100 sm:col-span-4 lg:ml-1 lg:shrink-0 lg:gap-2.5 lg:rounded-2xl lg:px-8 lg:py-4 lg:text-[19px] lg:[&>svg]:h-6 lg:[&>svg]:w-6";
   const ctaInner = (
     <>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="relative z-[2] h-5 w-5 shrink-0 sm:h-4 sm:w-4 transition-transform duration-200 group-hover/cta:translate-x-[3px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" />
       </svg>
-      <span className="whitespace-nowrap sm:hidden">{t("Explore", "देखें")}</span>
-      <span className="hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
+      <span className="relative z-[2] whitespace-nowrap sm:hidden">{t("Explore", "देखें")}</span>
+      {/* Keyed so the label re-enters (fade + rise) when the tab changes. */}
+      <span key={service} className="hero-cta-swap relative z-[2] hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
     </>
   );
 
   const tabbedBar = (
     <div className="w-full">
-      <div role="tablist" aria-label={t("Choose a service", "सेवा चुनें")} className="flex gap-1 px-1.5 sm:gap-1.5 sm:px-4 lg:px-[5px]">
-        {SERVICE_TABS.map(({ id, label, short, Icon }) => {
+      <LayoutGroup id="hero-service-tabs">
+      <div role="tablist" aria-label={t("Choose a service", "सेवा चुनें")} className="hero-intro-tabs flex gap-1 px-1.5 sm:gap-1.5 sm:px-4 lg:gap-3 lg:px-[5px]">
+        {SERVICE_TABS.map(({ id, label, short, Icon }, i) => {
           const active = service === id;
           return (
             <button
               key={id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              id={`hero-tab-${id}`}
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setService(id)}
-              className={`flex flex-1 items-center justify-center gap-1 rounded-t-xl border border-b-0 border-cream px-1 py-1 text-[11px] font-bold sm:gap-1.5 transition-colors sm:flex-none sm:px-6 sm:py-2.5 sm:text-sm lg:px-7 lg:py-2 lg:text-[15px] ${
-                active
-                  ? "bg-maroon text-white"
-                  : "bg-white/90 text-ink hover:text-maroon"
+              aria-controls="hero-service-panel"
+              tabIndex={active ? 0 : -1}
+              onClick={() => pickService(id)}
+              onKeyDown={(e) => onTabKey(e, i)}
+              style={{ "--i": i } as CSSProperties}
+              className={`hero-intro-tab relative isolate flex flex-auto items-center justify-center gap-1 rounded-t-xl border border-b-0 border-cream bg-white/90 px-1.5 py-1.5 text-[13px] font-bold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:flex-none sm:gap-1.5 sm:px-6 sm:py-2.5 sm:text-sm lg:gap-3 lg:rounded-t-2xl lg:px-9 lg:py-3.5 lg:text-[20px] ${
+                active ? "text-white" : "text-ink hover:text-maroon"
               }`}
             >
-              <Icon className="h-3 w-3 shrink-0 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]" />
+              {/* Shared-layout pill: slides from the old tab to the new one. */}
+              {active && (
+                <motion.span
+                  layoutId="tabPill"
+                  aria-hidden="true"
+                  className="absolute -inset-px -z-10 rounded-t-xl bg-maroon lg:rounded-t-2xl"
+                  transition={ease.spring}
+                />
+              )}
+              <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-6 lg:w-6" />
               <span className="whitespace-nowrap sm:hidden">{short}</span>
               <span className="hidden whitespace-nowrap sm:inline">{label}</span>
             </button>
           );
         })}
       </div>
-      <div className="grid grid-cols-7 gap-1 overflow-visible rounded-2xl border border-white/40 bg-white/95 p-1 shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:items-stretch lg:gap-2 lg:p-1.5">
-        <div className={`${tile} col-span-4 sm:col-span-1`}>
+      </LayoutGroup>
+      <div
+        id="hero-service-panel"
+        role="tabpanel"
+        aria-labelledby={`hero-tab-${service}`}
+        className="hero-intro-bar grid grid-cols-12 gap-1.5 overflow-visible rounded-2xl border border-white/40 bg-white/95 p-1.5 shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
+      >
+        <div className={`${tile} order-1 col-span-5 sm:order-none sm:col-span-1`}>
           <Sparkle className={tileIcon} />
           <div className="min-w-0 flex-1">
             <span className={tileLabel}>{t("Occasion", "अवसर")}</span>
             {occasionControl}
           </div>
         </div>
-        <div className={`${tile} col-span-3 sm:col-span-1`}>
+        <div className={`${tile} order-3 col-span-4 sm:order-none sm:col-span-1`}>
           <Calendar className={tileIcon} />
           <div className="min-w-0 flex-1">
             <span className={tileLabel}>{t("Event Date", "कार्यक्रम की तारीख")}</span>
             {dateControl}
           </div>
         </div>
-        <div className={`${tile} col-span-2 sm:col-span-1`}>
+        <div className={`${tile} order-2 col-span-3 sm:order-none sm:col-span-1`}>
           <Users className={tileIcon} />
           <div className="min-w-0 flex-1">
             <span className={tileLabel}>{t("Guests", "मेहमान")}</span>
             {guestsControl}
           </div>
         </div>
-        <div className={`${tile} col-span-3 sm:col-span-1`}>
+        <div className={`${tile} order-4 col-span-6 sm:order-none sm:col-span-1`}>
           <MapPin className={tileIcon} />
           <div className="min-w-0 flex-1">
             <span className={tileLabel}>{t("Location", "लोकेशन")}</span>
@@ -583,11 +703,19 @@ export default function Hero({
     <>
     <section
       id="home"
+      ref={heroRef}
+      data-hero-idle={idle ? "" : undefined}
       className={`relative isolate flex min-h-[100svh] flex-col overflow-x-hidden overflow-y-clip bg-white ${slides?.length ? "lg:min-h-[640px] lg:h-[100svh]" : ""}`}
     >
-      <div className="hero-intro-bg absolute inset-0 -z-10">
+      {/* Layers: parallax (scroll) › entrance (CSS, once) › drift (ambient).
+          Each owns its own transform so none overrides another. */}
+      <motion.div
+        className="absolute inset-0 -z-10"
+        style={{ y: parallax ? photoY : 0, scale: parallax ? photoScale : 1 }}
+      >
+      <div className="hero-intro-bg absolute inset-0">
         {hasSlides && (
-          <>
+          <div className="hero-kb absolute inset-0">
             {deskSlides.map((src, i) => (
               /* Slides in `shiftedSlides` start 20% in from the left on
                  desktop (clear of the headline); their left edge fades into
@@ -636,7 +764,7 @@ export default function Hero({
                 unoptimized
               />
             ))}
-          </>
+          </div>
         )}
         {!hasSlides && heroBackgrounds.map((src) => {
           const active = src === activeBackground;
@@ -660,19 +788,22 @@ export default function Hero({
           );
         })}
       </div>
+      </motion.div>
 
       {!hasSlides && (
         <div aria-hidden className="hero-scrim-readability absolute inset-0 -z-10" />
       )}
       {hasSlides && (
+        /* Directional veil (§0 #2): solid white behind the copy, gone by 70%
+           so the right of the photo stays crisp. Wipes in from the left. */
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(to_right,rgba(255,255,255,0.8)_0,rgba(255,255,255,0.62)_32%,rgba(255,255,255,0.22)_42%,transparent_50%)] lg:block"
+          className="hero-intro-wipe pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#FFFFFF_0%,rgba(255,255,255,0.92)_44%,rgba(255,255,255,0)_74%)] lg:block"
         />
       )}
 
       {slideCount > 1 && (
-        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-10 flex gap-2 sm:bottom-6 sm:right-8">
+        <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] right-4 z-10 hidden gap-2 sm:flex sm:bottom-6 sm:right-8">
           {shownSlides.map((src, i) => (
             <button
               key={src}
@@ -689,8 +820,12 @@ export default function Hero({
         </div>
       )}
 
-      <div className={`relative mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-end px-4 pb-[calc(3.4rem+env(safe-area-inset-bottom,0px))] pt-[calc(5.75rem+var(--safe-top))]  sm:px-8 sm:pb-10 sm:pt-[calc(6.5rem+var(--safe-top))] lg:px-7 lg:pb-12 lg:pt-[calc(7.5rem+var(--safe-top))] ${slides?.length ? "lg:justify-center lg:pb-[5vh] lg:pt-[calc(6.5rem+var(--safe-top))]" : ""}`}>
-        <div className="relative max-w-3xl">
+      {/* Bottom padding clears the floating tab bar on phones and tablets
+          (< lg, §0 #7). Desktop slider: content starts a short, screen-
+          relative gap under the floating nav instead of being centred,
+          which left a tall empty band above the eyebrow (§0 #1). */}
+      <div className={`relative mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-end px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] pt-[calc(5.75rem+var(--safe-top))]  sm:px-8 sm:pb-24 sm:pt-[calc(6.5rem+var(--safe-top))] lg:px-7 ${slides?.length ? "lg:justify-start lg:pb-[4vh] lg:pt-[calc(5.5rem+clamp(3rem,9vh,6rem)+var(--safe-top))]" : "lg:pb-12 lg:pt-[calc(7.5rem+var(--safe-top))]"}`}>
+        <div className="relative max-w-3xl lg:max-w-[60rem]">
           {/* Slider veil, pinned to the text: clear photo above, white from
               just over the eyebrow down through the booking bar, at any
               screen height. */}
@@ -700,11 +835,12 @@ export default function Hero({
               className="pointer-events-none absolute -top-10 bottom-[-100vh] left-[-100vw] right-[-100vw] -z-10 lg:hidden bg-[linear-gradient(to_bottom,transparent_0,rgba(255,255,255,0.8)_2.75rem,rgba(255,255,255,0.88)_9rem)] sm:-top-16 sm:left-[-50vw] sm:right-0 sm:bg-[linear-gradient(to_right,rgba(255,255,255,0.85)_0,rgba(255,255,255,0.8)_60%,transparent_100%)] sm:[mask-image:linear-gradient(to_bottom,transparent_0,black_4rem)] lg:bottom-[-15rem] lg:[mask-image:linear-gradient(to_bottom,transparent_0,black_4rem,black_calc(100%-3rem),transparent_100%)]"
             />
           )}
+          <motion.div style={{ y: parallax ? headY : 0, opacity: parallax ? headOpacity : 1 }}>
           {eyebrow && (
-            <p className="hero-intro-eyebrow mb-1 flex items-center gap-2.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-maroon sm:mb-3 sm:gap-4 sm:text-sm">
-              <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-right bg-maroon/50 sm:w-14 lg:hidden" />
+            <p className="hero-intro-eyebrow mb-1 flex items-center gap-2.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-maroon sm:mb-3 sm:gap-4 sm:text-sm lg:mb-5 lg:gap-5 lg:text-[17px] lg:tracking-[0.32em]">
+              <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-right bg-maroon/50 sm:w-14 lg:w-11" />
               {lang === "hi" ? eyebrow.hi : eyebrow.en}
-              <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-left bg-maroon/50 sm:w-14" />
+              <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-left bg-maroon/50 sm:w-14 lg:w-16" />
             </p>
           )}
           {/* Glow hugs each letter (no box) so the headline reads over any
@@ -716,32 +852,37 @@ export default function Hero({
               </span>
             )}
             {headline ? (
-              <span className={`block ${headlineTop ? "mt-2 sm:mt-3" : ""} max-w-3xl font-display text-[1.7rem] font-normal leading-[1.04] text-maroon [perspective:900px] sm:text-[clamp(2rem,1.44rem+2.24vw,3.4rem)]`}>
-                {/* Intro: line 1 drops in word by word, "Ek" slides from the
-                    left, the brand word zooms in, the tail slides from the
-                    right, then a brush stroke draws under the brand word. */}
-                <span className="block">
-                  {(lang === "hi" ? headline.line1.hi : headline.line1.en)
-                    .split(" ")
-                    .map((word, i, all) => (
-                      <Fragment key={i}>
-                        <span className="hero-intro-drop inline-block" style={{ animationDelay: `${0.3 + i * 0.12}s` }}>
-                          {word}
-                        </span>
-                        {i < all.length - 1 && " "}
+              <span className={`hero-intro-headline block ${headlineTop ? "mt-2 sm:mt-3" : ""} max-w-3xl font-display text-[1.7rem] font-normal leading-[1.04] text-maroon sm:text-[clamp(2rem,1.44rem+2.24vw,3.4rem)] lg:max-w-none lg:text-[clamp(3.25rem,1.2rem+3.1vw,4.75rem)] lg:leading-[1.02]`}>
+                {/* Intro (§2): every word rises out of its own mask, 60ms
+                    apart, then a brush stroke draws under the brand word. */}
+                {(() => {
+                  const pick = (v: { en: string; hi: string }) => (lang === "hi" ? v.hi : v.en);
+                  const line1 = pick(headline.line1).split(" ").filter(Boolean);
+                  const before = pick(headline.before).split(" ").filter(Boolean);
+                  const after = pick(headline.after).split(" ").filter(Boolean);
+                  const accent = pick(headline.accent);
+                  let n = 0;
+                  const word = (w: string, key: string) => (
+                    <span key={key} className="hero-word-mask" style={{ "--i": n++ } as CSSProperties}>
+                      <span className="hero-word">{w}</span>
+                    </span>
+                  );
+                  const run = (ws: string[], key: string) =>
+                    ws.map((w, i) => (
+                      <Fragment key={`${key}${i}`}>
+                        {i > 0 && " "}
+                        {word(w, "w")}
                       </Fragment>
-                    ))}
-                </span>
-                <span className="block">
-                  <span className="hero-intro-left inline-block whitespace-pre">
-                    {lang === "hi" ? headline.before.hi : headline.before.en}
-                  </span>
-                  <span
-                    className="hero-brand hero-intro-zoom relative inline-block text-maroon"
-                    data-text={lang === "hi" ? headline.accent.hi : headline.accent.en}
-                  >
-                    {lang === "hi" ? headline.accent.hi : headline.accent.en}
-                    <svg
+                    ));
+                  return (
+                    <>
+                      <span className="block">{run(line1, "l")}</span>
+                      <span className="block">
+                        {run(before, "b")}
+                        {before.length > 0 && " "}
+                        <span className="hero-brand relative inline-block text-maroon" data-text={accent}>
+                          {word(accent, "a")}
+                          <svg
                       aria-hidden="true"
                       viewBox="0 0 300 20"
                       preserveAspectRatio="none"
@@ -749,11 +890,13 @@ export default function Hero({
                     >
                       <path d="M4 14 C 70 4, 150 4, 296 10" fill="none" stroke="#B92025" strokeWidth="5" strokeLinecap="round" pathLength="1" />
                     </svg>
-                  </span>
-                  <span className="hero-intro-right inline-block whitespace-pre">
-                    {lang === "hi" ? headline.after.hi : headline.after.en}
-                  </span>
-                </span>
+                        </span>
+                        {after.length > 0 && " "}
+                        {run(after, "r")}
+                      </span>
+                    </>
+                  );
+                })()}
               </span>
             ) : (
               <span className={`animate-rise delay-2 block ${headlineTop ? "mt-2 sm:mt-3" : ""} max-w-3xl font-display text-[2.25rem] font-normal leading-[1.05] text-maroon sm:text-[clamp(2.75rem,2rem+3.2vw,4.75rem)]`}>
@@ -762,16 +905,38 @@ export default function Hero({
             )}
           </h1>
 
-          <p className="hero-intro-lede mt-1.5 max-w-xl text-[12.5px] leading-[1.45] text-ink/80 sm:mt-5 sm:text-base sm:leading-7">
+          <p className="hero-intro-lede mt-2 max-w-xl text-[15.5px] font-medium leading-[1.5] text-ink [text-shadow:0_0_6px_rgba(255,255,255,0.9)] sm:mt-5 sm:text-lg sm:leading-8 lg:mt-7 lg:max-w-[52rem] lg:text-[22px] lg:leading-[1.45]">
             {lede ? (lang === "hi" ? lede.hi : lede.en) : lang === "hi" ? hero.ledeHi : hero.lede}
           </p>
+          </motion.div>
         </div>
 
-        <div className="hero-intro-bar mt-3 max-w-5xl sm:mt-9 lg:mt-14 lg:max-w-none">
+        <motion.div
+          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-3 max-w-5xl sm:mt-9 lg:mt-12 lg:max-w-none`}
+          style={{ y: parallax ? barY : 0 }}
+        >
           {serviceTabs ? tabbedBar : bookingBar}
-        </div>
+        </motion.div>
 
-        {popularSearches && <PopularSearches />}
+        {/* Phones get this row in the services section instead (ServiceCards). */}
+        {popularSearches && <PopularSearches className="max-sm:hidden" />}
+
+        {trustRow && (
+          <ul
+            aria-label={t("Why Bhojpatra", "भोजपत्र क्यों")}
+            className="hero-intro-trust mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-ink/80 sm:mt-4 sm:gap-x-5 sm:text-[13px]"
+          >
+            {hero.trustBadges.slice(0, 3).map((badge) => {
+              const Icon = TRUST_ICON[badge.icon] ?? ShieldCheck;
+              return (
+                <li key={badge.id} className="flex items-center gap-1.5">
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-maroon sm:h-4 sm:w-4" />
+                  {lang === "hi" ? badge.titleHi : badge.title}
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         {trustBadges && (
           <ul className="animate-rise delay-5 mt-6 grid grid-cols-4 gap-0 divide-x divide-maroon/10 border-t border-maroon/10 pt-4 sm:mt-12 sm:pt-7">
@@ -848,34 +1013,68 @@ const POPULAR: { en: string; hi: string; href: string; icon: ReactNode }[] = [
   },
 ];
 
-function PopularSearches() {
+/** `inHero` keeps the hero entrance stagger; elsewhere the row just sits. */
+export function PopularSearches({ className = "", inHero = true }: { className?: string; inHero?: boolean }) {
   const { lang, t } = useLang();
+  // Outside the hero (phone services section) the chips are smaller and wrap,
+  // so every one stays on screen instead of scrolling off the edge.
+  const compact = !inHero;
+  // Fade the right edge only while more chips are scrolled out of view, so
+  // a clipped "Catering Packa…" reads as "swipe for more" (§0 #6).
+  const rowRef = useRef<HTMLUListElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+  useEffect(() => {
+    const el = rowRef.current;
+    if (!el) return;
+    const sync = () => setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", sync);
+      ro.disconnect();
+    };
+  }, []);
   return (
     <nav
       aria-label={t("Popular searches", "लोकप्रिय खोजें")}
-      className="hero-intro-chips -mx-4 mt-2.5 flex items-center gap-1.5 sm:mx-0 sm:gap-2.5 sm:mt-5 lg:gap-3"
+      className={
+        compact
+          ? `${className} flex items-start gap-[5px]`
+          : `hero-intro-chips ${className} -mx-4 mt-2.5 flex items-center gap-1.5 sm:mx-0 sm:gap-2.5 sm:mt-5 lg:mt-9 lg:gap-5`
+      }
     >
       {/* Phones: a pinned "trending" badge stands in for the text label. */}
       <span
         title={t("Popular searches", "लोकप्रिय खोजें")}
-        className="ml-4 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-maroon text-white shadow-[0_4px_12px_-6px_rgba(185,32,37,0.6)] sm:hidden"
+        className={`${compact ? "mt-[3.5px] h-[21.5px] w-[21.5px]" : "ml-4 h-7 w-7"} flex shrink-0 items-center justify-center rounded-full bg-maroon text-white shadow-[0_4px_12px_-6px_rgba(185,32,37,0.6)] sm:hidden`}
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={compact ? "h-[11px] w-[11px]" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
         </svg>
         <span className="sr-only">{t("Popular searches", "लोकप्रिय खोजें")}</span>
       </span>
-      <span className="hidden shrink-0 text-sm font-bold text-maroon sm:inline lg:text-[15px]">
+      <span className="hidden shrink-0 text-sm font-bold text-maroon sm:inline lg:text-[18px]">
         {t("Popular searches:", "लोकप्रिय खोजें:")}
       </span>
-      <ul className="flex min-w-0 flex-1 snap-x scroll-pl-0 scroll-pr-4 gap-2 overflow-x-auto pb-1 pr-4 sm:pr-0 sm:scroll-pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-2.5">
-        {POPULAR.map((p) => (
-          <li key={p.href} className="shrink-0 snap-start">
+      <ul
+        ref={rowRef}
+        className={
+          compact
+            ? "flex min-w-0 flex-1 flex-wrap gap-[5px] pt-1"
+            : `flex min-w-0 flex-1 snap-x snap-mandatory scroll-pl-0 scroll-pr-4 gap-2 overflow-x-auto pb-1 pr-4 pt-1 sm:pr-0 sm:scroll-pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-2.5 ${
+                moreRight ? "[mask-image:linear-gradient(90deg,#000_calc(100%-2.5rem),transparent)]" : ""
+              }`
+        }
+      >
+        {POPULAR.map((p, i) => (
+          <li key={p.href} className="shrink-0 snap-start" style={{ "--i": i + 1 } as CSSProperties}>
             <Link
               href={p.href}
-              className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-maroon/20 bg-white/90 px-3 text-[11.5px] font-semibold text-black sm:h-9 sm:px-3.5 sm:text-[13px] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.35)] backdrop-blur-sm transition-colors hover:border-maroon hover:text-maroon active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon lg:h-10 lg:px-4 lg:text-sm"
+              className={`${compact ? "h-[21.5px] gap-[3.5px] px-[9px] text-[9.5px]" : "h-7 gap-1.5 px-3 text-[11.5px]"} flex items-center whitespace-nowrap rounded-full border border-maroon/20 bg-white/90 font-semibold text-black sm:h-9 sm:px-3.5 sm:text-[13px] lg:h-10 lg:gap-2 lg:border-transparent lg:bg-white lg:px-4 lg:text-[14.5px] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.35)] backdrop-blur-sm transition-[transform,color,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-maroon hover:bg-cream hover:text-maroon active:translate-y-0 active:scale-[0.96] active:duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon lg:h-10 lg:px-4 lg:text-sm`}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 text-maroon sm:h-4 sm:w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`${compact ? "h-[11px] w-[11px]" : "h-3.5 w-3.5"} shrink-0 text-maroon sm:h-4 sm:w-4`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 {p.icon}
               </svg>
               {lang === "hi" ? p.hi : p.en}
