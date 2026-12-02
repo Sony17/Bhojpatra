@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import { setAccountMenuState } from "@/lib/accountMenu";
-import AccountMenuPanel from "./AccountMenuPanel";
 import PartnerMenuPanel from "./PartnerMenuPanel";
 import { headerNavLinks } from "@/lib/data";
 
@@ -13,8 +12,9 @@ import { headerNavLinks } from "@/lib/data";
 const partnerItems = headerNavLinks.find((l) => l.href === "/landing/partners")?.items;
 
 /** App-style bottom tabs — always visible, active state highlighted.
- *  Same sections as the header nav (Caterers lives in the Partner menu). */
-const tabs: { label: string; labelHi: string; href: string; icon: React.ReactNode }[] = [
+ *  The service sections (Catering, Venues, Baina, Essentials, Partner menu);
+ *  Account lives in the mobile top bar. */
+const tabs: { label: string; labelHi: string; href: string; icon: React.ReactNode; also?: string[] }[] = [
   {
     label: "Home",
     labelHi: "होम",
@@ -22,9 +22,10 @@ const tabs: { label: string; labelHi: string; href: string; icon: React.ReactNod
     icon: <path d="M4 11.5 12 4l8 7.5M6 10v9h12v-9M9.5 19v-5h5v5" />,
   },
   {
-    label: "Feast",
-    labelHi: "भोज",
-    href: "/book",
+    label: "Catering",
+    labelHi: "कैटरिंग",
+    href: "/landing/catering",
+    also: ["/book", "/vendors", "/service-packages"],
     icon: (
       <>
         <path d="M5 3v6a2 2 0 0 0 2 2 2 2 0 0 0 2-2V3" />
@@ -55,6 +56,13 @@ const tabs: { label: string; labelHi: string; href: string; icon: React.ReactNod
       </>
     ),
   },
+  {
+    label: "Essentials",
+    labelHi: "ज़रूरी",
+    href: "/categories",
+    also: ["/services"],
+    icon: <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />,
+  },
 ];
 
 function tabActive(pathname: string, href: string) {
@@ -66,7 +74,7 @@ export default function MobileTabBar() {
   const pathname = usePathname();
   const { t, lang } = useLang();
   // One popup at a time — opening a tab's menu hides whichever is already open.
-  const [openMenu, setOpenMenu] = useState<"partner" | "account" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"partner" | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
 
@@ -113,18 +121,10 @@ export default function MobileTabBar() {
         </div>
       )}
 
-      {openMenu === "account" && (
-        <div
-          ref={popupRef}
-          className="absolute bottom-full right-3 z-50 mb-2 w-60 max-w-[calc(100vw-1.5rem)]"
-        >
-          <AccountMenuPanel onClose={() => setOpenMenu(null)} />
-        </div>
-      )}
 
       <ul className="mx-auto flex max-w-lg items-stretch justify-around px-1">
         {tabs.map((tab) => {
-          const active = tabActive(pathname, tab.href);
+          const active = [tab.href, ...(tab.also ?? [])].some((h) => tabActive(pathname, h));
           return (
             <li key={tab.href} className="flex-1">
               <Link
@@ -194,38 +194,6 @@ export default function MobileTabBar() {
           </button>
         </li>
 
-        <li className="flex-1">
-          <button
-            type="button"
-            onClick={() => setOpenMenu((v) => (v === "account" ? null : "account"))}
-            aria-haspopup="menu"
-            aria-expanded={openMenu === "account"}
-            className={`focus-ring tap relative flex min-h-12 w-full flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold transition duration-200 active:scale-95 touch-manipulation ${
-              openMenu === "account" ? "text-maroon" : "text-ink/55 hover:text-maroon"
-            }`}
-          >
-            {openMenu === "account" && (
-              <span
-                aria-hidden
-                className="absolute top-0 h-0.5 w-8 rounded-full bg-maroon"
-              />
-            )}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-[22px] w-[22px]"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={openMenu === "account" ? "2" : "1.6"}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" />
-            </svg>
-            {t("Account", "अकाउंट")}
-          </button>
-        </li>
       </ul>
     </nav>
   );

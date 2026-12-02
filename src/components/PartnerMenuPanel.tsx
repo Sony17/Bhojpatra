@@ -50,6 +50,13 @@ const partnerIcons: Record<string, React.ReactNode> = {
       <path d="M5 12v8h14v-8M12 8v12M12 8c-1-3-5-4-5-1.5S10 8 12 8Zm0 0c1-3 5-4 5-1.5S14 8 12 8Z" />
     </>
   ),
+  essentials: <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z" />,
+  crew: (
+    <>
+      <circle cx="12" cy="6.5" r="3" />
+      <path d="M6 21v-3a6 6 0 0 1 12 0v3M10 14.5l2 2 2-2" />
+    </>
+  ),
   corporate: (
     <>
       <rect x="3.5" y="7" width="17" height="12.5" rx="2" />

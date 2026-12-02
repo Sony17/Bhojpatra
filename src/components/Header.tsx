@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { headerNavLinks, navLinks } from "@/lib/data";
 import { useLang } from "@/lib/i18n";
@@ -10,7 +10,6 @@ import { useSession } from "@/lib/session";
 import AccountMenuPanel from "./AccountMenuPanel";
 import MobileTabBar from "./MobileTabBar";
 import PartnerMenuPanel from "./PartnerMenuPanel";
-import MobileNavDrawer from "./MobileNavDrawer";
 import { AppLocationBar } from "@/components/ui";
 
 function LogoMark() {
@@ -166,9 +165,6 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const pathname = usePathname();
   const isHome = pathname === "/" || pathname === "/home-recreate" || pathname === "/ui-backup";
   const session = useSession();
-  // Phone ☰ menu (MobileNavDrawer).
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
   const prevScrollY = useRef(0);
@@ -283,17 +279,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
             }
           >
             <div className="flex min-w-0 items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                aria-label={lang === "hi" ? "मेन्यू खोलें" : "Open menu"}
-                aria-expanded={menuOpen}
-                className="-ml-2 flex h-10 w-10 shrink-0 max-[389px]:-ml-1 max-[389px]:w-8 items-center justify-center rounded-full text-maroon hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-maroon"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <path d="M4 7h16M4 12h16M4 17h16" />
-                </svg>
-              </button>
+
               <LogoMark />
             </div>
             {/* Search · location (pin only) · account, as on desktop. */}
@@ -336,7 +322,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
             <LogoMark />
           </div>
 
-          <nav className="flex min-w-0 flex-1 items-center justify-center gap-4 px-3 xl:gap-7">
+          <nav className="flex min-w-0 flex-1 items-center justify-center gap-3 px-3 xl:gap-6">
             {nav.map((link) => {
               const active = isSectionActive(link);
               return (
@@ -345,7 +331,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "relative flex items-center gap-1 whitespace-nowrap py-2 text-[14px] font-medium xl:gap-1.5 xl:text-[15px] tracking-[0.3px] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:transition-transform after:duration-200 " +
+                      "relative flex items-center gap-0.5 whitespace-nowrap py-2 text-[13.5px] font-medium xl:gap-1.5 xl:text-[15px] tracking-[0.3px] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:transition-transform after:duration-200 " +
                       (active
                         ? "text-maroon after:scale-x-100 after:bg-maroon"
                         : "text-ink after:scale-x-0 after:bg-maroon hover:text-maroon hover:after:scale-x-100")
@@ -392,6 +378,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
               onDark={false}
               className="hidden min-w-0 lg:flex xl:max-w-[11rem]"
               labelClassName="hidden xl:flex"
+              labelText={lang === "hi" ? "वेन्यू" : "Venue"}
             />
             <span
               aria-hidden="true"
@@ -402,7 +389,6 @@ export default function Header({ links }: { links?: NavLink[] }) {
         </div>
       </header>
 
-      <MobileNavDrawer open={menuOpen} onClose={closeMenu} isActive={isSectionActive} />
       <MobileTabBar />
     </>
   );

@@ -980,6 +980,17 @@ export const headerNavLinks: typeof navLinks = [
       { title: "Bulk & Corporate", titleHi: "बल्क और कॉर्पोरेट", subtitle: "Large orders and enquiries", subtitleHi: "बड़े ऑर्डर और पूछताछ", href: "/contact", iconKey: "corporate" },
     ],
   },
+  {
+    label: "Essentials",
+    labelHi: "ज़रूरी सेवाएं",
+    href: "/categories",
+    hasDropdown: true,
+    items: [
+      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, entertainment and more", subtitleHi: "सजावट, मनोरंजन और भी बहुत कुछ", href: "/categories", iconKey: "essentials" },
+      { title: "Essential Service", titleHi: "एसेंशियल सर्विस", subtitle: "Serving crew and buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
+      { title: "All Services", titleHi: "सभी सेवाएं", subtitle: "Everything in one place", subtitleHi: "सब कुछ एक जगह", href: "/services", iconKey: "packages" },
+    ],
+  },
   // Partner menu: Caterers first, then short, plain role names.
   {
     label: "For Partners",

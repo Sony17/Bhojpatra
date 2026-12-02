@@ -22,6 +22,7 @@ export default function AppLocationBar({
   className,
   compact = false,
   labelClassName,
+  labelText,
   /** Light-on-dark labels when the bar sits over a darkened hero. */
   onDark = false,
 }: {
@@ -29,6 +30,8 @@ export default function AppLocationBar({
   compact?: boolean;
   /** Extra classes for the city label + chevron (e.g. hide it on narrow desktops). */
   labelClassName?: string;
+  /** Fixed text to show instead of the chosen city (e.g. "Venue" in the header). */
+  labelText?: string;
   onDark?: boolean;
 }) {
   const { t, lang } = useLang();
@@ -171,7 +174,7 @@ export default function AppLocationBar({
                 : "text-ink",
             )}
           >
-            {display}
+            {labelText ?? display}
           </span>
           <svg
             aria-hidden="true"
