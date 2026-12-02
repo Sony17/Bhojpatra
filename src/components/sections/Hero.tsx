@@ -341,7 +341,7 @@ export default function Hero({
   const slotInputClass =
     "mt-0.5 w-full bg-transparent py-0.5 pr-1 text-xs font-semibold text-ink outline-none placeholder:text-ink/55 sm:text-sm";
   const slotButtonClass =
-    "py-0.5 pr-5 text-[15.5px] font-bold sm:text-sm sm:font-medium lg:pr-8";
+    "py-0.5 pr-4 text-[12.5px] font-bold sm:pr-5 sm:text-sm sm:font-medium lg:pr-8";
 
   const occasionControl = (
     <>
@@ -570,19 +570,19 @@ export default function Hero({
   // label turns red (§2.5). Border/colour/shadow only — a transform here
   // would trap the tile's dropdown in a new stacking context.
   const tile =
-    "group/tile flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2.5 py-1.5 transition-[border-color,box-shadow] duration-200 hover:border-maroon/40 focus-within:border-maroon/40 focus-within:shadow-[0_0_0_3px_rgba(185,32,37,0.2)] sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-3 lg:[&_button]:text-[19px] lg:[&_button]:font-bold lg:[&_button]:text-ink";
+    "group/tile flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2 py-1 transition-[border-color,box-shadow] duration-200 hover:border-maroon/40 focus-within:border-maroon/40 focus-within:shadow-[0_0_0_3px_rgba(185,32,37,0.2)] sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-3 lg:[&_button]:text-[19px] lg:[&_button]:font-bold lg:[&_button]:text-ink";
   const tileIcon = "hidden h-4 w-4 shrink-0 sm:block text-maroon sm:h-[18px] sm:w-[18px] lg:h-7 lg:w-7";
   // Phones: the tile's icon names the field, so the label is screen-reader
   // only there — keeps the card short.
   const tileLabel =
-    "block truncate text-[11px] font-semibold leading-tight text-ink/65 transition-colors duration-200 group-focus-within/tile:text-maroon sm:text-[11px] lg:text-[15px] lg:font-normal lg:text-ink/80";
+    "block truncate text-[9px] font-semibold leading-tight text-ink/65 transition-colors duration-200 group-focus-within/tile:text-maroon sm:text-[11px] lg:text-[15px] lg:font-normal lg:text-ink/80";
   // Hover lifts 2px with a deeper shadow and nudges the icon; press 0.97;
   // a light sweep crosses it every 6s (CSS, paused off-screen).
   const ctaClass =
-    "btn-sheen hero-cta-sweep group/cta order-5 col-span-6 flex items-center justify-center gap-2 rounded-xl bg-maroon px-3 py-3 text-[16.5px] sm:order-none sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-sm font-bold tracking-wide text-white shadow-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:scale-[0.97] active:duration-100 sm:col-span-4 lg:ml-1 lg:shrink-0 lg:gap-2.5 lg:rounded-2xl lg:px-8 lg:py-4 lg:text-[19px] lg:[&>svg]:h-6 lg:[&>svg]:w-6";
+    "btn-sheen hero-cta-sweep group/cta order-5 col-span-6 flex items-center justify-center gap-2 rounded-lg bg-maroon px-3 py-2 text-[13px] sm:order-none sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-sm font-bold tracking-wide text-white shadow-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:scale-[0.97] active:duration-100 sm:col-span-4 lg:ml-1 lg:shrink-0 lg:gap-2.5 lg:rounded-2xl lg:px-8 lg:py-4 lg:text-[19px] lg:[&>svg]:h-6 lg:[&>svg]:w-6";
   const ctaInner = (
     <>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="relative z-[2] h-5 w-5 shrink-0 sm:h-4 sm:w-4 transition-transform duration-200 group-hover/cta:translate-x-[3px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="relative z-[2] h-4 w-4 shrink-0 sm:h-4 sm:w-4 transition-transform duration-200 group-hover/cta:translate-x-[3px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" />
       </svg>
@@ -595,7 +595,7 @@ export default function Hero({
   const tabbedBar = (
     <div className="w-full">
       <LayoutGroup id="hero-service-tabs">
-      <div role="tablist" aria-label={t("Choose a service", "सेवा चुनें")} className="hero-intro-tabs flex gap-1 px-1.5 sm:gap-1.5 sm:px-4 lg:gap-3 lg:px-[5px]">
+      <div role="tablist" aria-label={t("Choose a service", "सेवा चुनें")} className="hero-intro-tabs flex gap-0.5 px-1 sm:gap-1.5 sm:px-4 lg:gap-3 lg:px-[5px]">
         {SERVICE_TABS.map(({ id, label, short, Icon }, i) => {
           const active = service === id;
           return (
@@ -613,7 +613,7 @@ export default function Hero({
               onClick={() => pickService(id)}
               onKeyDown={(e) => onTabKey(e, i)}
               style={{ "--i": i } as CSSProperties}
-              className={`hero-intro-tab relative isolate flex flex-auto items-center justify-center gap-1 rounded-t-xl border border-b-0 border-cream bg-white/90 px-1.5 py-1.5 text-[13px] font-bold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:flex-none sm:gap-1.5 sm:px-6 sm:py-2.5 sm:text-sm lg:gap-3 lg:rounded-t-2xl lg:px-9 lg:py-3.5 lg:text-[20px] ${
+              className={`hero-intro-tab relative isolate flex min-w-0 flex-auto items-center justify-center gap-1 rounded-t-lg border border-b-0 border-cream bg-white/90 px-1 py-1 text-[11px] font-bold sm:rounded-t-xl transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:flex-none sm:gap-1.5 sm:px-6 sm:py-2.5 sm:text-sm lg:gap-3 lg:rounded-t-2xl lg:px-9 lg:py-3.5 lg:text-[20px] ${
                 active ? "text-white" : "text-ink hover:text-maroon"
               }`}
             >
@@ -622,11 +622,11 @@ export default function Hero({
                 <motion.span
                   layoutId="tabPill"
                   aria-hidden="true"
-                  className="absolute -inset-px -z-10 rounded-t-xl bg-maroon lg:rounded-t-2xl"
+                  className="absolute -inset-px -z-10 rounded-t-lg bg-maroon sm:rounded-t-xl lg:rounded-t-2xl"
                   transition={ease.spring}
                 />
               )}
-              <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-6 lg:w-6" />
+              <Icon className="h-3 w-3 shrink-0 sm:h-4 sm:w-4 lg:h-6 lg:w-6" />
               <span className="whitespace-nowrap sm:hidden">{short}</span>
               <span className="hidden whitespace-nowrap sm:inline">{label}</span>
             </button>
@@ -638,7 +638,7 @@ export default function Hero({
         id="hero-service-panel"
         role="tabpanel"
         aria-labelledby={`hero-tab-${service}`}
-        className="hero-intro-bar grid grid-cols-12 gap-1.5 overflow-visible rounded-2xl border border-white/40 bg-white/95 p-1.5 shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
+        className="hero-intro-bar grid grid-cols-12 gap-1 overflow-visible rounded-xl border border-white/40 bg-white/95 p-1 sm:rounded-2xl shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
       >
         <div className={`${tile} order-1 col-span-5 sm:order-none sm:col-span-1`}>
           <Sparkle className={tileIcon} />
@@ -824,7 +824,7 @@ export default function Hero({
           (< lg, §0 #7). Desktop slider: content starts a short, screen-
           relative gap under the floating nav instead of being centred,
           which left a tall empty band above the eyebrow (§0 #1). */}
-      <div className={`relative mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-end px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] pt-[calc(5.75rem+var(--safe-top))]  sm:px-8 sm:pb-24 sm:pt-[calc(6.5rem+var(--safe-top))] lg:px-7 ${slides?.length ? "lg:justify-start lg:pb-[4vh] lg:pt-[calc(5.5rem+clamp(3rem,9vh,6rem)+var(--safe-top))]" : "lg:pb-12 lg:pt-[calc(7.5rem+var(--safe-top))]"}`}>
+      <div className={`relative mx-auto flex w-full max-w-[1240px] flex-1 flex-col justify-end px-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] pt-[max(50svh,calc(5.75rem+var(--safe-top)))] sm:px-8 sm:pb-24 sm:pt-[calc(6.5rem+var(--safe-top))] lg:px-7 ${slides?.length ? "lg:justify-start lg:pb-[4vh] lg:pt-[calc(5.5rem+clamp(3rem,9vh,6rem)+var(--safe-top))]" : "lg:pb-12 lg:pt-[calc(7.5rem+var(--safe-top))]"}`}>
         <div className="relative max-w-3xl lg:max-w-[60rem]">
           {/* Slider veil, pinned to the text: clear photo above, white from
               just over the eyebrow down through the booking bar, at any
@@ -905,14 +905,14 @@ export default function Hero({
             )}
           </h1>
 
-          <p className="hero-intro-lede mt-2 max-w-xl text-[15.5px] font-medium leading-[1.5] text-ink [text-shadow:0_0_6px_rgba(255,255,255,0.9)] sm:mt-5 sm:text-lg sm:leading-8 lg:mt-7 lg:max-w-[52rem] lg:text-[22px] lg:leading-[1.45]">
+          <p className="hero-intro-lede mt-1.5 max-w-xl text-[13.5px] font-medium leading-[1.45] text-ink [text-shadow:0_0_6px_rgba(255,255,255,0.9)] sm:mt-5 sm:text-lg sm:leading-8 lg:mt-7 lg:max-w-[52rem] lg:text-[22px] lg:leading-[1.45]">
             {lede ? (lang === "hi" ? lede.hi : lede.en) : lang === "hi" ? hero.ledeHi : hero.lede}
           </p>
           </motion.div>
         </div>
 
         <motion.div
-          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-3 max-w-5xl sm:mt-9 lg:mt-12 lg:max-w-none`}
+          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-2.5 max-w-5xl sm:mt-9 lg:mt-12 lg:max-w-none`}
           style={{ y: parallax ? barY : 0 }}
         >
           {serviceTabs ? tabbedBar : bookingBar}
@@ -1016,8 +1016,8 @@ const POPULAR: { en: string; hi: string; href: string; icon: ReactNode }[] = [
 /** `inHero` keeps the hero entrance stagger; elsewhere the row just sits. */
 export function PopularSearches({ className = "", inHero = true }: { className?: string; inHero?: boolean }) {
   const { lang, t } = useLang();
-  // Outside the hero (phone services section) the chips are smaller and wrap,
-  // so every one stays on screen instead of scrolling off the edge.
+  // Outside the hero (phone services section) the chips are smaller; both
+  // variants keep every chip on one line and scroll sideways.
   const compact = !inHero;
   // Fade the right edge only while more chips are scrolled out of view, so
   // a clipped "Catering Packa…" reads as "swipe for more" (§0 #6).
@@ -1041,14 +1041,14 @@ export function PopularSearches({ className = "", inHero = true }: { className?:
       aria-label={t("Popular searches", "लोकप्रिय खोजें")}
       className={
         compact
-          ? `${className} flex items-start gap-[5px]`
+          ? `${className} flex items-center gap-[5px]`
           : `hero-intro-chips ${className} -mx-4 mt-2.5 flex items-center gap-1.5 sm:mx-0 sm:gap-2.5 sm:mt-5 lg:mt-9 lg:gap-5`
       }
     >
       {/* Phones: a pinned "trending" badge stands in for the text label. */}
       <span
         title={t("Popular searches", "लोकप्रिय खोजें")}
-        className={`${compact ? "mt-[3.5px] h-[21.5px] w-[21.5px]" : "ml-4 h-7 w-7"} flex shrink-0 items-center justify-center rounded-full bg-maroon text-white shadow-[0_4px_12px_-6px_rgba(185,32,37,0.6)] sm:hidden`}
+        className={`${compact ? "h-[21.5px] w-[21.5px]" : "ml-4 h-7 w-7"} flex shrink-0 items-center justify-center rounded-full bg-maroon text-white shadow-[0_4px_12px_-6px_rgba(185,32,37,0.6)] sm:hidden`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className={compact ? "h-[11px] w-[11px]" : "h-3.5 w-3.5"} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="m3 17 6-6 4 4 8-8M15 7h6v6" />
@@ -1062,7 +1062,9 @@ export function PopularSearches({ className = "", inHero = true }: { className?:
         ref={rowRef}
         className={
           compact
-            ? "flex min-w-0 flex-1 flex-wrap gap-[5px] pt-1"
+            ? `flex min-w-0 flex-1 snap-x snap-mandatory gap-[5px] overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                moreRight ? "[mask-image:linear-gradient(90deg,#000_calc(100%-2rem),transparent)]" : ""
+              }`
             : `flex min-w-0 flex-1 snap-x snap-mandatory scroll-pl-0 scroll-pr-4 gap-2 overflow-x-auto pb-1 pr-4 pt-1 sm:pr-0 sm:scroll-pr-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-2.5 ${
                 moreRight ? "[mask-image:linear-gradient(90deg,#000_calc(100%-2.5rem),transparent)]" : ""
               }`

@@ -153,8 +153,9 @@ export default function ServiceCards() {
             the services its chips link to. Tablet/desktop keep it in the hero. */}
         <PopularSearches inHero={false} className="mt-4 sm:hidden" />
 
-        {/* Trust line: four promises, no box. */}
-        <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-black/75 sm:mt-8 sm:gap-x-10 sm:text-sm">
+        {/* Trust line: four promises in one rounded box — 2×2 on phones,
+            a single row from sm up. */}
+        <ul className="relative z-10 mx-auto mt-5 grid w-full grid-cols-2 gap-x-3 gap-y-2.5 rounded-2xl border border-maroon/10 bg-white px-4 py-3 text-[11px] font-medium text-black/75 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)] sm:mt-8 sm:flex sm:w-fit sm:items-center sm:justify-center sm:gap-x-10 sm:rounded-full sm:px-10 sm:py-4 sm:text-sm">
           {reasons.map((r) => (
             <li key={r.label} className="flex items-center gap-1.5 sm:gap-2">
               <span className="text-maroon [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-5 sm:[&_svg]:w-5">{r.icon}</span>
