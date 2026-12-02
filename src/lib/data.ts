@@ -939,21 +939,54 @@ export const navLinks: {
 ];
 
 /**
- * Header nav: every main service, so visitors see what Bhojpatra offers.
- * Caterers sits first in the Partner With Us menu, with short role names.
+ * Header nav: Home plus the four service areas, each with a drop-down of
+ * sub-options. Clicking a heading opens that area's landing page; the
+ * drop-down items go straight to the working pages.
  */
 export const headerNavLinks: typeof navLinks = [
-  { label: "Feast Booking", labelHi: "भोज बुकिंग", href: "/book" },
-  { label: "Venues", labelHi: "वेन्यू", href: "/venues" },
-  { label: "Baina", labelHi: "बैना", href: "/baina-box" },
-  // Partner menu: Caterers first, then short, plain role names.
+  { label: "Home", labelHi: "होम", href: "/" },
   {
-    label: "Partner With Us",
-    labelHi: "हमारे साथ जुड़ें",
-    href: "/partner",
+    label: "Catering",
+    labelHi: "कैटरिंग",
+    href: "/landing/catering",
     hasDropdown: true,
     items: [
-      { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse and book", subtitleHi: "देखें और बुक करें", href: "/vendors", iconKey: "caterers" },
+      { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse, compare and book", subtitleHi: "देखें, तुलना करें और बुक करें", href: "/vendors", iconKey: "caterers" },
+      { title: "Plan a Feast", titleHi: "भोज प्लान करें", subtitle: "Multi-brand feast booking", subtitleHi: "मल्टी-ब्रांड भोज बुकिंग", href: "/book", iconKey: "feast" },
+      { title: "Single Food Stall", titleHi: "सिंगल फूड स्टॉल", subtitle: "One stall, one trusted brand", subtitleHi: "एक स्टॉल, एक भरोसेमंद ब्रांड", href: "/book/stall", iconKey: "stall" },
+      { title: "Catering Packages", titleHi: "कैटरिंग पैकेज", subtitle: "Silver, Gold and Platinum", subtitleHi: "सिल्वर, गोल्ड और प्लैटिनम", href: "/service-packages", iconKey: "packages" },
+    ],
+  },
+  {
+    label: "Venues",
+    labelHi: "वेन्यू",
+    href: "/landing/venues",
+    hasDropdown: true,
+    items: [
+      { title: "Explore Venues", titleHi: "वेन्यू देखें", subtitle: "All venues near you", subtitleHi: "आपके पास के सभी वेन्यू", href: "/venues", iconKey: "venue" },
+      { title: "Banquet Halls", titleHi: "बैंक्वेट हॉल", subtitle: "Indoor halls for every size", subtitleHi: "हर आकार के इनडोर हॉल", href: "/venues?q=Banquet%20Hall", iconKey: "hall" },
+      { title: "Lawns & Gardens", titleHi: "लॉन और गार्डन", subtitle: "Open-air celebrations", subtitleHi: "खुले में उत्सव", href: "/venues?q=Open%20Lawn", iconKey: "lawn" },
+      { title: "Resorts", titleHi: "रिज़ॉर्ट", subtitle: "Stay and celebrate", subtitleHi: "ठहरें और जश्न मनाएं", href: "/venues?q=Resort", iconKey: "resort" },
+    ],
+  },
+  {
+    label: "Baina & Gifts",
+    labelHi: "बैना और गिफ्ट",
+    href: "/landing/baina-gifts",
+    hasDropdown: true,
+    items: [
+      { title: "Baina Boxes", titleHi: "बैना बॉक्स", subtitle: "Traditional sweet boxes", subtitleHi: "पारंपरिक मिठाई के डिब्बे", href: "/baina-box", iconKey: "box" },
+      { title: "Gift Hampers", titleHi: "गिफ्ट हैम्पर", subtitle: "Weddings, festivals and family", subtitleHi: "शादी, त्योहार और परिवार", href: "/landing/baina-gifts", iconKey: "gift" },
+      { title: "Bulk & Corporate", titleHi: "बल्क और कॉर्पोरेट", subtitle: "Large orders and enquiries", subtitleHi: "बड़े ऑर्डर और पूछताछ", href: "/contact", iconKey: "corporate" },
+    ],
+  },
+  // Partner menu: Caterers first, then short, plain role names.
+  {
+    label: "For Partners",
+    labelHi: "पार्टनर के लिए",
+    href: "/landing/partners",
+    hasDropdown: true,
+    items: [
       { title: "Catering Vendor", titleHi: "कैटरिंग वेंडर", subtitle: "List your catering", subtitleHi: "अपनी कैटरिंग लिस्ट करें", href: "/vendor/register", iconKey: "vendor" },
       { title: "Venue Vendor", titleHi: "वेन्यू वेंडर", subtitle: "List your venue", subtitleHi: "अपना वेन्यू लिस्ट करें", href: "/signup?type=partner&role=venue", iconKey: "venue" },
       { title: "Event Planner", titleHi: "इवेंट प्लानर", subtitle: "Refer clients, earn", subtitleHi: "क्लाइंट रेफर करें, कमाएं", href: "/signup?type=partner&role=planner", iconKey: "planner" },

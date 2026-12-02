@@ -122,7 +122,7 @@ function ProfileMenu({ onLight = false }: { onLight?: boolean }) {
             </svg>
           )}
         </span>
-        <span className="max-w-[9rem] truncate">
+        <span className={"max-w-[9rem] truncate " + (onLight ? "hidden xl:inline" : "")}>
           {session ? displayName : t("Account", "अकाउंट")}
         </span>
         <svg
@@ -242,7 +242,15 @@ export default function Header({ links }: { links?: NavLink[] }) {
     (scrolled ? "bg-white/80" : "bg-white/65");
 
   const isNavActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+    href === "/" ? isHome : pathname === href || pathname.startsWith(`${href}/`);
+  // A service heading stays highlighted on any page its drop-down leads to
+  // (e.g. Catering on /vendors), not just on its own landing page.
+  const isSectionActive = (link: NavLink) =>
+    isNavActive(link.href) ||
+    (link.items ?? []).some((item) => {
+      const path = item.href.split("?")[0];
+      return path !== "/" && path !== "/contact" && isNavActive(path);
+    });
 
   return (
     <>
@@ -290,20 +298,20 @@ export default function Header({ links }: { links?: NavLink[] }) {
             navSurface
           }
         >
-          <div className="flex flex-1 min-w-0 items-center">
+          <div className="flex shrink-0 items-center">
             <LogoMark />
           </div>
 
-          <nav className="flex flex-1 items-center justify-center gap-6">
+          <nav className="flex min-w-0 flex-1 items-center justify-center gap-4 px-3 xl:gap-7">
             {nav.map((link) => {
-              const active = isNavActive(link.href);
+              const active = isSectionActive(link);
               return (
                 <div key={link.label} className="group relative">
                   <Link
                     href={link.href}
                     aria-current={active ? "page" : undefined}
                     className={
-                      "relative flex items-center gap-1.5 whitespace-nowrap py-2 text-[15px] font-medium tracking-[0.3px] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:transition-transform after:duration-200 " +
+                      "relative flex items-center gap-1 whitespace-nowrap py-2 text-[14px] font-medium xl:gap-1.5 xl:text-[15px] tracking-[0.3px] transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:transition-transform after:duration-200 " +
                       (active
                         ? "text-maroon after:scale-x-100 after:bg-maroon"
                         : "text-ink after:scale-x-0 after:bg-maroon hover:text-maroon hover:after:scale-x-100")
@@ -334,11 +342,22 @@ export default function Header({ links }: { links?: NavLink[] }) {
             })}
           </nav>
 
-          <div className="flex flex-1 min-w-0 items-center justify-end gap-3">
+          <div className="flex shrink-0 items-center justify-end gap-2 xl:gap-3">
+            <Link
+              href="/vendors"
+              aria-label={lang === "hi" ? "खोजें" : "Search caterers, stalls and more"}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-maroon transition-colors hover:bg-cream/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </Link>
             <AppLocationBar
               compact
               onDark={false}
-              className="hidden min-w-0 max-w-[11rem] lg:flex"
+              className="hidden min-w-0 lg:flex xl:max-w-[11rem]"
+              labelClassName="hidden xl:flex"
             />
             <span
               aria-hidden="true"

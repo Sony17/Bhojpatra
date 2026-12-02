@@ -21,11 +21,14 @@ import { cn } from "./cn";
 export default function AppLocationBar({
   className,
   compact = false,
+  labelClassName,
   /** Light-on-dark labels when the bar sits over a darkened hero. */
   onDark = false,
 }: {
   className?: string;
   compact?: boolean;
+  /** Extra classes for the city label + chevron (e.g. hide it on narrow desktops). */
+  labelClassName?: string;
   onDark?: boolean;
 }) {
   const { t, lang } = useLang();
@@ -159,7 +162,7 @@ export default function AppLocationBar({
             <circle cx="12" cy="10" r="2.5" />
           </svg>
         </span>
-        <span className="flex min-w-0 flex-1 items-center gap-1">
+        <span className={cn("flex min-w-0 flex-1 items-center gap-1", labelClassName)}>
           <span
             className={cn(
               "truncate text-xs font-bold",
