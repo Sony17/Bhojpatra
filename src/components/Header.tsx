@@ -82,7 +82,7 @@ function LogoMark() {
       aria-label="Bhojpatra home"
     >
       {/* Icon cropped live from the lockup PNG so the two-tone mark stays pixel-identical */}
-      <span className="block h-[39px] w-[36px] overflow-hidden max-[359px]:h-[34px] max-[359px]:w-[31px] sm:h-[53px] sm:w-[50px] lg:h-[58px] lg:w-[54px]">
+      <span className="block h-[50px] w-[47px] overflow-hidden max-[359px]:h-[44px] max-[359px]:w-[41px] lg:h-[64px] lg:w-[60px]">
         <Image
           src="/bhojpatra-logo.png"
           alt=""
@@ -93,11 +93,11 @@ function LogoMark() {
         />
       </span>
       {/* Wordmark + tagline column matches the icon height exactly */}
-      <span className="flex h-[39px] flex-col justify-between py-[2px] max-[359px]:h-[34px] sm:h-[53px] lg:h-[58px]">
-        <span className="font-display text-[23px] leading-none text-maroon max-[359px]:text-[20px] sm:text-[32px] lg:text-[35px]">
+      <span className="flex h-[50px] flex-col justify-between py-[2px] max-[359px]:h-[44px] lg:h-[64px]">
+        <span className="font-display text-[30px] leading-none text-maroon max-[359px]:text-[26px] lg:text-[39px]">
           bhojpatra
         </span>
-        <span className="font-sans text-[8px] leading-none tracking-[0.08em] sm:text-[9px] text-maroon lg:text-[11px]">
+        <span className="font-sans text-[9px] leading-none tracking-[0.08em] text-maroon lg:text-[12px]">
           {t("Feast Booking Platform", "भोज बुकिंग प्लेटफॉर्म")}
         </span>
       </span>

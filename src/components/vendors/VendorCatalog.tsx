@@ -934,22 +934,22 @@ export default function VendorCatalog({
           whether they're browsing brands or filtering Baina Boxes. */}
       {/* From the stall picker the guest already knows what they want — on
           phones the promo and the generic heading give way to the results. */}
-      <div className={"mb-6 mt-2 " + (fromStallPicker ? "hidden sm:block" + stallListDesktopHide : "")}>
-        <BainaBoxSpecial variant="search" />
+      <div className={"mb-2 mt-0 lg:mb-2 " + (fromStallPicker ? "hidden sm:block" + stallListDesktopHide : "")}>
+        <BainaBoxSpecial variant="search" slim />
       </div>
 
-      <div className={"max-w-xl px-1 " + (fromStallPicker ? "hidden sm:block" + stallListDesktopHide : "")}>
-        <p className="eyebrow text-[11px] font-semibold text-maroon">
+      <div className={"px-1 lg:flex lg:items-baseline lg:gap-3 " + (fromStallPicker ? "hidden sm:block" + stallListDesktopHide : "")}>
+        <p className="eyebrow hidden text-[11px] font-semibold text-maroon">
           {bainaMode
             ? t("Baina Boxes", "बैना बॉक्स")
             : t("Near you", "आपके पास")}
         </p>
         {bainaMode ? (
           <>
-            <h1 className="mt-2 text-app-title text-ink">
+            <h1 className="font-sans text-[18px] font-bold leading-tight text-ink lg:text-[22px]">
               {t("Gift Boxes of Sweetness & Love", "मिठास और प्यार के गिफ्ट बॉक्स")}
             </h1>
-            <p className="mt-2 text-body text-ink/55">
+            <p className="hidden text-[13px] text-ink/55 lg:block">
               {t(
                 "Filter by city & price, then order.",
                 "शहर और कीमत से फ़िल्टर करें, फिर ऑर्डर करें।",
@@ -958,10 +958,10 @@ export default function VendorCatalog({
           </>
         ) : (
           <>
-            <h1 className="mt-2 text-app-title text-ink">
+            <h1 className="font-sans text-[18px] font-bold leading-tight text-ink lg:text-[22px]">
               {t("Choose your favourite caterer", "अपना पसंदीदा कैटरर चुनें")}
             </h1>
-            <p className="mt-2 text-body text-ink/55">
+            <p className="hidden text-[13px] text-ink/55 lg:block">
               {t(
                 "Search, compare and book trusted caterers near you.",
                 "अपने आस-पास के भरोसेमंद कैटरर खोजें, तुलना करें और बुक करें।",
@@ -1050,7 +1050,7 @@ export default function VendorCatalog({
         </div>
       ) : (
       <>
-      <CategoryChips className="mt-4 px-1" label={t("Browse by", "इसके अनुसार देखें")}>
+      <CategoryChips className="mt-1.5 gap-1.5 px-1 lg:mt-2 max-sm:[&_button]:gap-1 max-sm:[&_button]:px-2.5 max-sm:[&_button]:py-0.5 max-sm:[&_button]:text-[11.5px]" label={t("Browse by", "इसके अनुसार देखें")}>
         <CategoryChip selected={lens === ""} onClick={() => selectLens("")}>
           {t("All", "सभी")}
         </CategoryChip>
@@ -1070,7 +1070,7 @@ export default function VendorCatalog({
       </CategoryChips>
 
       {/* Sticky app chrome — search + chip row */}
-      <div className="app-sticky-chrome -mx-4 mt-4 px-4 py-3 sm:-mx-5 sm:px-5">
+      <div className="app-sticky-chrome -mx-4 mt-1.5 px-4 py-2 sm:-mx-5 sm:px-5 lg:mt-2 lg:py-1.5">
         <div className="mx-auto max-w-7xl">
           <div className="lg:flex lg:items-center lg:gap-3">
             <AppSearchBar
@@ -1082,11 +1082,12 @@ export default function VendorCatalog({
                 "Search caterers, stalls or cuisines",
                 "कैटरर, स्टॉल या व्यंजन खोजें",
               )}
-              className="lg:w-96 lg:shrink-0"
+              className="max-sm:[&_svg]:h-4 max-sm:[&_svg]:w-4 max-sm:[&>span]:left-3 lg:w-80 lg:shrink-0"
+              inputClassName="max-sm:min-h-0! max-sm:h-8! py-1! pl-9! text-[12.5px]! sm:py-2.5! sm:pl-11! sm:text-[15px]!"
             />
 
             <CategoryChips
-              className="mt-3 lg:mt-0 lg:min-w-0 lg:flex-1"
+              className="mt-1.5 gap-1.5 lg:mt-0 lg:min-w-0 lg:flex-1 max-sm:[&_button]:gap-1 max-sm:[&_button]:px-2.5 max-sm:[&_button]:py-0.5 max-sm:[&_button]:text-[11.5px]"
               label={t("Filters", "फ़िल्टर")}
             >
               <CategoryChip
@@ -1155,7 +1156,7 @@ export default function VendorCatalog({
                 value={city}
                 onChange={setCity}
                 ariaLabel={t("City", "शहर")}
-                className="w-auto max-w-[9rem] shrink-0 lg:hidden"
+                className="w-auto max-w-[9rem] shrink-0"
                 buttonClassName={selectChipClass(city !== ALL)}
                 options={[
                   { value: ALL, label: t("City", "शहर") },
@@ -1169,7 +1170,6 @@ export default function VendorCatalog({
               {showFilter("price") && !stallMode && (
                 <CategoryChip
                   id="vendor-price-chip"
-                  className="lg:hidden"
                   selected={price !== ALL}
                   onClick={() => {
                     const ranges: PriceRange[] = ["all", "budget", "premium", "luxury"];
@@ -1206,90 +1206,6 @@ export default function VendorCatalog({
             </CategoryChips>
           </div>
 
-          {/* Desktop-only expanded dropdowns — only the controls the current
-              category lens keeps (city & state always; the rest per lens). */}
-          <div
-            className={
-              "mt-3 hidden gap-2 lg:grid " +
-              ({
-                1: "lg:grid-cols-4",
-                2: "lg:grid-cols-2",
-                3: "lg:grid-cols-3",
-                4: "lg:grid-cols-4",
-                5: "lg:grid-cols-5",
-              }[
-                (stallMode ? 0 : 2) +
-                  (showFilter("cuisine") ? 1 : 0) +
-                  (showFilter("tier") ? 1 : 0) +
-                  (showFilter("price") ? 1 : 0)
-              ] ?? "lg:grid-cols-5")
-            }
-          >
-            {!stallMode && (
-            <>
-            <FilterSelect
-              id="vendor-city"
-              label={t("City", "शहर")}
-              value={city}
-              onChange={setCity}
-              options={[
-                { value: ALL, label: t("All Cities", "सभी शहर") },
-                ...cityOptions.map((c) => ({ value: c, label: c })),
-              ]}
-            />
-            <FilterSelect
-              id="vendor-state"
-              label={t("State", "राज्य")}
-              value={state}
-              onChange={setState}
-              options={[
-                { value: ALL, label: t("All States", "सभी राज्य") },
-                ...stateOptions.map((s) => ({ value: s, label: s })),
-              ]}
-            />
-            </>
-            )}
-            {showFilter("cuisine") && (
-              <FilterSelect
-                id="vendor-cuisine"
-                label={t("Cuisine", "व्यंजन")}
-                value={cuisine}
-                onChange={setCuisine}
-                options={[
-                  { value: ALL, label: t("All Cuisines", "सभी व्यंजन") },
-                  ...cuisineOptions.map((c) => ({ value: c, label: c })),
-                ]}
-              />
-            )}
-            {showFilter("tier") && (
-              <FilterSelect
-                id="vendor-tier"
-                label={t("Package", "पैकेज")}
-                value={tier}
-                onChange={(v) => setTier(v as TierFilter)}
-                options={TIER_OPTIONS.map((tv) => ({
-                  value: tv,
-                  label: tv === ALL ? t("All packages", "सभी पैकेज") : tierLabel(tv),
-                }))}
-              />
-            )}
-            {showFilter("price") && (
-              <FilterSelect
-                id="vendor-price"
-                label={
-                  bainaMode
-                    ? t("Price / box", "कीमत / बॉक्स")
-                    : t("Price / plate", "कीमत / प्लेट")
-                }
-                value={price}
-                onChange={(v) => setPrice(v as PriceRange)}
-                options={priceRanges.map((r) => ({
-                  value: r.value,
-                  label: priceLabel(r.value),
-                }))}
-              />
-            )}
-          </div>
         </div>
       </div>
 

@@ -138,10 +138,10 @@ export default function ChooseOccasion({
                     <span aria-hidden className="absolute inset-0 bg-black/45" />
                     <span className="media-veil absolute inset-0" />
                     <span className="absolute inset-x-0 bottom-0 px-3 pb-3.5">
-                      <span className="block font-sans text-[14px] font-bold leading-tight text-cream sm:text-[15px]">
+                      <span className="block font-sans text-home-sm font-bold leading-tight text-cream">
                         {name}
                       </span>
-                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-maroon shadow-sm">
+                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-home-sm font-bold uppercase tracking-wide text-maroon shadow-sm">
                         {t("Book", "बुक")}
                         <span aria-hidden>→</span>
                       </span>

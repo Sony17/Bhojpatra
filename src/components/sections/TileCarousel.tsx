@@ -89,8 +89,8 @@ export default function TileCarousel({
                   <span className="absolute -top-4 left-1/2 grid h-8 w-8 -translate-x-1/2 sm:-top-6 sm:h-12 sm:w-12 place-items-center rounded-full bg-white text-maroon shadow-[0_6px_14px_-6px_rgba(0,0,0,0.35)] ring-1 ring-cream sm:h-14 sm:w-14">
                     <Glyph name={c.icon} className="h-4 w-4 sm:h-7 sm:w-7" />
                   </span>
-                  <span className="font-display text-[13px] leading-tight text-maroon sm:text-[21px]">{lang === "hi" ? c.hi : c.en}</span>
-                  <span className="mt-0.5 line-clamp-2 text-[9.5px] leading-snug text-black/70 sm:mt-1 sm:line-clamp-none sm:text-[13px]">{lang === "hi" ? c.subHi : c.subEn}</span>
+                  <span className="font-display text-home-sm leading-tight text-maroon sm:text-home-md">{lang === "hi" ? c.hi : c.en}</span>
+                  <span className="mt-0.5 line-clamp-1 text-home-sm leading-snug text-black/70 sm:mt-1 sm:line-clamp-none">{lang === "hi" ? c.subHi : c.subEn}</span>
                 </span>
               </Link>
             </li>

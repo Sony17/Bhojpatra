@@ -106,12 +106,12 @@ export default function ServiceCards() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
         {/* Heading: title + "More" on phones; centred title on tablet and up. */}
         <div className="flex items-end justify-between gap-3 sm:justify-center">
-          <h2 className="font-display text-left text-[clamp(20px,6.6vw,28px)] leading-tight text-maroon sm:text-center sm:text-[44px]">
+          <h2 className="font-display text-left text-home-lg leading-tight text-maroon sm:text-center">
             {t("Everything you need for your celebration", "आपके उत्सव के लिए सब कुछ")}
           </h2>
           <Link
             href="/services"
-            className="inline-flex shrink-0 items-center gap-1 pb-1 text-[13px] font-semibold text-maroon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:hidden"
+            className="inline-flex shrink-0 items-center gap-1 pb-1 text-home-sm font-semibold text-maroon focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:hidden"
           >
             {t("More", "और देखें")}
             <ArrowIcon className="h-4 w-4" />
@@ -139,7 +139,7 @@ export default function ServiceCards() {
                   className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
                 />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5 sm:p-5">
-                  <span className="min-w-0 text-[12px] font-bold leading-tight text-white sm:text-xl">{s.title}</span>
+                  <span className="min-w-0 text-home-sm font-bold leading-tight text-white sm:text-home-md">{s.title}</span>
                   <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-maroon transition-transform duration-300 group-hover:translate-x-0.5 sm:flex">
                     <ArrowIcon className="h-4 w-4" />
                   </span>
@@ -155,7 +155,7 @@ export default function ServiceCards() {
 
         {/* Trust line: four promises in one rounded box — 2×2 on phones,
             a single row from sm up. */}
-        <ul className="relative z-10 mx-auto mt-5 grid w-full grid-cols-2 gap-x-3 gap-y-2.5 rounded-2xl border border-maroon/10 bg-white px-4 py-3 text-[11px] font-medium text-black/75 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)] sm:mt-8 sm:flex sm:w-fit sm:items-center sm:justify-center sm:gap-x-10 sm:rounded-full sm:px-10 sm:py-4 sm:text-sm">
+        <ul className="relative z-10 mx-auto mt-5 grid w-full grid-cols-2 gap-x-3 gap-y-2.5 rounded-2xl border border-maroon/10 bg-white px-4 py-3 text-home-sm font-medium text-black/75 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.35)] sm:mt-8 sm:flex sm:w-fit sm:items-center sm:justify-center sm:gap-x-10 sm:rounded-full sm:px-10 sm:py-4">
           {reasons.map((r) => (
             <li key={r.label} className="flex items-center gap-1.5 sm:gap-2">
               <span className="text-maroon [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-5 sm:[&_svg]:w-5">{r.icon}</span>

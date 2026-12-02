@@ -67,7 +67,7 @@ const HERO_SLIDES_MOBILE = [
  */
 export default function HomeRecreate() {
   return (
-    <PublicShell hero footerPromo className="chandan-page">
+    <PublicShell hero footerPromo className="chandan-page" mainClassName="home-type-3">
       <Hero slides={HERO_SLIDES} mobileSlides={HERO_SLIDES_MOBILE} shiftedSlides={HERO_SLIDES_SHIFTED} trustBadges={false} headlineTop={false} browseVenues giftBoxes serviceTabs popularSearches
         cta={{ en: "Plan your feast", hi: "अपना भोज प्लान करें" }}
         headline={{

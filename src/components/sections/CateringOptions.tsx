@@ -133,15 +133,15 @@ export default function CateringOptions({ multiBrandPackages }: { multiBrandPack
   return (
     <section id="catering" className="relative overflow-hidden bg-[rgba(240,208,158,0.22)]">
       <div className="relative mx-auto max-w-[1440px] px-4 py-8 sm:px-8 sm:py-16 lg:px-12">
-        <p className="flex items-center justify-start gap-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-maroon sm:justify-center sm:gap-6 sm:text-sm sm:tracking-[0.32em]">
+        <p className="flex items-center justify-start gap-4 text-home-sm font-semibold uppercase tracking-[0.22em] text-maroon sm:justify-center sm:gap-6 sm:tracking-[0.32em]">
           <span aria-hidden="true" className="hidden h-px bg-maroon/35 sm:block sm:w-24" />
           {t("Catering", "कैटरिंग")}
           <span aria-hidden="true" className="hidden h-px bg-maroon/35 sm:block sm:w-24" />
         </p>
-        <h2 className="font-display mt-1.5 whitespace-nowrap text-left text-[clamp(20px,6.6vw,28px)] leading-tight text-maroon sm:mt-3 sm:whitespace-normal sm:text-center sm:text-6xl">
+        <h2 className="font-display mt-1.5 text-left text-home-lg leading-tight text-maroon sm:mt-3 sm:text-center">
           {t("Choose how you feast", "चुनें कैसे हो आपका भोज")}
         </h2>
-        <p className="mx-auto mt-3 hidden max-w-2xl text-center text-black/75 sm:block sm:text-lg">
+        <p className="mx-auto mt-3 hidden max-w-2xl text-center text-black/75 sm:block sm:text-home-md">
           {t(
             "Curated catering experiences for every celebration, size and style.",
             "हर उत्सव, हर आकार और हर अंदाज़ के लिए चुनी हुई कैटरिंग।",
@@ -165,7 +165,7 @@ export default function CateringOptions({ multiBrandPackages }: { multiBrandPack
                   {/* Small plain text so the whole name fits the 30% strip. */}
                   <span className="flex min-h-0 items-center justify-center gap-1 px-1">
                     <span className="shrink-0 text-maroon [&_svg]:h-3.5 [&_svg]:w-3.5">{o.icon}</span>
-                    <span className="text-[10px] font-bold leading-[1.15] text-black">{o.short}</span>
+                    <span className="text-home-sm font-bold leading-[1.15] text-black">{o.short}</span>
                   </span>
               </button>
             </li>
@@ -190,11 +190,11 @@ export default function CateringOptions({ multiBrandPackages }: { multiBrandPack
                   <span className="absolute -top-8 left-5 flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white text-maroon shadow-[0_6px_18px_-8px_rgba(0,0,0,0.35)] sm:left-[26px] [&_svg]:h-[29px] [&_svg]:w-[29px]">
                     {o.icon}
                   </span>
-                  <span className="font-display text-[19px] leading-tight text-maroon sm:text-[22px] lg:text-[clamp(18px,1.6vw,24px)] lg:whitespace-nowrap">{o.title}</span>
-                  <span className="mt-1.5 flex-1 text-[12px] leading-relaxed text-black/75 sm:text-[13.5px]">{o.text}</span>
+                  <span className="font-display text-home-md leading-tight text-maroon lg:whitespace-nowrap">{o.title}</span>
+                  <span className="mt-1.5 flex-1 text-home-sm leading-relaxed text-black/75">{o.text}</span>
                   <span
                     className={
-                      "mx-auto mt-[22px] inline-flex items-center gap-2 rounded-full px-[26px] py-[9px] text-[10.5px] font-semibold transition-colors sm:text-[11.5px] " +
+                      "mx-auto mt-[22px] inline-flex items-center gap-2 rounded-full px-[26px] py-[9px] text-home-sm font-semibold transition-colors " +
                       (o.primary
                         ? "bg-maroon text-white shadow-[0_10px_22px_-10px_rgba(185,32,37,0.8)]"
                         : "border-[1.5px] border-maroon text-maroon group-hover:bg-maroon group-hover:text-white")
@@ -227,14 +227,14 @@ export default function CateringOptions({ multiBrandPackages }: { multiBrandPack
             <span className="relative block aspect-[16/9] w-full overflow-hidden rounded-xl">
               <Image src={info.img} alt="" fill sizes="100vw" className="object-cover" />
             </span>
-            <h3 className="mt-4 flex items-center gap-2 font-sans text-[17px] font-bold leading-tight text-black">
+            <h3 className="mt-4 flex items-center gap-2 font-sans text-home-md font-bold leading-tight text-black">
               <span className="shrink-0 text-maroon [&_svg]:h-5 [&_svg]:w-5">{info.icon}</span>
               {info.title}
             </h3>
-            <p className="mt-1.5 text-[13.5px] leading-relaxed text-black/75">{info.text}</p>
+            <p className="mt-1.5 text-home-sm leading-relaxed text-black/75">{info.text}</p>
             <ul className="mt-3 space-y-2">
               {info.points.map((pt) => (
-                <li key={pt} className="flex items-start gap-2 text-[13.5px] leading-snug text-black">
+                <li key={pt} className="flex items-start gap-2 text-home-sm leading-snug text-black">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} className="mt-0.5 h-4 w-4 shrink-0 text-maroon" aria-hidden="true">
                     <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
@@ -244,7 +244,7 @@ export default function CateringOptions({ multiBrandPackages }: { multiBrandPack
             </ul>
             {(() => {
               const cls =
-                "mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-maroon px-6 text-[15px] font-semibold text-white shadow-[0_10px_22px_-10px_rgba(185,32,37,0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon";
+                "mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-maroon px-6 text-home-sm font-semibold text-white shadow-[0_10px_22px_-10px_rgba(185,32,37,0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon";
               const label = (
                 <>
                   {info.cta}

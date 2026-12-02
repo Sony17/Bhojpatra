@@ -55,7 +55,7 @@ export default function Packages({
   // One tier scroll + its "Book" fold CTA — shared by the mobile single-card
   // view and the desktop side-by-side grid so both render an identical card.
   const bookCtaClass =
-    "btn-sheen inline-flex h-8 items-center gap-1.5 rounded-full bg-cream px-4 text-[13px] font-semibold tracking-wide text-maroon shadow-card ring-1 ring-maroon/30 transition-all duration-300 hover:brightness-105 active:scale-95";
+    "btn-sheen inline-flex h-8 items-center gap-1.5 rounded-full bg-cream px-4 text-home-sm font-semibold tracking-wide text-maroon shadow-card ring-1 ring-maroon/30 transition-all duration-300 hover:brightness-105 active:scale-95";
 
   const openFeastInterest = (tierId: string) => {
     setSelectedId(tierId);
@@ -82,7 +82,7 @@ export default function Packages({
               className={bookCtaClass}
             >
               <span className="font-display leading-none">{bookLabel}</span>
-              <span aria-hidden="true" className="text-sm leading-none">
+              <span aria-hidden="true" className="text-home-sm leading-none">
                 →
               </span>
             </Link>
@@ -94,7 +94,7 @@ export default function Packages({
               className={bookCtaClass}
             >
               <span className="font-display leading-none">{bookLabel}</span>
-              <span aria-hidden="true" className="text-sm leading-none">
+              <span aria-hidden="true" className="text-home-sm leading-none">
                 →
               </span>
             </button>
@@ -112,14 +112,14 @@ export default function Packages({
     >
       <div className="relative w-full px-5 sm:px-8 lg:px-12">
         <Reveal className={"mx-auto text-center " + (compactSubtitle ? "max-w-6xl" : "max-w-2xl")}>
-          <h2 className="font-display text-3xl text-maroon sm:text-4xl">
+          <h2 className="font-display text-home-lg text-maroon">
             {lang === "hi" ? homePackages.headingHi : homePackages.heading}
           </h2>
           <p
             className={
               compactSubtitle
-                ? "mx-auto mt-2 text-[13px] leading-snug text-ink/70 sm:text-sm"
-                : "font-script mt-4 text-xl text-ink-soft sm:text-2xl"
+                ? "mx-auto mt-2 text-home-sm leading-snug text-ink/70"
+                : "font-script mt-4 text-home-md text-ink-soft"
             }
           >
             {lang === "hi" ? homePackages.subtitleHi : homePackages.subtitle}
@@ -142,7 +142,7 @@ export default function Packages({
                 aria-pressed={active}
                 onClick={() => setSelectedId(tier.id)}
                 className={[
-                  "flex-1 rounded-full px-4 py-2.5 text-sm tracking-wide transition-all duration-300",
+                  "flex-1 rounded-full px-4 py-2.5 text-home-sm tracking-wide transition-all duration-300",
                   active
                     ? "bg-maroon text-cream shadow-card"
                     : "text-maroon hover:bg-cream/70 active:scale-95",
@@ -205,15 +205,15 @@ export default function Packages({
               <div className="relative flex flex-col gap-7 p-8 sm:p-10 lg:flex-row lg:items-center lg:gap-10">
                 {/* Identity · price · CTA */}
                 <div className="text-center lg:max-w-xs lg:shrink-0 lg:text-left">
-                  <p className="eyebrow text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-ink-soft">
+                  <p className="eyebrow text-home-sm font-semibold uppercase tracking-[0.18em] text-ink-soft">
                     {t("One Trusted Caterer", "एक भरोसेमंद कैटरर")}
                   </p>
-                  <h3 className="mt-2 font-display text-3xl leading-none tracking-wide text-maroon sm:text-4xl">
+                  <h3 className="mt-2 font-display text-home-lg leading-none tracking-wide text-maroon">
                     {lang === "hi" ? singleStall.nameHi : singleStall.name}
                   </h3>
                   <Ornament className="mx-auto mt-4 text-maroon/50 lg:mx-0" />
                   {singleStall.tagline && (
-                    <p className="font-script mt-3 text-lg text-ink-soft">
+                    <p className="font-script mt-3 text-home-md text-ink-soft">
                       {lang === "hi" ? singleStall.taglineHi : singleStall.tagline}
                     </p>
                   )}
@@ -228,8 +228,8 @@ export default function Packages({
                     }
                     className="mt-3 justify-center lg:justify-start"
                   />
-                  <p className="mt-4 text-sm text-ink-soft">
-                    <span className="text-2xl font-semibold text-maroon">
+                  <p className="mt-4 text-home-sm text-ink-soft">
+                    <span className="text-home-md font-semibold text-maroon">
                       {singleStall.price}
                     </span>{" "}
                     {lang === "hi" ? singleStall.unitHi : singleStall.unit}
@@ -240,7 +240,7 @@ export default function Packages({
                   <Link
                     href="/vendors?category=single-stall"
                     aria-label={t("Book a Single Stall", "सिंगल स्टॉल बुक करें")}
-                    className="btn-sheen mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-maroon px-6 text-sm font-semibold tracking-wide text-cream shadow-card ring-1 ring-maroon/30 transition-all duration-300 hover:brightness-110 active:scale-95"
+                    className="btn-sheen mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-maroon px-6 text-home-sm font-semibold tracking-wide text-cream shadow-card ring-1 ring-maroon/30 transition-all duration-300 hover:brightness-110 active:scale-95"
                   >
                     <span className="font-display leading-none">
                       {t("Book a Single Stall", "सिंगल स्टॉल बुक करें")}
@@ -260,7 +260,7 @@ export default function Packages({
                 {/* What it includes */}
                 <div className="lg:flex-1">
                   {singleStall.bestFor && (
-                    <p className="text-center text-sm font-semibold text-maroon lg:text-left">
+                    <p className="text-center text-home-sm font-semibold text-maroon lg:text-left">
                       {t("Perfect for", "इनके लिए परफेक्ट")}:{" "}
                       <span className="font-normal text-ink-soft">
                         {lang === "hi" ? singleStall.bestForHi : singleStall.bestFor}
@@ -271,7 +271,7 @@ export default function Packages({
                     {singleStall.features.map((f, i) => (
                       <li
                         key={i}
-                        className="flex items-start gap-2.5 text-sm leading-snug text-ink"
+                        className="flex items-start gap-2.5 text-home-sm leading-snug text-ink"
                       >
                         {/* Cream rhombus ringed in maroon — the same elegant
                             marker the tier scrolls use. */}
@@ -302,7 +302,7 @@ export default function Packages({
               tier; a caterer can publish their own for a course (and price it
               apart), so the booking flow may show a different number against a
               given brand. Said here rather than left for the guest to discover. */}
-          <p className="mt-3 px-2 text-center text-xs text-ink-soft">
+          <p className="mt-3 px-2 text-center text-home-sm text-ink-soft">
             {t(
               "Prices are approximate. The final price depends on the menu and caterers you choose. Dish counts shown are our standard for each package — some caterers serve more (or fewer) from a course, shown on their card while booking.",
               "कीमतें अनुमानित हैं। अंतिम कीमत आपके चुने मेन्यू और कैटरर पर निर्भर करती है। दिखाई गई डिश संख्या हर पैकेज के लिए हमारा मानक है — कुछ कैटरर किसी कोर्स से इससे ज़्यादा (या कम) परोसते हैं, जो बुकिंग के समय उनके कार्ड पर दिखेगा।",

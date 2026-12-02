@@ -129,7 +129,7 @@ export default function DiscoverOfferings() {
               aria-selected={on}
               aria-controls="offer-row"
               onClick={() => pick(g.id)}
-              className={`relative flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2.5 text-[12px] font-semibold transition-colors sm:gap-2.5 sm:px-4 sm:py-3 sm:text-[16px] ${ring} ${
+              className={`relative flex min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2.5 text-home-sm font-semibold transition-colors sm:gap-2.5 sm:px-4 sm:py-3 ${ring} ${
                 on ? "bg-maroon text-white shadow-[0_8px_18px_-10px_rgba(185,32,37,0.8)]" : "text-black hover:text-maroon"
               }`}
             >
@@ -160,8 +160,8 @@ export default function DiscoverOfferings() {
                 <Glyph name={g.icon} className="h-7 w-7" />
               </span>
               <div className="min-w-0">
-                <h3 className="font-display text-[22px] leading-tight text-maroon">{g.title}</h3>
-                <p className="mt-0.5 text-[13px] leading-snug text-black/70">{desc[g.id]}</p>
+                <h3 className="font-display text-home-md leading-tight text-maroon">{g.title}</h3>
+                <p className="mt-0.5 text-home-sm leading-snug text-black/70">{desc[g.id]}</p>
               </div>
             </header>
 
@@ -178,7 +178,7 @@ export default function DiscoverOfferings() {
                         className={`flex h-full items-center gap-2 rounded-xl bg-[rgba(240,208,158,0.18)] px-2.5 py-2 ring-1 ring-cream transition-colors hover:ring-maroon ${ring}`}
                       >
                         <Glyph name={i.icon} className="h-5 w-5 shrink-0 text-maroon" />
-                        <span className="text-[12.5px] font-semibold leading-tight text-black">{name(i)}</span>
+                        <span className="text-home-sm font-semibold leading-tight text-black">{name(i)}</span>
                       </Link>
                     </li>
                   ))}
@@ -199,7 +199,7 @@ export default function DiscoverOfferings() {
                         <span className="absolute -top-3.5 left-1/2 grid h-7 w-7 -translate-x-1/2 place-items-center rounded-full bg-white text-maroon shadow-[0_4px_10px_-4px_rgba(0,0,0,0.35)] ring-1 ring-cream">
                           <Glyph name={i.icon} className="h-4 w-4" />
                         </span>
-                        <span className="text-[11px] font-semibold leading-tight text-black">{name(i)}</span>
+                        <span className="text-home-sm font-semibold leading-tight text-black">{name(i)}</span>
                       </span>
                     </Link>
                   </li>
@@ -210,7 +210,7 @@ export default function DiscoverOfferings() {
             <div className="mt-auto flex justify-center pt-4">
               <Link
                 href={g.listing.href}
-                className={`inline-flex items-center gap-2 rounded-full border border-maroon px-5 py-2 text-[14px] font-semibold text-maroon transition-colors hover:bg-maroon hover:text-white ${ring}`}
+                className={`inline-flex items-center gap-2 rounded-full border border-maroon px-5 py-2 text-home-sm font-semibold text-maroon transition-colors hover:bg-maroon hover:text-white ${ring}`}
               >
                 {cta[g.id]}
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden="true">
@@ -247,8 +247,8 @@ export default function DiscoverOfferings() {
                 <span className="absolute -top-6 left-3.5 grid h-12 w-12 place-items-center rounded-full bg-white text-maroon shadow-[0_6px_14px_-6px_rgba(0,0,0,0.4)] lg:left-3 xl:left-4">
                   <Glyph name={i.icon} className="h-6 w-6" />
                 </span>
-                <span className="text-[16px] font-bold leading-tight text-maroon lg:text-[15px] xl:text-[17px]">{lang === "hi" ? i.hi : i.en}</span>
-                <span className="mt-1 text-[12.5px] leading-snug text-black/70 xl:text-[13px]">{lang === "hi" ? i.subHi : i.sub}</span>
+                <span className="text-home-sm font-bold leading-tight text-maroon lg:text-home-sm xl:text-home-md">{lang === "hi" ? i.hi : i.en}</span>
+                <span className="mt-1 text-home-sm leading-snug text-black/70">{lang === "hi" ? i.subHi : i.sub}</span>
               </span>
             </Link>
           </li>
@@ -256,7 +256,7 @@ export default function DiscoverOfferings() {
         <li>
           <Link
             href={group.listing.href}
-            className={`group flex h-full min-h-[14rem] flex-col items-center justify-center gap-3 rounded-[18px] border border-cream bg-white px-3 text-center text-[15px] font-semibold leading-snug text-maroon transition-colors hover:border-maroon xl:text-[16px] ${ring}`}
+            className={`group flex h-full min-h-[14rem] flex-col items-center justify-center gap-3 rounded-[18px] border border-cream bg-white px-3 text-center text-home-sm font-semibold leading-snug text-maroon transition-colors hover:border-maroon ${ring}`}
           >
             <Glyph name="grid" className="h-8 w-8" />
             <span>

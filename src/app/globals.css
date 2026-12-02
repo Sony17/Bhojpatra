@@ -44,6 +44,16 @@
   --color-brand-black: #000000;
   --color-brand-white: #ffffff;
 
+  /* ── Home type scale — the home page uses exactly three sizes ──
+     lg: hero + section headings · md: card titles · sm: body, labels,
+     captions. Phone values live in the ≤430px block below. */
+  --text-home-lg: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  --text-home-lg--line-height: 1.1;
+  --text-home-md: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  --text-home-md--line-height: 1.3;
+  --text-home-sm: 0.875rem;
+  --text-home-sm--line-height: 1.5;
+
   /* The one sanctioned non-brand hue: the FSSAI veg-mark green, used by
      <DietMark> (veg dot) and, by owner's call, the "Recommended" pay tag.
      Non-veg stays the brand red. */
@@ -313,6 +323,9 @@ select:-webkit-autofill {
     --text-5xl: 2.25rem;    /* 48 → 36 */
     --text-6xl: 2.8125rem;  /* 60 → 45 */
     --text-7xl: 3.375rem;   /* 72 → 54 */
+    --text-home-lg: clamp(1.5rem, 1.1rem + 2vw, 1.875rem);
+    --text-home-md: 0.9375rem;
+    --text-home-sm: 0.75rem;
   }
   body {
     font-size: 0.8125rem;
@@ -342,6 +355,44 @@ select:-webkit-autofill {
   textarea {
     font-size: 16px;
   }
+}
+
+/* Home page: three text sizes only. Shared pieces (SectionIntro, TileRow)
+   keep their own classes, so inside the home <main> every Tailwind size step
+   and semantic type class folds onto the three home tokens. */
+.home-type-3 {
+  --text-xs: var(--text-home-sm);
+  --text-sm: var(--text-home-sm);
+  --text-base: var(--text-home-sm);
+  --text-lg: var(--text-home-md);
+  --text-xl: var(--text-home-md);
+  --text-2xl: var(--text-home-md);
+  --text-3xl: var(--text-home-lg);
+  --text-4xl: var(--text-home-lg);
+  --text-5xl: var(--text-home-lg);
+  --text-6xl: var(--text-home-lg);
+  --text-7xl: var(--text-home-lg);
+}
+.home-type-3 :is(.text-hero, .text-title) {
+  font-size: var(--text-home-lg);
+}
+.home-type-3 .text-app-title {
+  font-size: var(--text-home-md);
+}
+.home-type-3 :is(.text-subtitle, .text-body, .text-caption) {
+  font-size: var(--text-home-sm);
+}
+/* TileRow / SectionIntro (shared with other pages) use fixed px sizes —
+   fold those too, but only inside the home page. */
+.home-type-3 :is(
+  .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[13px\],
+  .lg\:text-\[11\.5px\], .lg\:text-\[14px\], .lg\:text-\[15px\], .xl\:text-\[16px\]
+) {
+  font-size: var(--text-home-sm);
+}
+.home-type-3 .text-\[clamp\(15px\,5\.3vw\,28px\)\] {
+  font-size: var(--text-home-lg);
+  white-space: normal; /* its nowrap was sized for a smaller phone heading */
 }
 
 /* Hero slider: the readability veil is pinned to the text block in

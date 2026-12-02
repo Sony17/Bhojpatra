@@ -97,14 +97,14 @@ export default function GalleryCoverflow() {
         className="pointer-events-none absolute left-1/2 top-24 h-[420px] w-[700px] max-w-[110vw] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(185,32,37,0.08),transparent_68%)] blur-3xl"
       />
       <div className="relative mx-auto max-w-6xl px-4 text-center sm:px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-maroon">
+        <p className="text-home-sm font-semibold uppercase tracking-[0.18em] text-maroon">
           {lang === "hi" ? gallery.eyebrowHi : gallery.eyebrow}
         </p>
-        <h2 className="font-display mt-2 text-3xl leading-tight text-black sm:text-5xl">
+        <h2 className="font-display mt-2 text-home-lg leading-tight text-black">
           {lang === "hi" ? gallery.headingHi : gallery.heading}{" "}
           <span className="text-maroon">{lang === "hi" ? gallery.headingEmHi : gallery.headingEm}</span>
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-[15px] text-black/70 sm:mt-3 sm:text-base">
+        <p className="mx-auto mt-2 max-w-xl text-home-sm text-black/70 sm:mt-3">
           {lang === "hi" ? gallery.subtitleHi : gallery.subtitle}
         </p>
       </div>
@@ -213,12 +213,12 @@ export default function GalleryCoverflow() {
                 <span aria-hidden="true" className="absolute inset-0 bg-black/30" />
                 <span aria-hidden="true" className="media-veil absolute inset-0 opacity-70" />
                 {caption && (
-                  <span className="absolute left-2 top-2 bg-black/70 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.18em] text-cream sm:left-3 sm:top-3 sm:text-[10px]">
+                  <span className="absolute left-2 top-2 bg-black/70 px-2.5 py-1 text-home-sm font-semibold uppercase tracking-[0.18em] text-cream sm:left-3 sm:top-3">
                     {caption}
                   </span>
                 )}
               </span>
-              <span className="font-display absolute inset-x-0 bottom-2 block truncate px-3 text-center text-lg text-maroon sm:bottom-3 sm:text-xl">
+              <span className="font-display absolute inset-x-0 bottom-2 block truncate px-3 text-center text-home-md text-maroon sm:bottom-3">
                 {title}
               </span>
             </button>

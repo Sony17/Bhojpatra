@@ -26,8 +26,12 @@ const BAINA_HREF = "/baina-box";
  */
 export default function BainaBoxSpecial({
   variant = "dashboard",
+  slim = false,
 }: {
   variant?: "dashboard" | "search";
+  /** A thin promo strip (~70px) for pages where the listing must start
+   *  near the top — the caterer catalogue. */
+  slim?: boolean;
 }) {
   const { lang, t } = useLang();
   const { bainaBoxSpecial: special } = useHomeContent();
@@ -43,6 +47,81 @@ export default function BainaBoxSpecial({
   const body = lang === "hi" ? special.bodyHi : special.body;
   const cta = lang === "hi" ? special.ctaHi : special.cta;
   const isSearch = variant === "search";
+
+  if (isSearch && slim) {
+    // The Baina page's own banner, reused on the caterer catalogue.
+    // Desktop: the full-bleed band that runs up under the floating header
+    // (filling the page's header spacer) with the box art faded in from the
+    // right. Phones / tablets: the Baina page's rounded promo card.
+    return (
+      <>
+        <section
+          aria-label={heading}
+          className="relative isolate hidden overflow-hidden bg-white lg:block lg:-mt-[calc(7.5rem+var(--safe-top,0px))] lg:left-1/2 lg:w-screen lg:-translate-x-1/2"
+        >
+          <div aria-hidden="true" className="absolute inset-0 -z-20 bg-cream/25" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-y-0 right-0 -z-10 aspect-[639/233] overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_30%)]"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/baina-banner.png"
+              alt=""
+              className="absolute right-0 top-0 h-full w-auto max-w-none"
+            />
+          </div>
+          <div className="relative mx-auto flex max-w-7xl items-end gap-8 px-5 pb-5 pt-[calc(6.25rem+var(--safe-top,0px))]">
+            <div className="min-w-0">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-maroon">
+                {t("Specially by Bhojpatra", "भोजपत्र की खास पेशकश")}
+              </p>
+              <h2 className="font-display mt-1 text-[2rem] leading-[1.1] text-maroon">
+                {heading}
+              </h2>
+            </div>
+            {showCta ? (
+              <Button href={BAINA_HREF} size="sm" className="btn-sheen mb-0.5 shrink-0">
+                {cta}
+              </Button>
+            ) : (
+              <p className="font-script text-base text-ink-soft">{body}</p>
+            )}
+          </div>
+        </section>
+
+        <section
+          aria-label={heading}
+          className="relative h-[104px] overflow-hidden rounded-[14px] bg-cream/30 lg:hidden"
+        >
+          {/* Masked (not overlaid) so the photo fades into the wash behind
+              it — no seam where the image starts. */}
+          <div className="absolute inset-y-0 right-0 w-[62%] [mask-image:linear-gradient(90deg,transparent_0%,#000_45%)]">
+            <Image
+              src="/baina/signature-box.jpg"
+              alt=""
+              fill
+              sizes="62vw"
+              className="object-cover"
+            />
+          </div>
+          <div className="relative flex h-full max-w-[60%] flex-col items-start justify-center gap-2 px-3.5">
+            <p className="font-display text-[18px] leading-[1.15] text-maroon">{heading}</p>
+            {showCta ? (
+              <a
+                href={BAINA_HREF}
+                className="inline-block rounded-[7px] bg-maroon px-2.5 py-1.5 text-[11px] font-bold text-white"
+              >
+                {cta}
+              </a>
+            ) : (
+              <p className="font-script text-sm text-ink-soft">{body}</p>
+            )}
+          </div>
+        </section>
+      </>
+    );
+  }
 
   if (isSearch) {
     // Short 50/50 promo strip, ~20% of the viewport tall on every device:

@@ -988,7 +988,7 @@ export const headerNavLinks: typeof navLinks = [
     href: "/event-essentials",
     hasDropdown: true,
     items: [
-      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, staff, tableware and counters", subtitleHi: "सजावट, स्टाफ, टेबलवेयर और काउंटर", href: "/event-essentials", iconKey: "essentials" },
+      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Tableware, rentals and counters", subtitleHi: "टेबलवेयर, रेंटल और काउंटर", href: "/event-essentials", iconKey: "essentials" },
       // Moved here from the Catering menu.
       { title: "Service Packages", titleHi: "सर्विस पैकेज", subtitle: "Serving crew & buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
     ],

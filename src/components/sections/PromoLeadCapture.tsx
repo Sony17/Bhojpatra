@@ -86,7 +86,7 @@ export default function PromoLeadCapture() {
   }
 
   const inputClass =
-    "min-h-11 w-full rounded-control border border-maroon/20 bg-white px-4 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-maroon";
+    "min-h-11 w-full rounded-control border border-maroon/20 bg-white px-4 text-home-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-maroon";
 
   return (
     <section
@@ -97,10 +97,10 @@ export default function PromoLeadCapture() {
       <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-11 lg:px-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-14">
           <div className="min-w-0 lg:w-1/3 lg:shrink-0">
-            <h2 className="font-display text-2xl leading-tight text-maroon sm:text-3xl">
+            <h2 className="font-display text-home-lg leading-tight text-maroon">
               {heading}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink/70 sm:text-base">
+            <p className="mt-2 text-home-sm leading-relaxed text-ink/70">
               {subtitle}
             </p>
           </div>
@@ -109,7 +109,7 @@ export default function PromoLeadCapture() {
             {status === "success" ? (
               <p
                 role="status"
-                className="rounded-control border border-maroon/25 bg-white px-4 py-3 text-sm font-medium text-maroon shadow-soft"
+                className="rounded-control border border-maroon/25 bg-white px-4 py-3 text-home-sm font-medium text-maroon shadow-soft"
               >
                 {message}
               </p>

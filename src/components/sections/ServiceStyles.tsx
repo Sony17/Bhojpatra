@@ -81,8 +81,8 @@ export default function ServiceStyles() {
                 <span className="absolute -top-4 left-1/2 grid h-8 w-8 -translate-x-1/2 sm:-top-6 sm:h-12 sm:w-12 place-items-center rounded-full bg-white text-maroon shadow-[0_6px_14px_-6px_rgba(0,0,0,0.35)] ring-1 ring-cream sm:h-14 sm:w-14">
                   <Glyph name={s.icon} className="h-4 w-4 sm:h-7 sm:w-7" />
                 </span>
-                <span className="font-display text-[13px] leading-tight text-maroon sm:text-[21px]">{pick(s.en, s.hi)}</span>
-                <span className="mt-0.5 line-clamp-2 text-[9.5px] leading-snug text-black/70 sm:mt-1 sm:line-clamp-none sm:text-[13px]">{pick(s.subEn, s.subHi)}</span>
+                <span className="font-display text-home-sm leading-tight text-maroon sm:text-home-md">{pick(s.en, s.hi)}</span>
+                <span className="mt-0.5 line-clamp-1 text-home-sm leading-snug text-black/70 sm:mt-1 sm:line-clamp-none">{pick(s.subEn, s.subHi)}</span>
               </span>
             </Link>
           </li>
@@ -98,14 +98,14 @@ export default function ServiceStyles() {
               className={`flex items-center gap-2.5 lg:flex-1 lg:justify-center lg:px-3 ${i > 0 ? "lg:border-l lg:border-cream" : ""}`}
             >
               <Glyph name={p.icon} className="h-7 w-7 shrink-0 text-maroon sm:h-9 sm:w-9" />
-              <span className="text-[12.5px] font-semibold leading-tight text-black sm:text-[14px]">{pick(p.en, p.hi)}</span>
+              <span className="text-home-sm font-semibold leading-tight text-black">{pick(p.en, p.hi)}</span>
             </li>
           ))}
         </ul>
         <button
           type="button"
           onClick={() => setEnquiryOpen(true)}
-          className={`inline-flex shrink-0 items-center gap-2 rounded-full bg-maroon px-6 py-3 text-[15px] font-semibold text-white shadow-[0_12px_24px_-12px_rgba(185,32,37,0.8)] transition-transform hover:-translate-y-0.5 sm:text-[16px] ${ring}`}
+          className={`inline-flex shrink-0 items-center gap-2 rounded-full bg-maroon px-6 py-3 text-home-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(185,32,37,0.8)] transition-transform hover:-translate-y-0.5 ${ring}`}
         >
           {t("Get a Customized Quote", "कस्टमाइज़्ड कोटेशन पाएं")}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden="true">
