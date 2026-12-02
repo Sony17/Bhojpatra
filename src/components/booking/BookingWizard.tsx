@@ -2486,14 +2486,24 @@ export default function BookingWizard() {
       // on phones (< sm) — tablet / desktop keep the full editable card.
       collapsible={flush || mobileCollapse}
       collapseAt={mobileCollapse ? "sm" : "lg"}
+      // Phones: the Single Stall-style "Your event" chip that opens a
+      // bottom-sheet editor.
+      chipSummary={mobileCollapse && !embedded}
+      // Desktop: one slim row of fields, so the top chrome stays ~20% of
+      // the screen and the step content leads.
+      dense
+      mini
     />
   );
 
   return (
-    <section className="app-bottom-safe relative mx-auto w-full max-w-[90rem] overflow-x-hidden px-3 py-4 sm:px-6 sm:py-8 lg:px-8 lg:py-12">
+    <section className="app-bottom-safe relative mx-auto w-full max-w-[90rem] overflow-x-hidden px-3 pb-4 pt-7 sm:px-6 sm:py-8 lg:px-8 lg:pb-12 lg:pt-3">
       {/* A rich editorial opening gives the utility-heavy flow a premium moment.
           Phones drop the tall hero entirely for a minimal, low-scroll flow — it
           returns untouched at sm+ (tablet / desktop). */}
+      {/* Desktop drops the banner: notice + step bar + one-row event brief
+          stay within ~20% of the screen so the packages lead. */}
+      <div className="lg:hidden">
       <WizardHero
         eyebrow={t("BOOK A FEAST", "भोज बुक करें")}
         title={t("Plan Your Celebration", "अपना उत्सव प्लान करें")}
@@ -2506,7 +2516,10 @@ export default function BookingWizard() {
           t("Curated menus", "चुने हुए मेन्यू"),
           t("Verified partners", "सत्यापित पार्टनर"),
         ]}
+        // One slim row on desktop — the packages, not the banner, lead.
+        dense
       />
+      </div>
 
       {/* Progress rail — shows where the guest is in the 6-step flow, plus a
           plain-language "you're here / next up" line so they always know what
@@ -2520,6 +2533,11 @@ export default function BookingWizard() {
           totalSteps={TOTAL_STEPS}
           stepLabels={stepLabels}
           onStartOver={step > 1 ? startOver : undefined}
+          // Pairs with the slim desktop hero (no overlap, one row).
+          dense
+          // Slimmest rail; phones get the one-row step tiles.
+          mini
+          compact
         />
       )}
 
@@ -2735,8 +2753,8 @@ export default function BookingWizard() {
       <div
         className={
           showSummary
-            ? "mt-7 grid gap-7 xl:grid-cols-[minmax(0,1fr)_21rem]"
-            : "mt-7"
+            ? "mt-4 grid gap-7 lg:mt-3 xl:grid-cols-[minmax(0,1fr)_21rem]"
+            : "mt-4 lg:mt-3"
         }
       >
         {/* min-w-0 lets the package carousel scroll inside this grid column
@@ -2985,7 +3003,7 @@ export default function BookingWizard() {
             </Button>
           </div>
         )
-      ) : step < TOTAL_STEPS ? (
+      ) : step > 1 && step < TOTAL_STEPS ? (
         <div className="mt-8 sm:mt-10">
           {nextBlockers.length > 0 && (
             <div className="mb-4 flex items-start gap-2 rounded-xl border border-maroon/30 bg-cream/40 px-3 py-2.5 text-[13px] text-ink/70 sm:rounded-card sm:px-4 sm:py-3 sm:text-sm sm:text-ink-soft">
@@ -3091,7 +3109,7 @@ export default function BookingWizard() {
 
       {/* Trust strip — the reassurance row from the app mockup. Mobile-only so
           the tablet / desktop layout is untouched; hidden on the success screen. */}
-      {!confirmed && (
+      {!confirmed && step > 1 && (
         <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:hidden">
           {[
             {
@@ -3480,7 +3498,8 @@ function StepPackage({
   // inert) with the date it unlocks, rather than silently vanishing. That way a
   // guest never wonders where e.g. Platinum (30-day lead) went for an event a
   // fortnight out: they see it, greyed, with "available from …".
-  const tiers = packages.map((tier) => {
+  // Single Stall has its own flow (/book/stall) — not offered on this shelf.
+  const tiers = packages.filter((tier) => tier.id !== "custom").map((tier) => {
     const meta = homePackages.tiers.find((x) => x.id === tier.id);
     const display = meta
       ? {
@@ -3498,10 +3517,22 @@ function StepPackage({
       unlock: formatEventDate(isoAfterDays(lead)),
     };
   });
+  // Phones show one scroll at a time, picked with the switch above it —
+  // opening on the guest's pick, else the popular tier.
+  const [phoneTier, setPhoneTier] = useState<string>(
+    () =>
+      tiers.find((x) => x.tier.id === packageId)?.tier.id ??
+      tiers.find((x) => x.tier.popular)?.tier.id ??
+      tiers[0]?.tier.id ??
+      "",
+  );
   return (
     <div>
       <SectionHead
         nowrap
+        compact
+        phoneMinimal
+        dense
         title={t("Choose a package", "पैकेज चुनें")}
         sub={t(
           "Sets your base plate price and how many items each course includes.",
@@ -3521,10 +3552,48 @@ function StepPackage({
             {t(
               "This date is coming up fast, so our full packages can't be arranged in time. You can still book a Single Stall — one trusted caterer, their own menu, plus any extras & live counters.",
               "यह तारीख़ बहुत नज़दीक है, इसलिए हमारे पूरे पैकेज समय पर तैयार नहीं हो पाएंगे। फिर भी आप सिंगल स्टॉल बुक कर सकते हैं — एक भरोसेमंद कैटरर, उनका अपना मेन्यू, साथ में एक्स्ट्रा और लाइव काउंटर।",
-            )}
+            )}{" "}
+            <button type="button" onClick={onSingleStall} className="font-semibold text-maroon underline underline-offset-2">
+              {t("Book a Single Stall →", "सिंगल स्टॉल बुक करें →")}
+            </button>
           </span>
         </p>
       )}
+      {/* Phones: Silver / Gold / Platinum switch — shows that tier's scroll
+          below. Viewing a tier doesn't pick it; the scroll's own CTA does. */}
+      <div
+        role="tablist"
+        aria-label={t("Packages", "पैकेज")}
+        className="mx-auto flex max-w-[260px] rounded-full border border-cream bg-white p-0.5 shadow-soft sm:hidden"
+      >
+        {tiers.map(({ tier, tooSoon }) => {
+          const active = tier.id === phoneTier;
+          return (
+            <button
+              key={tier.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setPhoneTier(tier.id)}
+              className={
+                "relative flex h-[18px] flex-1 items-center justify-center gap-0.5 rounded-full px-2 text-[11px] font-bold leading-none transition " +
+                (active ? "bg-maroon text-white shadow-card" : "text-ink") +
+                (tooSoon && !active ? " opacity-50" : "")
+              }
+            >
+              {tier.id === packageId && <span aria-hidden="true">✓</span>}
+              {lang === "hi" ? tier.nameHi : tier.name}
+              {tooSoon && <span aria-hidden="true">🔒</span>}
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 rounded-[1px] bg-maroon"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
       {/* Same "patra scroll" cards the home page advertises, so a tier looks
           identical here and on the landing page — fold-mounted CTA pill and,
           on mobile, the same swipe left–right snap carousel. On sm+ the grid's
@@ -3537,13 +3606,15 @@ function StepPackage({
           // no sideways swipe); sm+ restores the original snap-carousel → grid.
           // pt keeps the Popular/Premium ribbons (which float above the cards)
           // clear of the availability notice above the grid.
-          "no-scrollbar flex flex-col gap-3 pb-1 pt-7 sm:mx-0 sm:flex-row sm:snap-none sm:grid sm:justify-center sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-7 xl:gap-8 " +
+          // Phones: a sideways snap carousel (next card peeks) — one card's
+          // height instead of a three-card stack. sm+ is the grid.
+          "flex justify-center pt-7 sm:grid sm:justify-center sm:gap-6 xl:gap-8 " +
           (tiers.length === 1
             ? "sm:grid-cols-1"
             : tiers.length === 2
               ? "sm:grid-cols-2"
               : tiers.length === 3
-                ? "sm:grid-cols-2 lg:grid-cols-3"
+                ? "sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,380px))]"
                 // Four tiers only go four-across at xl. At lg the columns would
                 // be ~222px, which squeezes the scroll below the width its
                 // written menu can fit in — the parchment clips. Two-across
@@ -3578,7 +3649,10 @@ function StepPackage({
               // back to shrink-to-fit — and the scroll inside sizes off a
               // percentage width, which then resolves to zero and the whole
               // card collapses to 0x0.
-              className="relative mx-auto flex w-full max-w-[320px] flex-col sm:max-w-[300px] xl:max-w-[288px]"
+              className={
+                "relative w-full max-w-[300px] flex-col sm:mx-auto sm:flex sm:max-w-[300px] lg:max-w-[360px] " +
+                (tier.id === phoneTier ? "flex" : "hidden")
+              }
             >
             {tooSoon ? (
               // Too-soon tier: the full scroll, dimmed and inert (not clickable
@@ -3654,7 +3728,7 @@ function StepPackage({
           standard. A caterer may serve more or fewer from a course — the next
           step shows each brand's exact count on their card, and bills their
           rate. Said here so the card and the wizard never appear to disagree. */}
-      <p className="mt-5 text-center text-xs text-ink-soft">
+      <p className="mx-auto mt-4 max-w-2xl text-center text-[11px] leading-snug text-ink-soft sm:text-xs">
         {t(
           "Dish counts above are our standard for each tier. Some brands serve more (or fewer) from a course — you'll see each brand's own count on their card in the next step.",
           "ऊपर दी गई डिश संख्या हर टियर के लिए हमारा मानक है। कुछ ब्रांड किसी कोर्स से इससे ज़्यादा (या कम) परोसते हैं — अगले चरण में हर ब्रांड के कार्ड पर उनकी अपनी संख्या दिखेगी।",

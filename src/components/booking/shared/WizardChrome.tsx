@@ -144,6 +144,7 @@ export function ProgressRail({
   onStartOver,
   compact = false,
   dense = false,
+  mini = false,
 }: {
   t: (en: string, hi: string) => string;
   /** Phones only: a numbered stepper (circles + labels) with "Start over"
@@ -154,6 +155,9 @@ export function ProgressRail({
    *  by side, no "Step X of Y · Next" caption. Phones and tablets are
    *  untouched. Opted into by the Single Stall flow. */
   dense?: boolean;
+  /** With `dense`: the slimmest rail — 20px step numbers, 11px labels and a
+   *  ~30px card on desktop, a tighter card on tablet. Used by /book. */
+  mini?: boolean;
   /** 1-based current step. */
   step: number;
   totalSteps: number;
@@ -166,61 +170,36 @@ export function ProgressRail({
   return (
     <>
       {compact && (
-        <div className="-mt-1 flex items-center gap-1.5 sm:hidden">
-          {/* Step cards — one tile per step, the same shape as the Essentials
-              package tiles: the current step gets the red border and cream
-              fill; done steps carry a ✓, the ones ahead their number. */}
-          <ol
-            className="grid min-w-0 flex-1 gap-1.5"
-            // The current step's card gets a little more room so its name
-            // never truncates.
-            style={{
-              gridTemplateColumns: Array.from({ length: totalSteps }, (_, i) =>
-                i + 1 === step ? "minmax(0, 1.4fr)" : "minmax(0, 1fr)",
-              ).join(" "),
-            }}
+        <div className="-mt-1 flex items-center gap-2.5 sm:hidden">
+          {/* One slim line: "1/6 Package · Next Menu" over a segmented bar —
+              every step counted, no truncated labels. */}
+          <div
+            className="min-w-0 flex-1"
+            role="group"
             aria-label={t(`Step ${step} of ${totalSteps}`, `चरण ${step} / ${totalSteps}`)}
           >
-            {stepLabels.slice(0, totalSteps).map((label, i) => {
-              const n = i + 1;
-              const done = n < step;
-              const active = n === step;
-              return (
+            <p className="flex items-baseline gap-1.5 truncate text-[11px] leading-none">
+              <span className="font-bold tabular-nums text-maroon">
+                {step}/{totalSteps}
+              </span>
+              <span className="font-semibold text-ink">{stepLabels[step - 1]}</span>
+              {nextStepLabel && (
+                <span className="truncate text-ink/50">
+                  · {t("Next", "आगे")} {nextStepLabel}
+                </span>
+              )}
+            </p>
+            <ol className="mt-1.5 flex gap-1" aria-hidden="true">
+              {stepLabels.slice(0, totalSteps).map((label, i) => (
                 <li
                   key={label}
-                  aria-current={active ? "step" : undefined}
                   className={
-                    "flex min-w-0 items-center justify-center gap-1 rounded-lg border px-1 py-1 " +
-                    (active
-                      ? "border-[1.5px] border-maroon bg-cream/20"
-                      : "border-cream-3/70 bg-white")
+                    "h-1 flex-1 rounded-full " + (i < step ? "bg-maroon" : "bg-cream")
                   }
-                >
-                  <span
-                    aria-hidden="true"
-                    className={
-                      "grid h-4 w-4 shrink-0 place-items-center rounded-full text-[9px] font-bold leading-none " +
-                      (active
-                        ? "bg-maroon text-white"
-                        : done
-                          ? "bg-cream text-maroon"
-                          : "bg-cream/50 text-ink/50")
-                    }
-                  >
-                    {done ? "✓" : n}
-                  </span>
-                  <span
-                    className={
-                      "min-w-0 truncate text-[10.5px] font-semibold leading-none " +
-                      (active ? "text-maroon" : done ? "text-ink" : "text-ink/55")
-                    }
-                  >
-                    {label}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
+                />
+              ))}
+            </ol>
+          </div>
           {/* Start over — a restart icon at the rail's end, same height as
               the stepper, so it costs no row of its own. */}
           {onStartOver && (
@@ -299,18 +278,21 @@ export function ProgressRail({
         className={
           "app-sticky-chrome relative z-20 mx-2 -mt-3 hidden rounded-card border border-cream bg-white px-4 py-3 shadow-pop sm:static sm:mx-5 sm:-mt-5 sm:block sm:rounded-2xl sm:px-6 sm:py-5 " +
           (dense
-            ? "lg:mx-0 lg:mt-2 lg:flex lg:items-center lg:gap-5 lg:px-5 lg:py-2 lg:shadow-soft"
-            : "lg:mx-8")
+            ? "lg:static! lg:mx-0 lg:mt-2 lg:flex lg:items-center lg:gap-5 lg:px-5 lg:py-2 lg:shadow-soft"
+            : "lg:mx-8") +
+          (mini ? " sm:py-3 lg:mt-0 lg:gap-4 lg:rounded-xl lg:px-3 lg:py-1 lg:shadow-none" : "")
         }
       >
         <Stepper
           current={step - 1}
           steps={stepLabels}
+          size={mini ? "sm" : "md"}
           className={dense ? "lg:min-w-0 lg:flex-1" : undefined}
         />
         <p
           className={
             "mt-2 text-[12px] text-ink/55 sm:mt-3 sm:text-sm sm:text-ink-soft" +
+            (mini ? " sm:mt-2 sm:text-xs" : "") +
             (dense ? " lg:hidden" : "")
           }
         >
@@ -334,7 +316,10 @@ export function ProgressRail({
           <button
             type="button"
             onClick={onStartOver}
-            className="hidden shrink-0 text-xs font-semibold text-ink/50 underline underline-offset-2 transition-colors hover:text-maroon lg:block"
+            className={
+              "hidden shrink-0 font-semibold text-ink/50 underline underline-offset-2 transition-colors hover:text-maroon lg:block " +
+              (mini ? "text-[11px]" : "text-xs")
+            }
           >
             {t("Start over", "फिर से शुरू करें")}
           </button>

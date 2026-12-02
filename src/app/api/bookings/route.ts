@@ -36,6 +36,7 @@ import {
 import { paymentActivity, receivedPayments } from "@/lib/bookingPaymentSync";
 import { notifyOrderPlaced } from "@/lib/bookingNotify";
 import { findVendorById, publishedView } from "@/lib/vendorMenus";
+import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
 import { cleanBlockedDates } from "@/lib/vendorAvailability";
 import { formatCutoff, stallNoticeProblem } from "@/lib/stallNotice";
 
@@ -247,6 +248,7 @@ export async function POST(request: Request) {
     vendors,
     service,
     pricing,
+    bainaLines,
   } = (body ?? {}) as Record<string, unknown>;
 
   if (typeof id !== "string" || !/^BHJ-[A-Za-z0-9-]{1,60}$/.test(id)) {
@@ -303,6 +305,15 @@ export async function POST(request: Request) {
     occasionName.trim().toLowerCase() === "baina box" &&
     !pricing;
   const isStall = packageId === "custom" && !isBainaBox;
+
+  // A Baina Box order paid online must re-price from the sweet house's own
+  // published box list — the client's total is never what we charge against.
+  // (Pay-later orders from older clients carry no lines and are only checked
+  // when they do.)
+  if (isBainaBox && (paymentMethod === "Razorpay" || bainaLines !== undefined)) {
+    const rejected = await checkBainaOrder(vendorIds[0] ?? "", bainaLines, amt);
+    if (rejected) return rejected;
+  }
 
   // Advance-booking rule (server-side backstop for the wizard's date gate),
   // counted in IST calendar days. The required notice is computed entirely
@@ -797,4 +808,45 @@ function isServiceSelection(
     typeof s.price === "number" &&
     Number.isFinite(s.price)
   );
+}
+
+/**
+ * Re-price a Baina Box order from the vendor's published boxes: every line
+ * must name one of their box sizes with a sane quantity, and the lines must
+ * add up to the claimed total. Returns the rejection, or null when it holds.
+ */
+async function checkBainaOrder(
+  vendorId: string,
+  lines: unknown,
+  amount: number,
+): Promise<Response | null> {
+  const stale = Response.json(
+    {
+      error:
+        "This sweet house's box prices have changed. Please refresh the page and add your boxes again.",
+      code: "PRICE_CHANGED",
+    },
+    { status: 409 },
+  );
+  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 100) {
+    return Response.json({ error: "Please add at least one box." }, { status: 400 });
+  }
+  const record = vendorId ? await findVendorById(vendorId) : null;
+  const view = record ? publishedView(record) : null;
+  if (!view) return stale;
+  const prices = new Map(
+    bainaProductsFromVendorBoxes(view.bainaBoxes ?? []).map((p) => [p.id, p.price]),
+  );
+  let total = 0;
+  for (const raw of lines) {
+    const line = (raw ?? {}) as { id?: unknown; qty?: unknown };
+    const price = typeof line.id === "string" ? prices.get(line.id) : undefined;
+    const qty = Number(line.qty);
+    if (price === undefined) return stale;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 200) {
+      return Response.json({ error: "Invalid box quantity." }, { status: 400 });
+    }
+    total += price * qty;
+  }
+  return total === Math.round(amount) ? null : stale;
 }

@@ -154,8 +154,9 @@ export async function startRazorpayCheckout(opts: {
   customerEmail: string;
   customerPhone: string;
   /** "advance" when the caller is collecting the booking advance — the server
-   *  then answers "already paid" instead of charging the balance. */
-  purpose?: "advance";
+   *  then answers "already paid" instead of charging the balance. "full" pays
+   *  the whole remaining total of an existing booking at once (Baina Box). */
+  purpose?: "advance" | "full";
   /** Open the modal on just this method — the customer already chose it, so
    *  Razorpay's own default (UPI expanded, Google Pay first) never shows. */
   method?: RazorpayMethod;

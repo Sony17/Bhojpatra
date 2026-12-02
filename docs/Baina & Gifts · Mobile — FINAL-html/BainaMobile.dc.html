@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Baina &amp; Gifts · Mobile</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Yatra+One&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B3121B;text-decoration:none}a:hover{color:#8E0E15}
+button,input{font-family:inherit;cursor:pointer}
+.scroll{scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:990px;position:relative;overflow:hidden;background:#F5F3F0;font-family:Inter,system-ui,sans-serif;color:#1C1C1C">
+
+<!-- TOP BAR -->
+<div style="background:#fff;padding:14px 16px 10px">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="flex:1">
+<h1 style="margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:24px;color:#9E1018;line-height:1.1">Baina &amp; Gifts</h1>
+<button style="border:0;background:none;padding:0;margin-top:2px;font-size:12.5px;font-weight:600;color:#3A3A3A;display:flex;align-items:center;gap:4px"><svg width="13" height="13" viewBox="0 0 24 24" fill="#B3121B" aria-hidden="true"><path d="M12 2a8 8 0 00-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 00-8-8zm0 11a3 3 0 110-6 3 3 0 010 6z"></path></svg>Lucknow ▾</button>
+</div>
+<a href="#" aria-label="Cart" style="width:40px;height:40px;border-radius:50%;background:#F5F3F0;display:flex;align-items:center;justify-content:center"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle><path d="M2 3h3l2.7 12.4a2 2 0 002 1.6h8.6a2 2 0 002-1.5L22 7H6"></path></svg></a>
+</div>
+<label style="margin-top:10px;display:flex;align-items:center;gap:8px;height:44px;border:1px solid #E3E3E3;border-radius:12px;padding:0 12px">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input type="search" aria-label="Search baina and gifts" placeholder="Search sweet houses, baina boxes…" style="border:0;flex:1;font-size:14px;outline:none;min-width:0">
+</label>
+</div>
+
+<!-- BANNER -->
+<div style="padding:12px 16px 0">
+<div style="position:relative;height:150px;border-radius:16px;overflow:hidden;background:#FBF1E6">
+<img src="./assets/f291f568bba663e2d15b0c29209436a9.jpg" alt="Bhojpatra premium multi-brand box" style="position:absolute;right:0;top:0;height:100%;width:62%;object-fit:cover">
+<div style="position:absolute;right:0;top:0;height:100%;width:62%;background:linear-gradient(90deg,#FBF1E6 0%,rgba(251,241,230,0) 45%)"></div>
+<div style="position:relative;padding:14px;max-width:190px">
+<span style="font-size:10px;font-weight:800;letter-spacing:1.6px;color:#B3121B">&nbsp;</span>
+<div style="font-family:'Yatra One',serif;font-size:20px;line-height:1.15;color:#9E1018;margin-top:5px">Signature baina boxes</div>
+<a href="#" style="display:inline-block;margin-top:9px;background:#B3121B;color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:7px 11px">Shop now</a>
+</div>
+</div>
+</div>
+
+<!-- CATEGORIES -->
+<section style="padding: 16px 0 0; width: 374px; height: 94px">
+<div role="tablist" aria-label="Category" class="scroll" style="display:flex;gap:12px;overflow-x:auto;padding:5px 16px 4px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="7">
+<button role="tab" aria-selected="{{c.sel}}" onClick="{{c.pick}}" style="flex:0 0 58px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px">
+<span style="width:51px;height:51px;border-radius:13px;overflow:hidden;background:#FFF5F5;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff,0 0 0 4px {{c.ring}}">
+<sc-if value="{{c.img}}" hint-placeholder-val="{{ true }}"><img src="{{c.img}}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
+<sc-if value="{{c.noImg}}" hint-placeholder-val="{{ false }}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></sc-if>
+</span>
+<span style="font-size:11px;font-weight:{{c.weight}};color:{{c.fg}};line-height:1.2;text-align:center">{{c.label}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+
+<!-- STICKY FILTER CHIPS -->
+<div style="position:sticky;top:0;z-index:3;background:#F5F3F0;padding:12px 0 4px">
+<div class="scroll" style="display:flex;gap:8px;overflow-x:auto;padding:0 16px">
+<button style="flex:0 0 auto;height:34px;border:1px solid #DADADA;background:#fff;border-radius:17px;padding:0 12px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;color:#1C1C1C"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"></path></svg>Filters</button>
+<sc-for list="{{chips}}" as="f" hint-placeholder-count="5">
+<button onClick="{{f.pick}}" aria-pressed="{{f.sel}}" style="flex:0 0 auto;height:34px;border:1px solid {{f.border}};background:{{f.bg}};color:{{f.fg}};border-radius:17px;padding:0 12px;font-size:12.5px;font-weight:600">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<!-- SWEET HOUSES -->
+<section style="padding:12px 16px 0">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-family:'Yatra One',serif;font-weight:400;font-size:21px;color:#9E1018">Popular sweet houses</h2><span style="font-size:12px;color:#5F5F5F">{{catLabel}}</span></div>
+
+<div style="margin-top:10px;background:#fff;border:1px solid #EFEFEF;border-radius:16px;padding:12px;display:flex;gap:12px">
+<div style="width:92px;height:92px;flex-shrink:0;border-radius:12px;background:#F7EEE3;display:flex;align-items:center;justify-content:center;position:relative">
+<img src="./assets/56e55472d380bc5dd2d9038567e211c9.jpg" alt="Banarasia Buffet Art logo" style="width:80px;border-radius:4px">
+</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><a href="#" style="font-size:15px;font-weight:700;color:#1C1C1C;line-height:1.25">Banarasia Buffet Art</a><button aria-label="Save Banarasia Buffet Art" onClick="{{toggleFav}}" style="width:32px;height:32px;margin:-4px -4px 0 0;border:0;background:none;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{favFill}}" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z"></path></svg></button></div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:#5F5F5F"><span style="background:#1E7B34;color:#fff;font-weight:700;border-radius:5px;padding:2px 6px">4.0 ★</span>500 reviews · Lucknow</div>
+<div style="display:flex;align-items:center;gap:4px;margin-top:6px;font-size:11.5px;font-weight:700;color:#1E7B34"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1E7B34" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>Verified · Bulk orders</div>
+<a href="#" style="margin-top:8px;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800">View baina boxes →</a>
+</div>
+</div>
+
+<a href="#" style="margin-top:10px;border:1.5px dashed #E0C4B0;border-radius:14px;background:#FFFBF7;padding:12px 14px;display:flex;align-items:center;gap:10px;color:#1C1C1C">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"></path><path d="M3 9h18"></path></svg>
+<span style="flex:1;font-size:12.5px;color:#5F5F5F"><b style="display:block;color:#1C1C1C;font-size:13.5px">Own a sweet house?</b>List your boxes and get event orders.</span>
+<span style="font-size:13px;font-weight:800;color:#B3121B">Join</span>
+</a>
+</section>
+
+<!-- BULK -->
+<section style="margin:18px 16px 0;background:#fff;border:1px solid #EFEFEF;border-radius:16px;overflow:hidden">
+<img src="./assets/4978589b7cdd7c904aaa059fa49ec419.jpg" alt="Red and gold gift boxes" style="width:100%;height:120px;object-fit:cover;display:block">
+<div style="padding:12px 14px 14px">
+<span style="font-size:10.5px;font-weight:800;letter-spacing:1.6px;color:#B3121B">BULK &amp; CUSTOM GIFTING</span>
+<div style="font-family:'Yatra One',serif;font-size:20px;color:#9E1018;margin-top:3px">Planning a big event?</div>
+<p style="margin:4px 0 0;font-size:12.5px;color:#3A3A3A;line-height:1.45">Custom baina, sweet boxes &amp; hampers for weddings and corporate events.</p>
+</div>
+</section>
+
+
+<!-- BOTTOM NAV -->
+<div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #EFEFEF;padding:0 14px 8px">
+<nav aria-label="Primary" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 0 8px;font-size:11px;font-weight:600;text-align:center">
+<a href="#" style="color:#5F5F5F">Home</a><a href="#" style="color:#5F5F5F">Catering</a><a href="#" style="color:#5F5F5F">Venues</a><a href="#" style="color:#B3121B;font-weight:800">Baina</a><a href="#" style="color:#5F5F5F">Account</a>
+</nav>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":990}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { cat: 'All', chips: {}, fav: false }; }
+  renderVals() {
+    const s = this.state;
+    const list = [
+      ['All', null],
+      ['Baina Boxes', './assets/e1301277c0d57769ae7d60edabf73ae9.jpg'],
+      ['Sweet Boxes', './assets/429457d37feea7e51a1df202665d5d00.jpg'],
+      ['Hampers', './assets/d2620836d208f4b3fd258163129c88af.jpg'],
+      ['Dry Fruits', './assets/63c3ac36fa3585047181f3fb95889770.jpg'],
+      ['Festive', './assets/bcbdc0bdc488559ef781e6848de34790.jpg'],
+      ['Wedding', './assets/ab49bb0ccf8322daa05d4fc6861d405a.jpg'],
+      ['Corporate', './assets/4733180d5541df536497e3c5344f8fdc.jpg']
+    ];
+    const cats = list.map(([label, img]) => {
+      const on = s.cat === label;
+      return { label, img, noImg: !img, sel: on ? 'true' : 'false', ring: on ? '#B3121B' : 'transparent', fg: on ? '#B3121B' : '#3A3A3A', weight: on ? 800 : 600, pick: () => this.setState({ cat: label }) };
+    });
+    const chips = ['Under ₹500','₹500–1,000','₹1,000+','Custom packaging','Rated 4.0+'].map((label) => {
+      const on = !!s.chips[label];
+      return { label, sel: on ? 'true' : 'false', bg: on ? '#FFF5F5' : '#fff', fg: on ? '#B3121B' : '#1C1C1C', border: on ? '#B3121B' : '#DADADA', pick: () => this.setState({ chips: { ...s.chips, [label]: !on } }) };
+    });
+    return { cats, chips, catLabel: s.cat === 'All' ? 'All' : s.cat, favFill: s.fav ? '#B3121B' : 'none', toggleFav: () => this.setState({ fav: !s.fav }) };
+  }
+}
+</script>
+</body>
+</html>

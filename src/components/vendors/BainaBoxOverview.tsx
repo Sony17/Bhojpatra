@@ -203,7 +203,7 @@ export default function BainaBoxOverview({
                     )}
                   </p>
                 </div>
-                <Button href="/contact" size="lg" className="shrink-0 max-sm:px-4 max-sm:text-sm">
+                <Button href="/contact?topic=baina" size="lg" className="shrink-0 max-sm:px-4 max-sm:text-sm">
                   {t("Request a Custom Quote →", "कस्टम कोटेशन माँगें →")}
                 </Button>
               </div>
@@ -518,7 +518,7 @@ function BainaPhone({ vendors, loaded }: { vendors: VendorListing[]; loaded: boo
       </section>
 
       {/* Bulk & custom gifting */}
-      <Link href="/contact" className="mx-4 mt-[18px] block overflow-hidden rounded-2xl border border-cream bg-white">
+      <Link href="/contact?topic=baina" className="mx-4 mt-[18px] block overflow-hidden rounded-2xl border border-cream bg-white">
         <div className="relative h-[120px] w-full">
           <Image src="/baina/bulk-gifting.jpg" alt={t("Red and gold gift boxes", "लाल और सुनहरे गिफ्ट बॉक्स")} fill sizes="100vw" className="object-cover" />
         </div>

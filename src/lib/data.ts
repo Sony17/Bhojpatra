@@ -955,6 +955,9 @@ export const headerNavLinks: typeof navLinks = [
       { title: "Plan a Feast", titleHi: "भोज प्लान करें", subtitle: "Multi-brand feast booking", subtitleHi: "मल्टी-ब्रांड भोज बुकिंग", href: "/book", iconKey: "feast" },
       { title: "Single Food Stall", titleHi: "सिंगल फूड स्टॉल", subtitle: "One stall, one trusted brand", subtitleHi: "एक स्टॉल, एक भरोसेमंद ब्रांड", href: "/book/stall", iconKey: "stall" },
       { title: "Catering Packages", titleHi: "कैटरिंग पैकेज", subtitle: "Silver, Gold and Platinum", subtitleHi: "सिल्वर, गोल्ड और प्लैटिनम", href: "/service-packages", iconKey: "packages" },
+      // Services live with Catering (moved from Essentials).
+      { title: "Essential Service", titleHi: "एसेंशियल सर्विस", subtitle: "Serving crew and buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
+      { title: "All Services", titleHi: "सभी सेवाएं", subtitle: "Everything in one place", subtitleHi: "सब कुछ एक जगह", href: "/services", iconKey: "essentials" },
     ],
   },
   {
@@ -977,19 +980,14 @@ export const headerNavLinks: typeof navLinks = [
     items: [
       { title: "Baina Boxes", titleHi: "बैना बॉक्स", subtitle: "Traditional sweet boxes", subtitleHi: "पारंपरिक मिठाई के डिब्बे", href: "/baina-box", iconKey: "box" },
       { title: "Gift Hampers", titleHi: "गिफ्ट हैम्पर", subtitle: "Weddings, festivals and family", subtitleHi: "शादी, त्योहार और परिवार", href: "/landing/baina-gifts", iconKey: "gift" },
-      { title: "Bulk & Corporate", titleHi: "बल्क और कॉर्पोरेट", subtitle: "Large orders and enquiries", subtitleHi: "बड़े ऑर्डर और पूछताछ", href: "/contact", iconKey: "corporate" },
+      { title: "Bulk & Corporate", titleHi: "बल्क और कॉर्पोरेट", subtitle: "Large orders and enquiries", subtitleHi: "बड़े ऑर्डर और पूछताछ", href: "/contact?topic=baina", iconKey: "corporate" },
     ],
   },
   {
     label: "Essentials",
     labelHi: "ज़रूरी सेवाएं",
+    // A direct link — its service items moved under Catering.
     href: "/event-essentials",
-    hasDropdown: true,
-    items: [
-      { title: "Event Essentials", titleHi: "इवेंट ज़रूरतें", subtitle: "Decor, entertainment and more", subtitleHi: "सजावट, मनोरंजन और भी बहुत कुछ", href: "/event-essentials", iconKey: "essentials" },
-      { title: "Essential Service", titleHi: "एसेंशियल सर्विस", subtitle: "Serving crew and buffet setup", subtitleHi: "सर्विंग स्टाफ और बुफे सेटअप", href: "/service-packages", iconKey: "crew" },
-      { title: "All Services", titleHi: "सभी सेवाएं", subtitle: "Everything in one place", subtitleHi: "सब कुछ एक जगह", href: "/services", iconKey: "packages" },
-    ],
   },
   // Partner menu: Caterers first, then short, plain role names.
   {

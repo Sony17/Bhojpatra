@@ -36,26 +36,27 @@ export default function FeastNoticeBanner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[90rem] px-3 pt-4 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[90rem] px-3 pt-4 sm:px-6 lg:px-8 lg:pt-2">
       <div
         role="status"
-        className="flex flex-col gap-2 rounded-card border border-maroon/25 bg-cream/60 px-4 py-3 shadow-soft sm:flex-row sm:items-center sm:gap-4"
+        className="flex items-center gap-2 rounded-card border border-maroon/25 bg-cream/60 px-3 py-2 shadow-soft sm:gap-4 sm:px-4 sm:py-2.5 lg:py-1.5"
       >
-        <p className="min-w-0 flex-1 text-sm leading-snug text-ink">
+        <p className="min-w-0 flex-1 text-[12px] leading-snug text-ink sm:text-sm">
           <span className="font-semibold text-maroon">
             {t(
               "Feast bookings open in 2027.",
               "फीस्ट बुकिंग 2027 में शुरू होंगी।",
             )}
           </span>{" "}
-          {t(
+<span className="hidden sm:inline">          {t(
             "Pick a feast package on the home page to register your interest.",
             "रुचि दर्ज करने के लिए होम पेज पर कोई फीस्ट पैकेज चुनें।",
-          )}
+          )}</span>
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <Button href="/#packages" variant="primary" size="sm">
-            {t("See feast packages", "फीस्ट पैकेज देखें")}
+          <Button href="/#packages" variant="primary" size="sm" className="max-sm:min-h-8 max-sm:px-3 max-sm:text-xs">
+            <span className="sm:hidden">{t("Register interest", "रुचि दर्ज करें")}</span>
+            <span className="hidden sm:inline">{t("See feast packages", "फीस्ट पैकेज देखें")}</span>
           </Button>
           <button
             type="button"

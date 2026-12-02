@@ -136,6 +136,9 @@ export async function POST(request: Request) {
     // the booking row (a sync that hasn't landed), so take the larger paid.
     const paidSoFar = Math.max(booking.paid ?? 0, recorded);
     amt = amountDueNow(booking.amount, paidSoFar);
+    // A full-payment order (Baina Box) settles the whole remaining total in
+    // one go rather than the 10% advance first.
+    if (purpose === "full") amt = Math.max(0, Math.round(booking.amount) - paidSoFar);
     if (amt <= 0) return alreadyPaid();
     // A checkout opened to pay the ADVANCE (the booking wizard) must never
     // quietly turn into a balance charge because the advance already landed

@@ -167,6 +167,7 @@ export default function EventBar({
   embedded = false,
   chipSummary = false,
   dense = false,
+  mini = false,
   focusRequest = null,
 }: {
   lang: Lang;
@@ -245,6 +246,10 @@ export default function EventBar({
    *  padding and 36px controls (vs 48px), "Check availability" moved up beside
    *  the Date label. Phones and tablets are untouched. Used by Single Stall. */
   dense?: boolean;
+  /** With `dense`: the slimmest brief, used by /book — desktop controls 30px,
+   *  12px text, 9.5px labels and a tight card; phones get a slim one-line
+   *  summary. Tablet keeps its card, a little tighter. */
+  mini?: boolean;
   /** Bump `nonce` to expand the brief, scroll `field` into view and open its
    *  picker — how a tapped blocker takes the guest straight to the fix. */
   focusRequest?: { field: EventField; nonce: number } | null;
@@ -252,13 +257,19 @@ export default function EventBar({
   // Trigger styling for the themed dropdowns — matches the other field boxes
   // (bordered, cream, shadowed) so the select reads as one of the inputs.
   const selectButtonClass =
-    (dense ? "lg:h-9 " : "") +
+    (mini ? "lg:h-[30px] lg:px-2.5 lg:text-[12.5px] lg:rounded-lg " : dense ? "lg:h-9 " : "") +
     "h-12 w-full rounded-control border border-cream bg-white px-3.5 text-sm shadow-soft outline-none transition focus:border-maroon focus:shadow-card";
   // Every field shares one fixed-height label line, so the controls below
   // line up across the row whether or not a label carries an action.
-  const labelRowClass = "flex h-4 items-center justify-between gap-2";
+  const labelRowClass =
+    "flex h-4 items-center justify-between gap-2" + (mini ? " lg:h-3" : "");
   const labelClass =
-    "truncate text-[11px] font-bold uppercase tracking-[0.08em] text-ink/60";
+    "truncate text-[11px] font-bold uppercase tracking-[0.08em] text-ink/60" +
+    (mini ? " lg:text-[9.5px]" : "");
+  // Gap between a label line and its control.
+  const ctrlGap = mini ? "mt-1.5 lg:mt-1" : "mt-1.5";
+  // Field-box height for the non-select controls (date, guests, diet split).
+  const boxH = mini ? " lg:h-[30px] lg:rounded-lg" : dense ? " lg:h-9" : "";
 
   // GPS "use my location" for the City field. autoDetect is off — the header
   // bar already runs the silent IP pre-fill, and detecting here persists to the
@@ -458,7 +469,7 @@ export default function EventBar({
               onChange={setOccasionId}
               ariaLabel={t("Occasion", "अवसर")}
               placeholder={t("Choose occasion", "अवसर चुनें")}
-              className="mt-1.5"
+              className={ctrlGap}
               buttonClassName={isMissing("occasion") ? missingSelectClass : selectButtonClass}
               options={[
                 ...occasionList.map((o) => ({
@@ -504,12 +515,15 @@ export default function EventBar({
               softly by `leadWarning` below. */}
           <DatePicker
             className={
-              "mt-1.5 h-12 w-full rounded-control border bg-white shadow-soft transition focus-within:shadow-card " +
-              (dense ? "lg:h-9 " : "") +
+              ctrlGap + " h-12 w-full rounded-control border bg-white shadow-soft transition focus-within:shadow-card" +
+              boxH + " " +
               (leadWarning || availabilityWarning || isMissing("date") ? "border-maroon" : "border-cream focus-within:border-maroon")
             }
-            buttonClassName={"h-12 w-full px-3.5 pr-11 text-sm" + (dense ? " lg:h-9" : "")}
-            iconClassName="right-3.5"
+            buttonClassName={
+              "h-12 w-full px-3.5 pr-11 text-sm" +
+              (mini ? " lg:h-[28px] lg:pl-2.5 lg:pr-8 lg:text-[12.5px]" : dense ? " lg:h-9" : "")
+            }
+            iconClassName={mini ? "right-3.5 lg:right-2.5" : "right-3.5"}
             placeholder={t("Pick a date", "तारीख चुनें")}
             ariaLabel={t("Event date", "इवेंट की तारीख")}
             direction="down"
@@ -595,7 +609,7 @@ export default function EventBar({
               onChange={setCityId}
               ariaLabel={t("City / Location", "शहर / लोकेशन")}
               placeholder={t("Choose city", "शहर चुनें")}
-              className="mt-1.5"
+              className={ctrlGap}
               buttonClassName={isMissing("city") ? missingSelectClass : selectButtonClass}
               options={[
                 ...locations.map((c) => ({
@@ -622,13 +636,13 @@ export default function EventBar({
               </span>
             </span>
             {/* Inline stepper in a field-height box: − [count] + */}
-            <div className={"mt-1.5 flex h-12 items-center justify-between gap-1 rounded-control border border-cream bg-white px-1.5 shadow-soft transition focus-within:border-maroon focus-within:shadow-card" + (dense ? " lg:h-9" : "")}>
+            <div className={ctrlGap + " flex h-12 items-center justify-between gap-1 rounded-control border border-cream bg-white px-1.5 shadow-soft transition focus-within:border-maroon focus-within:shadow-card" + boxH + (mini ? " lg:px-1" : "")}>
               <button
                 type="button"
                 onClick={() => stepGuests(-10)}
                 disabled={guests <= paxMin}
                 aria-label={t("Decrease guests", "मेहमान घटाएं")}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-maroon transition hover:bg-cream/40 active:scale-95 disabled:opacity-30"
+                className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-maroon transition hover:bg-cream/40 active:scale-95 disabled:opacity-30" + (mini ? " lg:h-6 lg:w-6 lg:text-base" : "")}
               >
                 −
               </button>
@@ -641,14 +655,14 @@ export default function EventBar({
                 onChange={(e) => commitGuestsText(e.target.value)}
                 onBlur={blurGuests}
                 aria-label={t("Number of guests", "मेहमानों की संख्या")}
-                className="h-full w-full min-w-0 bg-transparent text-center text-sm font-bold tabular-nums text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className={"h-full w-full min-w-0 bg-transparent text-center text-sm font-bold tabular-nums" + (mini ? " lg:text-[12.5px]" : "") + " text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"}
               />
               <button
                 type="button"
                 onClick={() => stepGuests(10)}
                 disabled={guests >= paxMax}
                 aria-label={t("Increase guests", "मेहमान बढ़ाएं")}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-maroon transition hover:bg-cream/40 active:scale-95 disabled:opacity-30"
+                className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-maroon transition hover:bg-cream/40 active:scale-95 disabled:opacity-30" + (mini ? " lg:h-6 lg:w-6 lg:text-base" : "")}
               >
                 +
               </button>
@@ -680,14 +694,14 @@ export default function EventBar({
                 </button>
               )}
             </span>
-            <div className={"mt-1.5 flex h-12 items-center gap-1.5 rounded-control border border-cream bg-white px-2 shadow-soft" + (dense ? " lg:h-9" : "")}>
+            <div className={ctrlGap + " flex h-12 items-center gap-1.5 rounded-control border border-cream bg-white px-2 shadow-soft" + boxH + (mini ? " lg:gap-1 lg:px-1" : "")}>
               {!splitSet ? (
                 bookingFoodPreferences.map((f) => (
                   <button
                     key={f.value}
                     type="button"
                     onClick={() => setFoodPreference(f.value)}
-                    className="min-w-0 flex-1 truncate rounded-full border border-cream bg-white px-2 py-1.5 text-[11px] font-bold text-maroon transition hover:bg-cream/40 active:scale-95"
+                    className={"min-w-0 flex-1 truncate rounded-full border border-cream bg-white px-2 py-1.5 text-[11px] font-bold text-maroon transition hover:bg-cream/40 active:scale-95" + (mini ? " lg:px-1 lg:py-0.5 lg:text-[10px]" : "")}
                   >
                     {lang === "hi" ? f.nameHi : f.value}
                   </button>
@@ -760,7 +774,7 @@ export default function EventBar({
                 ? t("Choose a meal", "भोजन चुनें")
                 : t("Optional", "वैकल्पिक")
             }
-            className="mt-1.5"
+            className={ctrlGap}
             buttonClassName={selectButtonClass}
             options={bookingMealTimes.map((m) => ({
               value: m.id,
@@ -788,7 +802,7 @@ export default function EventBar({
                 ? t("Pick a time", "समय चुनें")
                 : t("After meal", "भोजन के बाद")
             }
-            className="mt-1.5"
+            className={ctrlGap}
             buttonClassName={selectButtonClass}
             options={(bookingTimeSlots[mealTime] ?? []).map((hhmm) => ({
               value: hhmm,
@@ -808,7 +822,7 @@ export default function EventBar({
             onChange={setFoodPreference}
             ariaLabel={t("Food preference", "खाने की पसंद")}
             placeholder={t("Optional", "वैकल्पिक")}
-            className="mt-1.5"
+            className={ctrlGap}
             buttonClassName={selectButtonClass}
             options={bookingFoodPreferences.map((f) => ({
               value: f.value,
@@ -828,13 +842,22 @@ export default function EventBar({
           : (chipSummary
               ? "relative rounded-2xl border bg-white px-3 py-2 sm:rounded-[1.5rem] sm:border-cream sm:p-6 sm:shadow-card " +
                 (missing.length > 0 ? "border-maroon shadow-soft " : "border-cream ") +
-                (dense ? "lg:rounded-2xl lg:p-3 lg:shadow-soft " : "")
-              : "relative rounded-[1.5rem] border border-cream bg-white p-4 shadow-card sm:p-6 ") +
+                (mini
+                  ? "sm:rounded-2xl sm:p-4 lg:rounded-xl lg:px-3 lg:py-2 lg:shadow-none "
+                  : dense ? "lg:rounded-2xl lg:p-3 lg:shadow-soft " : "")
+              : (mini
+                  ? "relative rounded-xl border border-cream bg-white px-3 py-2 shadow-soft sm:rounded-2xl sm:p-4 lg:rounded-xl lg:px-3 lg:py-2 lg:shadow-none "
+                  : "relative rounded-[1.5rem] border border-cream bg-white p-4 shadow-card sm:p-6 " +
+                    (dense ? "lg:rounded-2xl lg:p-3 lg:shadow-soft " : ""))) +
             (flush
               ? ""
               : chipSummary
-                ? "mt-2.5 sm:mt-7" + (dense ? " lg:mt-2" : "")
-                : "mt-5 sm:mt-7")
+                ? mini
+                  ? "mt-2 sm:mt-4 lg:mt-1.5"
+                  : "mt-2.5 sm:mt-7" + (dense ? " lg:mt-2" : "")
+                : mini
+                  ? "mt-2 sm:mt-4 lg:mt-1.5"
+                  : "mt-5 sm:mt-7" + (dense ? " lg:mt-2" : ""))
       }
     >
       {Boolean(leadWarning || availabilityWarning) && !embedded && (
@@ -909,10 +932,10 @@ export default function EventBar({
             </span>
           ) : (
             <span className="flex min-w-0 items-baseline gap-2">
-              <span className="eyebrow shrink-0 text-[10px] font-bold text-maroon">
+              <span className={"eyebrow shrink-0 font-bold text-maroon " + (mini ? "text-[9px]" : "text-[10px]")}>
                 {t("YOUR EVENT", "आपका इवेंट")}
               </span>
-              <span className="min-w-0 text-xs text-ink/70 line-clamp-2 sm:line-clamp-none break-words">
+              <span className={"min-w-0 text-ink/70 line-clamp-2 sm:line-clamp-none break-words " + (mini ? "text-[11px] line-clamp-1!" : "text-xs")}>
                 {summaryLine}
               </span>
             </span>
@@ -976,7 +999,7 @@ export default function EventBar({
       </div>
       {renderFields(
           "mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:gap-3 " +
-          (dense ? "lg:mt-0 lg:gap-2.5 xl:gap-2 " : "") +
+          (mini ? "sm:mt-3 sm:gap-3 lg:mt-0 lg:gap-2 xl:gap-1.5 " : dense ? "lg:mt-0 lg:gap-2.5 xl:gap-2 " : "") +
           // One aligned row on wide screens: every field is a label line over a
           // 48px control, so the boxes share a baseline and a height. Guests is
           // a compact inline stepper (no slider) so it fits a single column.

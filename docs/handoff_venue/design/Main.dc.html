@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Venue detail – The Peepal's Retreat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B3121B;text-decoration:none}a:hover{color:#8E0E15}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:1720px;position:relative;overflow:hidden;background:#F5F3F0;font-family:Inter,system-ui,sans-serif;color:#1C1C1C">
+
+<!-- HERO -->
+<div style="position:relative;height:250px">
+<img src="../assets/venue_hero.jpg" alt="The Peepal's Retreat resort lit up at dusk" style="width:100%;height:250px;object-fit:cover;display:block">
+<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,0) 35%,rgba(0,0,0,0) 65%,rgba(0,0,0,.45) 100%)"></div>
+<div style="position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between">
+<button aria-label="Back" style="width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+<div style="display:flex;gap:8px">
+<button aria-label="Share" style="width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg></button>
+<button aria-label="Save to wishlist" onClick="{{toggleFav}}" style="width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{favFill}}" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z"/></svg></button>
+</div>
+</div>
+<div style="position:absolute;bottom:30px;left:14px;display:flex;gap:6px">
+<span style="background:#fff;color:#B3121B;font-size:11px;font-weight:700;padding:4px 9px;border-radius:6px;letter-spacing:.3px">RESORT</span>
+<span style="background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px">1 / 8 photos</span>
+</div>
+</div>
+
+<!-- INFO CARD -->
+<div style="position:relative;margin-top:-18px;background:#fff;border-radius:20px 20px 0 0;padding:16px 16px 14px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+<div>
+<h1 style="margin:0;font-family:'Playfair Display',serif;font-size:22px;line-height:1.2">The Peepal's Retreat</h1>
+<p style="margin:4px 0 0;font-size:13px;color:#5F5F5F">Resort · Gomti Nagar, Lucknow</p>
+</div>
+<div style="text-align:center;flex-shrink:0">
+<div style="background:#1E7B34;color:#fff;font-weight:700;font-size:14px;padding:4px 8px;border-radius:8px 8px 0 0;display:flex;align-items:center;gap:3px">4.5<svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></div>
+<div style="border:1px solid #E3E3E3;border-top:0;border-radius:0 0 8px 8px;font-size:10px;color:#5F5F5F;padding:2px 4px">New</div>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px">
+<div style="background:#F7F5F2;border-radius:10px;padding:8px 10px"><div style="font-size:11px;color:#5F5F5F">Guests</div><div style="font-size:14px;font-weight:700;margin-top:2px">100–500</div></div>
+<div style="background:#F7F5F2;border-radius:10px;padding:8px 10px"><div style="font-size:11px;color:#5F5F5F">Spaces</div><div style="font-size:14px;font-weight:700;margin-top:2px">Hall + 9 rooms</div></div>
+<div style="background:#F7F5F2;border-radius:10px;padding:8px 10px"><div style="font-size:11px;color:#5F5F5F">Starts at</div><div style="font-size:14px;font-weight:700;margin-top:2px">₹1.9 L</div></div>
+</div>
+
+<div style="margin-top:12px;border:1px dashed #E8A1A5;background:#FFF5F5;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg>
+<div style="font-size:12.5px;line-height:1.35"><b>Lock your date with 10% advance</b><br><span style="color:#5F5F5F">Popular dates fill fast · Fee +18% GST</span></div>
+</div>
+</div>
+
+<!-- STICKY TABS -->
+<nav aria-label="Sections" style="background:#fff;border-top:1px solid #EFEFEF;border-bottom:1px solid #EFEFEF;display:flex;padding:0 8px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<a href="#{{t.id}}" onClick="{{t.pick}}" style="flex:1;text-align:center;padding:12px 0 10px;font-size:13.5px;font-weight:{{t.weight}};color:{{t.color}};border-bottom:3px solid {{t.line}}">{{t.label}}</a>
+</sc-for>
+</nav>
+
+<!-- SPACES -->
+<section id="spaces" style="background:#fff;margin-top:8px;padding:16px">
+<h2 style="margin:0;font-size:16px;font-weight:800">Choose your spaces</h2>
+<p style="margin:3px 0 12px;font-size:12.5px;color:#5F5F5F">Pick one or more · subject to availability</p>
+
+<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed #E3E3E3">
+<div style="flex:1">
+<div style="display:flex;align-items:center;gap:6px"><span style="width:14px;height:14px;border:1.5px solid #B3121B;border-radius:3px;display:inline-flex;align-items:center;justify-content:center"><span style="width:6px;height:6px;background:#B3121B;border-radius:50%"></span></span><span style="font-size:11px;font-weight:700;color:#B3121B;letter-spacing:.3px">BESTSELLER</span></div>
+<div style="font-size:15px;font-weight:700;margin-top:4px">Banquet Hall</div>
+<div style="font-size:14px;font-weight:600;margin-top:2px">₹1,90,000</div>
+<div style="font-size:12px;color:#5F5F5F;margin-top:4px">Indoor hall for weddings, receptions &amp; parties</div>
+</div>
+<div style="width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<button onClick="{{toggleHall}}" aria-pressed="{{hallOn}}" style="width:92px;height:36px;border-radius:9px;border:1px solid #E3C1C3;background:{{hallBg}};color:{{hallFg}};font-weight:800;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.06)">{{hallLabel}}</button>
+</div>
+</div>
+
+<div style="display:flex;gap:12px;padding:12px 0">
+<div style="flex:1">
+<div style="font-size:15px;font-weight:700">Guest Rooms</div>
+<div style="font-size:14px;font-weight:600;margin-top:2px">₹3,500 <span style="font-weight:400;color:#5F5F5F;font-size:12px">/ room</span></div>
+<div style="font-size:12px;color:#5F5F5F;margin-top:4px">9 rooms available for your guests</div>
+</div>
+<div style="width:96px;display:flex;align-items:center;justify-content:center">
+<div style="width:92px;height:36px;border-radius:9px;border:1px solid #E3C1C3;background:#FFF5F5;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 6px rgba(0,0,0,.06)">
+<button aria-label="Remove a room" onClick="{{decRoom}}" style="width:30px;height:34px;border:0;background:none;color:#B3121B;font-size:18px;font-weight:700">−</button>
+<span style="font-weight:800;font-size:14px;color:#B3121B">{{rooms}}</span>
+<button aria-label="Add a room" onClick="{{incRoom}}" style="width:30px;height:34px;border:0;background:none;color:#B3121B;font-size:18px;font-weight:700">+</button>
+</div>
+</div>
+</div>
+</section>
+
+<!-- CROSS SELL -->
+<section style="background:#fff;margin-top:8px;padding:14px 16px">
+<h2 style="margin:0 0 10px;font-size:16px;font-weight:800">Complete your event</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<a href="#" style="border:1px solid #EFEFEF;border-radius:12px;padding:12px;color:#1C1C1C;display:flex;flex-direction:column;gap:6px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18M5 11a7 7 0 0114 0M12 4V3M4 15h16l-1 4H5z"/></svg>
+<span style="font-size:13.5px;font-weight:700">Add catering</span>
+<span style="font-size:11.5px;color:#5F5F5F">Caterers who serve here</span>
+</a>
+<a href="#" style="border:1px solid #EFEFEF;border-radius:12px;padding:12px;color:#1C1C1C;display:flex;flex-direction:column;gap:6px">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/></svg>
+<span style="font-size:13.5px;font-weight:700">Baina &amp; gifts</span>
+<span style="font-size:11.5px;color:#5F5F5F">Sweet boxes for guests</span>
+</a>
+</div>
+</section>
+
+<!-- ABOUT -->
+<section id="about" style="background:#fff;margin-top:8px;padding:16px">
+<h2 style="margin:0 0 8px;font-size:16px;font-weight:800">About this venue</h2>
+<p style="margin:0;font-size:13.5px;line-height:1.55;color:#3A3A3A">A resort in Gomti Nagar, Lucknow with room for 100–500 guests. It has a banquet hall and guest rooms on request — a versatile setting for weddings, receptions and family celebrations.</p>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+<span style="font-size:12px;border:1px solid #E3E3E3;border-radius:20px;padding:5px 10px">Weddings</span>
+<span style="font-size:12px;border:1px solid #E3E3E3;border-radius:20px;padding:5px 10px">Receptions</span>
+<span style="font-size:12px;border:1px solid #E3E3E3;border-radius:20px;padding:5px 10px">Family functions</span>
+<span style="font-size:12px;border:1px solid #E3E3E3;border-radius:20px;padding:5px 10px">Corporate</span>
+</div>
+<a href="#" style="display:flex;align-items:center;gap:8px;margin-top:14px;padding:11px 12px;background:#F7F5F2;border-radius:10px;color:#1C1C1C;font-size:13px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+<span style="flex:1">Gomti Nagar, Lucknow</span><span style="color:#B3121B;font-weight:700">Directions</span>
+</a>
+</section>
+
+<!-- REVIEWS -->
+<section id="reviews" style="background:#fff;margin-top:8px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<h2 style="margin:0;font-size:16px;font-weight:800">Ratings &amp; reviews</h2>
+<span style="font-size:12px;color:#5F5F5F">Verified bookings only</span>
+</div>
+<div style="display:flex;align-items:center;gap:14px;margin-top:12px;padding:12px;border:1px solid #EFEFEF;border-radius:12px">
+<div style="background:#1E7B34;color:#fff;border-radius:10px;padding:8px 12px;text-align:center"><div style="font-size:22px;font-weight:800">4.5</div><div style="font-size:10px;opacity:.9">out of 5</div></div>
+<div style="font-size:12.5px;line-height:1.45;color:#3A3A3A"><b style="color:#1C1C1C">No written reviews yet</b><br>Reviews come only from completed Bhojpatra bookings — never paid, never stock photos.</div>
+</div>
+</section>
+
+<!-- HELP -->
+<section style="background:#fff;margin-top:8px;padding:16px">
+<h2 style="margin:0 0 10px;font-size:16px;font-weight:800">Rather talk first?</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<a href="#" style="border:1px solid #EFEFEF;border-radius:12px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1C1C1C;font-size:12.5px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1E7B34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.8 7L4 20l1.1-4.6A8 8 0 1121 12z"/></svg>WhatsApp</a>
+<a href="#" style="border:1px solid #EFEFEF;border-radius:12px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1C1C1C;font-size:12.5px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7l.5 3a2 2 0 01-.6 1.8L7.7 9.8a16 16 0 006 6l1.3-1.3a2 2 0 011.8-.6l3 .5a2 2 0 011.7 2z"/></svg>Call</a>
+<a href="#" style="border:1px solid #EFEFEF;border-radius:12px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#1C1C1C;font-size:12.5px;font-weight:600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13M10 21v-6h4v6"/></svg>Visit</a>
+</div>
+<p style="margin:14px 0 0;font-size:11px;color:#767676;text-align:center">© 2026 Bhojpatra · Norion India Pvt Ltd</p>
+</section>
+
+<!-- STICKY CART BAR -->
+<div style="position:absolute;left:0;right:0;bottom:0;background:#fff;padding:10px 14px 18px;box-shadow:0 -6px 18px rgba(0,0,0,.08);border-radius:16px 16px 0 0">
+<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#1E7B34;font-weight:600;margin-bottom:8px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E7B34" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Pay only {{advance}} now to lock your date
+</div>
+<a href="Book.dc.html" style="display:flex;align-items:center;justify-content:space-between;background:#B3121B;color:#fff;border-radius:12px;padding:10px 14px;height:52px;box-sizing:border-box">
+<span style="display:flex;flex-direction:column"><span style="font-size:11.5px;opacity:.9">{{summary}}</span><span style="font-size:16px;font-weight:800">{{total}} <span style="font-size:11px;font-weight:500;opacity:.9">incl. GST</span></span></span>
+<span style="font-size:15px;font-weight:800;display:flex;align-items:center;gap:4px">Book now<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+</a>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1720}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 'spaces', hall: true, rooms: 0, fav: false }; }
+  renderVals() {
+    const s = this.state;
+    const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+    const base = (s.hall ? 190000 : 0) + s.rooms * 3500;
+    const total = base * 1.18;
+    const parts = [];
+    if (s.hall) parts.push('Banquet Hall');
+    if (s.rooms) parts.push(s.rooms + (s.rooms > 1 ? ' rooms' : ' room'));
+    const tabs = [['spaces','Spaces'],['about','About'],['reviews','Reviews']].map(([id,label]) => {
+      const on = s.tab === id;
+      return { id, label, weight: on ? 700 : 500, color: on ? '#B3121B' : '#5F5F5F', line: on ? '#B3121B' : 'transparent', pick: () => this.setState({ tab: id }) };
+    });
+    return {
+      tabs,
+      hallOn: s.hall ? 'true' : 'false',
+      hallLabel: s.hall ? 'ADDED ✓' : 'ADD',
+      hallBg: s.hall ? '#B3121B' : '#fff',
+      hallFg: s.hall ? '#fff' : '#B3121B',
+      toggleHall: () => this.setState({ hall: !s.hall }),
+      rooms: s.rooms,
+      incRoom: () => this.setState({ rooms: Math.min(9, s.rooms + 1) }),
+      decRoom: () => this.setState({ rooms: Math.max(0, s.rooms - 1) }),
+      favFill: s.fav ? '#B3121B' : 'none',
+      toggleFav: () => this.setState({ fav: !s.fav }),
+      summary: parts.length ? parts.join(' + ') : 'Pick a space to continue',
+      total: inr(total),
+      advance: inr(total * 0.1)
+    };
+  }
+}
+</script>
+</body>
+</html>

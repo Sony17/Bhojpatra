@@ -11,13 +11,17 @@ export function Stepper({
   steps,
   current,
   className,
+  size = "md",
 }: {
   steps: string[];
   current: number;
   className?: string;
+  /** "sm" — desktop-slim rail (20px numbers, 11px labels) for dense headers. */
+  size?: "md" | "sm";
 }) {
+  const sm = size === "sm";
   return (
-    <ol className={cn("flex w-full items-center gap-3", className)}>
+    <ol className={cn("flex w-full items-center", sm ? "gap-2" : "gap-3", className)}>
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
@@ -28,7 +32,8 @@ export function Stepper({
           <li
             key={label}
             className={cn(
-              "relative flex min-w-0 items-center gap-2.5",
+              "relative flex min-w-0 items-center",
+              sm ? "gap-1.5" : "gap-2.5",
               last ? "flex-none" : "flex-1",
             )}
           >
@@ -42,16 +47,17 @@ export function Stepper({
                 active ? " — current step" : done ? " — done" : ""
               }`}
               className={cn(
-                "peer flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-maroon/40",
+                "peer flex shrink-0 items-center justify-center rounded-full font-bold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-maroon/40",
+                sm ? "h-5 w-5 text-[10px]" : "h-7 w-7 text-xs",
                 active
-                  ? "bg-maroon text-cream ring-4 ring-maroon/15"
+                  ? cn("bg-maroon text-cream", sm ? "ring-[3px]" : "ring-4", "ring-maroon/15")
                   : done
                     ? "bg-maroon text-cream"
                     : "bg-cream-2 text-ink-soft",
               )}
             >
               {done ? (
-                <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
+                <svg viewBox="0 0 24 24" fill="none" className={sm ? "h-3 w-3" : "h-4 w-4"}>
                   <path
                     d="m5 13 4 4L19 7"
                     stroke="currentColor"
@@ -72,7 +78,8 @@ export function Stepper({
             </span>
             <span
               className={cn(
-                "hidden shrink-0 whitespace-nowrap text-caption font-semibold sm:block",
+                "hidden shrink-0 whitespace-nowrap font-semibold sm:block",
+                sm ? "text-[11px]" : "text-caption",
                 active ? "text-maroon" : done ? "text-ink" : "text-ink-soft",
               )}
             >
@@ -81,7 +88,8 @@ export function Stepper({
             {!last && (
               <span
                 className={cn(
-                  "ml-1 h-0.5 min-w-6 flex-1 rounded-full transition-colors duration-300",
+                  "ml-1 min-w-6 flex-1 rounded-full transition-colors duration-300",
+                  sm ? "h-px" : "h-0.5",
                   done ? "bg-maroon" : "bg-cream-2",
                 )}
               />

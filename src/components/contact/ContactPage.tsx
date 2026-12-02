@@ -17,6 +17,7 @@ const OCCASIONS: { value: string; en: string; hi: string }[] = [
   { value: "Housewarming", en: "Housewarming", hi: "गृह प्रवेश" },
   { value: "Corporate", en: "Corporate", hi: "कॉर्पोरेट" },
   { value: "Festival", en: "Festival", hi: "त्योहार" },
+  { value: "Baina & Gifts", en: "Baina & Gifts", hi: "बैना और उपहार" },
   { value: "Other", en: "Other", hi: "अन्य" },
 ];
 
@@ -59,6 +60,35 @@ export default function ContactPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [occasion, setOccasion] = useState("");
+  // `/contact?topic=baina` — arriving from Baina & Gifts' bulk-gifting CTA:
+  // pre-pick the topic, seed the message and bring the form into view.
+  // (Read on mount rather than via useSearchParams, so the page needs no
+  // Suspense boundary.)
+  const [topic, setTopic] = useState<"" | "baina" | "essentials">("");
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("topic");
+    if (q === "baina") {
+      setTopic("baina");
+      setOccasion("Baina & Gifts");
+      setMessage((m) =>
+        m ||
+        "I'd like a bulk / custom Baina & gift order.\nNumber of boxes: \nDelivery date: \nCity: \nBudget per box: ",
+      );
+    } else if (q === "essentials") {
+      // From /event-essentials "Get a quote" — rentals are quoted, not priced.
+      const item = (params.get("item") ?? "").slice(0, 80);
+      setTopic("essentials");
+      setMessage((m) =>
+        m ||
+        `I'd like a quote for event essentials${item ? `: ${item}` : ""}.\nEvent date: \nNumber of guests: \nVenue / city: \nQuantity needed: `,
+      );
+    } else return;
+    requestAnimationFrame(() =>
+      document.getElementById("contact-form")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+  }, []);
   const { contact } = useSiteContent();
   const { t } = useLang();
   const openNow = useOpenNow();
@@ -74,7 +104,11 @@ export default function ContactPage() {
   const INTRO = pick(contact, "intro");
 
   const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    WHATSAPP_MESSAGE,
+    topic === "baina"
+      ? "Hi Bhojpatra! I'd like a bulk / custom Baina & gift order for my event."
+      : topic === "essentials"
+        ? "Hi Bhojpatra! I'd like a quote for event essentials (tableware, furniture, tent, lighting) for my event."
+        : WHATSAPP_MESSAGE,
   )}`;
   const telHref = `tel:+${WHATSAPP_NUMBER}`;
   const directionsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -123,6 +157,7 @@ export default function ContactPage() {
       }
       form.reset();
       setOccasion("");
+      setMessage("");
       setSubmitted(true);
     } catch {
       setError(
@@ -143,42 +178,43 @@ export default function ContactPage() {
         ? t("Open now · 10 AM – 7 PM", "अभी खुला · सुबह 10 – शाम 7")
         : t("Open all days · 10 AM – 7 PM", "हर दिन खुला · सुबह 10 – शाम 7");
 
-  const labelCls = "flex flex-col gap-1.5 text-[12.5px] font-semibold text-ink";
+  const labelCls = "flex min-w-0 flex-col gap-1 text-[12px] font-semibold text-ink";
   const fieldCls =
-    "h-[46px] w-full rounded-[10px] border border-ink/15 bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/45 focus:border-maroon focus:ring-2 focus:ring-maroon/20";
+    "h-10 w-full rounded-[10px] border border-ink/15 bg-white px-3 text-sm text-ink outline-none transition-colors placeholder:text-ink/45 focus:border-maroon focus:ring-2 focus:ring-maroon/20";
 
   return (
     <>
       <AppBar title={t("Contact us", "संपर्क करें")} backHref="/" className="lg:hidden" />
 
       {/* ── Hero + quick actions ─────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-brand-cream/35 lg:mx-auto lg:mt-4 lg:max-w-[1240px] lg:rounded-hero">
-        <div aria-hidden className="absolute inset-y-0 right-0 hidden w-[48%] lg:block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+      <section className="relative overflow-hidden bg-brand-cream/35 lg:mt-2">
+        {/* Banner: wide art (fades left into cream) on desktop; on phones a
+            photo strip that fades down into the copy. */}
+        <picture className="block lg:absolute lg:inset-0">
+          <source media="(min-width: 1024px)" srcSet="/contact/banner-desktop.jpg" />
           <img
-            src="/hero-slides/table-service.jpg"
+            src="/contact/banner-mobile.jpg"
             alt=""
-            className="h-full w-full object-cover"
+            width={780}
+            height={400}
+            className="block h-24 w-full object-cover [mask-image:linear-gradient(to_bottom,black_45%,transparent)] lg:h-full lg:object-right lg:[mask-image:none]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/0 via-40% to-white/0" />
-        </div>
+        </picture>
 
-        <div className="relative px-4 py-5 sm:px-6 lg:px-8 lg:py-9">
+        <div className="relative -mt-10 px-4 pb-3 sm:px-6 lg:mx-auto lg:mt-0 lg:max-w-[1240px] lg:px-8 lg:py-5 xl:px-0">
           <nav aria-label="Breadcrumb" className="hidden text-[12.5px] text-ink/60 lg:block">
             <Link href="/" className="hover:text-maroon">
               {t("Home", "होम")}
             </Link>{" "}
             / <span className="text-ink">{t("Contact", "संपर्क")}</span>
           </nav>
-          <h1 className="font-display text-[28px] leading-tight text-maroon lg:mt-2.5 lg:text-[40px]">
+          {/* Title + open/closed status share one line. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:mt-1.5">
+          <h1 className="font-display text-[24px] leading-tight text-maroon lg:text-[32px]">
             {TITLE}
           </h1>
-          <p className="mt-1.5 max-w-[480px] text-sm text-ink/80 lg:mt-2 lg:text-[15.5px]">
-            {INTRO}
-          </p>
-
           <span
-            className="mt-3 inline-flex items-center gap-2 rounded-full border border-brand-cream bg-white px-3 py-1.5 text-xs font-bold text-ink lg:mt-3.5 lg:text-[12.5px]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-brand-cream bg-white px-2.5 py-1 text-[11px] font-bold text-ink lg:text-[12px]"
             role="status"
           >
             <span
@@ -191,8 +227,12 @@ export default function ContactPage() {
             />
             {statusLabel}
           </span>
+          </div>
+          <p className="mt-1 hidden max-w-[520px] text-ink/80 lg:block lg:text-[14.5px]">
+            {INTRO}
+          </p>
 
-          <div className="mt-3.5 grid grid-cols-3 gap-2 lg:mt-5 lg:max-w-[624px] lg:gap-3">
+          <div className="mt-2 grid grid-cols-3 gap-2 lg:mt-3.5 lg:max-w-[624px] lg:gap-3">
             <QuickAction
               href={whatsappHref}
               external
@@ -221,8 +261,8 @@ export default function ContactPage() {
       </section>
 
       {/* ── Form + info ──────────────────────────────────────────────── */}
-      <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-3 px-4 pb-8 pt-3 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-6 lg:px-0 lg:pb-12 lg:pt-7">
-        <div className="rounded-[16px] border border-brand-cream bg-white p-4 shadow-soft lg:rounded-[18px] lg:p-6">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-1 items-start gap-2.5 px-4 pb-4 pt-2 sm:px-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-5 lg:px-8 xl:px-0 lg:pb-6 lg:pt-4">
+        <div className="rounded-[16px] border border-brand-cream bg-white p-3 shadow-soft lg:rounded-[18px] lg:p-5">
           {submitted ? (
             <div className="flex flex-col items-center py-10 text-center" role="status">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-maroon text-white">
@@ -247,12 +287,12 @@ export default function ContactPage() {
               </Button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col gap-3 lg:gap-3.5">
+            <form id="contact-form" onSubmit={handleSubmit} className="flex scroll-mt-24 flex-col gap-2.5 lg:gap-3">
               <div>
-                <h2 className="font-sans text-base font-extrabold text-ink lg:text-[19px]">
+                <h2 className="font-sans text-[15px] font-extrabold text-ink lg:text-[17px]">
                   {t("Send us a message", "हमें संदेश भेजें")}
                 </h2>
-                <p className="mt-1 hidden text-[13px] text-ink/70 lg:block">
+                <p className="mt-0.5 hidden text-[12.5px] text-ink/70 lg:block">
                   {t("We usually reply within business hours.", "हम आमतौर पर कार्य समय में जवाब देते हैं।")}
                 </p>
               </div>
@@ -266,7 +306,7 @@ export default function ContactPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
                 <label className={labelCls}>
                   {t("Name", "नाम")}
                   <input
@@ -280,7 +320,7 @@ export default function ContactPage() {
                 </label>
                 <label className={labelCls}>
                   {t("Mobile", "मोबाइल")}
-                  <span className="flex h-[46px] overflow-hidden rounded-[10px] border border-ink/15 bg-white focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon/20">
+                  <span className="flex h-10 overflow-hidden rounded-[10px] border border-ink/15 bg-white focus-within:border-maroon focus-within:ring-2 focus-within:ring-maroon/20">
                     <span className="flex items-center border-r border-ink/15 bg-brand-cream/30 px-2.5 text-sm font-normal text-ink">
                       +91
                     </span>
@@ -297,27 +337,26 @@ export default function ContactPage() {
                     />
                   </span>
                 </label>
+                <label className={cn(labelCls, "col-span-2 lg:col-span-1")}>
+                  <span>
+                    {t("Email", "ईमेल")}{" "}
+                    <span className="font-normal text-ink/60">{t("(optional)", "(वैकल्पिक)")}</span>
+                  </span>
+                  <input
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    className={fieldCls}
+                  />
+                </label>
               </div>
 
-              <label className={labelCls}>
-                <span>
-                  {t("Email", "ईमेल")}{" "}
-                  <span className="font-normal text-ink/60">{t("(optional)", "(वैकल्पिक)")}</span>
-                </span>
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  className={fieldCls}
-                />
-              </label>
-
               <div>
-                <div id="occasion-label" className="mb-2 text-[12.5px] font-semibold text-ink">
+                <div id="occasion-label" className="mb-1 text-[12px] font-semibold text-ink">
                   {t("Occasion", "अवसर")}
                 </div>
-                <div role="radiogroup" aria-labelledby="occasion-label" className="flex flex-wrap gap-2">
+                <div role="radiogroup" aria-labelledby="occasion-label" className="no-scrollbar -mx-3 flex gap-1.5 overflow-x-auto px-3 lg:mx-0 lg:flex-wrap lg:px-0">
                   {OCCASIONS.map((o) => {
                     const on = occasion === o.value;
                     return (
@@ -328,7 +367,7 @@ export default function ContactPage() {
                         aria-checked={on}
                         onClick={() => setOccasion(on ? "" : o.value)}
                         className={cn(
-                          "h-[34px] rounded-full border px-3.5 text-[12.5px] font-semibold transition-colors",
+                          "h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-[12px] font-semibold transition-colors",
                           on
                             ? "border-maroon bg-maroon/5 text-maroon"
                             : "border-ink/15 bg-white text-ink hover:border-maroon/50",
@@ -347,25 +386,27 @@ export default function ContactPage() {
                 <textarea
                   name="message"
                   required
-                  rows={4}
+                  rows={topic ? 5 : 2}
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
                   placeholder={t(
                     "Tell us about your event — date, guest count & city.",
                     "अपने इवेंट के बारे में बताएं — तारीख, मेहमानों की संख्या और शहर।",
                   )}
-                  className={cn(fieldCls, "h-auto min-h-24 resize-y py-2.5")}
+                  className={cn(fieldCls, "h-auto min-h-14 resize-y py-2 lg:min-h-20")}
                 />
               </label>
 
-              <Button type="submit" size="lg" fullWidth disabled={submitting} className="mt-0.5">
+              <Button type="submit" size="md" fullWidth disabled={submitting} className="mt-0.5">
                 {submitting ? t("Sending…", "भेज रहे हैं…") : t("Send message", "संदेश भेजें")}
               </Button>
             </form>
           )}
         </div>
 
-        <aside className="flex flex-col gap-3 lg:gap-4">
+        <aside className="flex flex-col gap-2.5 lg:gap-3">
           {/* Info card — desktop only; phones fold address + handle into the map card */}
-          <div className="hidden flex-col gap-3.5 rounded-[18px] border border-brand-cream bg-white p-5 shadow-soft lg:flex">
+          <div className="hidden flex-col gap-2.5 rounded-[18px] border border-brand-cream bg-white p-4 shadow-soft lg:flex">
             <InfoRow icon={<PinIcon />} label={t("Address", "पता")}>
               {ADDRESS}
             </InfoRow>
@@ -383,12 +424,12 @@ export default function ContactPage() {
             <iframe
               title={t("Bhojpatra location map", "भोजपत्र का स्थान नक्शा")}
               src={mapEmbedSrc}
-              className="block h-[120px] w-full border-0 lg:h-[170px]"
+              className="hidden h-[130px] w-full border-0 lg:block"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
             />
-            <div className="flex items-center gap-3 px-3.5 py-3 lg:px-4 lg:py-3.5">
+            <div className="flex items-center gap-3 px-3 py-2.5 lg:px-4 lg:py-3">
               <div className="min-w-0 flex-1 text-[13px]">
                 <b className="block truncate text-sm text-ink lg:hidden">{ADDRESS}</b>
                 <span className="text-ink/70 lg:hidden">
@@ -413,7 +454,7 @@ export default function ContactPage() {
 
           <Link
             href="/landing/partners"
-            className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-brand-cream bg-white px-3.5 py-3 transition-colors hover:border-maroon/50 lg:px-4 lg:py-3.5"
+            className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-brand-cream bg-white px-3 py-2.5 transition-colors hover:border-maroon/50 lg:px-4 lg:py-3"
           >
             <span className="flex-1 text-[12.5px] text-ink/70 lg:text-[13px]">
               <b className="block text-[13.5px] text-ink lg:text-sm">
@@ -454,7 +495,7 @@ function QuickAction({
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cn(
-        "flex min-w-0 flex-col items-center gap-1.5 rounded-[14px] px-2 py-3 text-center transition-transform active:scale-[0.98] lg:items-start lg:px-4 lg:py-3.5 lg:text-left",
+        "flex min-w-0 items-center justify-center gap-1.5 rounded-[14px] px-2 py-2.5 text-center transition-transform active:scale-[0.98] lg:flex-row lg:items-center lg:gap-3 lg:px-3.5 lg:py-2.5 lg:text-left",
         primary
           ? "bg-maroon text-white shadow-brand"
           : "border border-brand-cream bg-white text-ink hover:border-maroon/40",
@@ -463,10 +504,12 @@ function QuickAction({
       <span className={cn("[&>svg]:h-[22px] [&>svg]:w-[22px] lg:[&>svg]:h-6 lg:[&>svg]:w-6", primary ? "text-white" : "text-maroon")}>
         {icon}
       </span>
-      <b className="text-[12.5px] lg:hidden">{shortTitle}</b>
-      <b className="hidden text-[15px] lg:block">{title}</b>
-      <span className={cn("hidden max-w-full truncate text-xs lg:block", primary ? "text-white/90" : "text-ink/70")}>
-        {sub}
+      <b className="text-[12px] lg:hidden">{shortTitle}</b>
+      <span className="hidden min-w-0 lg:block">
+        <b className="block text-[14px] leading-tight">{title}</b>
+        <span className={cn("block max-w-full truncate text-[11.5px]", primary ? "text-white/90" : "text-ink/70")}>
+          {sub}
+        </span>
       </span>
     </a>
   );
@@ -475,12 +518,12 @@ function QuickAction({
 function InfoRow({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-maroon/5 text-maroon [&>svg]:h-[18px] [&>svg]:w-[18px]">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-maroon/5 text-maroon [&>svg]:h-[18px] [&>svg]:w-[18px]">
         {icon}
       </span>
       <div className="min-w-0">
-        <div className="text-[11.5px] font-bold uppercase tracking-[0.04em] text-ink/60">{label}</div>
-        <div className="mt-0.5 break-words text-sm text-ink">{children}</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-[0.04em] text-ink/60">{label}</div>
+        <div className="break-words text-[13.5px] text-ink">{children}</div>
       </div>
     </div>
   );

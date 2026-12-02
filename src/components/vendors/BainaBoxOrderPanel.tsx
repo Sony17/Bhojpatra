@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import type { BainaOrderVendor } from "@/lib/bainaBoxData";
 import { bookingRef } from "@/lib/bookingPricing";
 import SellerDetailsCard from "@/components/booking/shared/SellerDetails";
 import { getBookingSalt, rotateBookingSalt } from "@/lib/bookingSalt";
+import { RazorpayCheckoutError, startRazorpayCheckout } from "@/lib/razorpayCheckout";
 
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -98,9 +99,24 @@ export default function BainaBoxOrderPanel({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [placed, setPlaced] = useState<{ id: string; amount: number } | null>(
+  const [placed, setPlaced] = useState<{ id: string; amount: number; paid: number } | null>(
     null,
   );
+  // Razorpay is offered only when the gateway is configured (the publishable
+  // key id is on the public payment settings); otherwise pay-later only.
+  const [gatewayOn, setGatewayOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/admin/payment-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg: { razorpayKeyId?: string } | null) => {
+        if (live && cfg?.razorpayKeyId) setGatewayOn(true);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const lines = useMemo(
     () =>
@@ -115,7 +131,9 @@ export default function BainaBoxOrderPanel({
   const setCount = (id: string, next: number) =>
     setQty((m) => ({ ...m, [id]: next }));
 
-  const handleConfirm = async () => {
+  /** `online` pays the full total through Razorpay before the order is
+   *  placed; `later` is the pay-later "Bhojpatra connects you" order. */
+  const handleConfirm = async (mode: "online" | "later" = "later") => {
     setError("");
     if (totalBoxes === 0) {
       setError(t("Add at least one box above.", "ऊपर कम से कम एक डिब्बा जोड़ें।"));
@@ -160,7 +178,9 @@ export default function BainaBoxOrderPanel({
       ),
       "",
       `Total (${totalBoxes} ${totalBoxes === 1 ? "box" : "boxes"}): ₹${totalAmount.toLocaleString("en-IN")}`,
-      "Payment: Bhojpatra connects you — our team calls to arrange payment & delivery.",
+      mode === "online"
+        ? "Payment: paid online in full (Razorpay)."
+        : "Payment: Bhojpatra connects you — our team calls to arrange payment & delivery.",
     ].join("\n");
 
     setSubmitting(true);
@@ -184,9 +204,12 @@ export default function BainaBoxOrderPanel({
           city: cityOf(data.location),
           venue: address.trim() || undefined,
           amount: totalAmount,
-          paid: 0,
-          paymentMethod: "Connect",
-          status: "Confirmed",
+          paymentMethod: mode === "online" ? "Razorpay" : "Connect",
+          // Online: store the order Pending BEFORE money moves, so the
+          // payment always lands on an order that exists (server re-prices
+          // it from bainaLines first).
+          ...(mode === "online" ? { intent: "pay" } : {}),
+          bainaLines: lines.map((l) => ({ id: l.id, qty: l.qty })),
           vendors: [{ id: data.vendorId, name: data.name }],
           receipt,
         }),
@@ -204,7 +227,45 @@ export default function BainaBoxOrderPanel({
         );
         return;
       }
-      setPlaced({ id, amount: totalAmount });
+      if (mode === "online") {
+        try {
+          const result = await startRazorpayCheckout({
+            bookingId: id,
+            amount: totalAmount,
+            purpose: "full",
+            note: `Bhojpatra ${id} · Baina Box`,
+            customerName: effName.trim(),
+            customerEmail: effEmail.trim(),
+            customerPhone: phone.trim(),
+          });
+          setPlaced({ id, amount: totalAmount, paid: result.amountPaid });
+          rotateBookingSalt();
+        } catch (err) {
+          if (err instanceof RazorpayCheckoutError && err.code === "dismissed") {
+            setError(
+              t(
+                "Payment cancelled — nothing was charged. Tap Pay to try again.",
+                "भुगतान रद्द हुआ — कोई पैसा नहीं कटा। फिर से कोशिश करने के लिए भुगतान दबाएँ।",
+              ),
+            );
+          } else if (err instanceof RazorpayCheckoutError && err.code === "verify") {
+            setError(
+              t(
+                `Your payment went through but we couldn't confirm it yet — please don't pay again. Our team will confirm it shortly. Booking ID: ${id}${err.info.paymentId ? `, payment ref: ${err.info.paymentId}` : ""}.`,
+                `आपका भुगतान हो गया है पर अभी पुष्टि नहीं हो सकी — कृपया दोबारा भुगतान न करें। हमारी टीम जल्द पुष्टि करेगी। बुकिंग आईडी: ${id}।`,
+              ),
+            );
+          } else {
+            setError(
+              err instanceof Error && err.message
+                ? `${t("Payment didn't go through", "भुगतान नहीं हो सका")}: ${err.message}`
+                : t("Payment didn't go through. Please try again.", "भुगतान नहीं हो सका। कृपया पुनः प्रयास करें।"),
+            );
+          }
+        }
+        return;
+      }
+      setPlaced({ id, amount: totalAmount, paid: 0 });
       rotateBookingSalt();
     } catch {
       setError(
@@ -230,10 +291,15 @@ export default function BainaBoxOrderPanel({
             {t("Order placed!", "ऑर्डर हो गया!")}
           </h2>
           <p className="mt-2 text-sm text-ink-soft">
-            {t(
-              `Your Baina Box order with ${data.name} is confirmed. Our team will call you to arrange payment & delivery.`,
-              `${data.name} के साथ आपका बैना बॉक्स ऑर्डर कन्फर्म है। भुगतान और डिलीवरी के लिए हमारी टीम आपको कॉल करेगी।`,
-            )}
+            {placed.paid > 0
+              ? t(
+                  `Paid ₹${placed.paid.toLocaleString("en-IN")} online. Your Baina Box order with ${data.name} is confirmed — our team will call you to arrange delivery.`,
+                  `₹${placed.paid.toLocaleString("en-IN")} का ऑनलाइन भुगतान हो गया। ${data.name} के साथ आपका बैना बॉक्स ऑर्डर कन्फर्म है — डिलीवरी के लिए हमारी टीम कॉल करेगी।`,
+                )
+              : t(
+                  `Your Baina Box order with ${data.name} is placed. Our team will call you to arrange payment & delivery.`,
+                  `${data.name} के साथ आपका बैना बॉक्स ऑर्डर हो गया है। भुगतान और डिलीवरी के लिए हमारी टीम आपको कॉल करेगी।`,
+                )}
           </p>
           <p className="mt-4 text-sm text-ink">
             <span className="font-semibold">{t("Booking ID", "बुकिंग आईडी")}:</span>{" "}
@@ -569,22 +635,56 @@ export default function BainaBoxOrderPanel({
                   )}
 
                   <div className="sm:col-span-2">
-                    <Button
-                      size="lg"
-                      fullWidth
-                      loading={submitting}
-                      onClick={handleConfirm}
-                    >
-                      {submitting
-                        ? t("Placing order…", "ऑर्डर हो रहा है…")
-                        : `${t("Confirm Order", "ऑर्डर कन्फर्म करें")} · ₹${totalAmount.toLocaleString("en-IN")}`}
-                    </Button>
-                    <p className="mt-2 text-center text-xs text-ink-soft">
-                      {t(
-                        "Nothing to pay online — our team calls to arrange payment & delivery.",
-                        "अभी कोई ऑनलाइन भुगतान नहीं — भुगतान और डिलीवरी के लिए हमारी टीम कॉल करेगी।",
-                      )}
-                    </p>
+                    {gatewayOn ? (
+                      <>
+                        <Button
+                          size="lg"
+                          fullWidth
+                          loading={submitting}
+                          onClick={() => void handleConfirm("online")}
+                        >
+                          {submitting
+                            ? t("Opening payment…", "भुगतान खुल रहा है…")
+                            : `${t("Pay", "भुगतान करें")} ₹${totalAmount.toLocaleString("en-IN")} ${t("online", "ऑनलाइन")}`}
+                        </Button>
+                        <p className="mt-2 text-center text-xs text-ink-soft">
+                          {t(
+                            "UPI, cards & netbanking · secured by Razorpay",
+                            "UPI, कार्ड और नेटबैंकिंग · Razorpay द्वारा सुरक्षित",
+                          )}
+                        </p>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleConfirm("later")}
+                          className="mt-3 w-full text-center text-sm font-semibold text-maroon underline underline-offset-2 disabled:opacity-50"
+                        >
+                          {t(
+                            "Or pay later — our team calls you",
+                            "या बाद में भुगतान करें — हमारी टीम कॉल करेगी",
+                          )}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          size="lg"
+                          fullWidth
+                          loading={submitting}
+                          onClick={() => void handleConfirm("later")}
+                        >
+                          {submitting
+                            ? t("Placing order…", "ऑर्डर हो रहा है…")
+                            : `${t("Confirm Order", "ऑर्डर कन्फर्म करें")} · ₹${totalAmount.toLocaleString("en-IN")}`}
+                        </Button>
+                        <p className="mt-2 text-center text-xs text-ink-soft">
+                          {t(
+                            "Nothing to pay online — our team calls to arrange payment & delivery.",
+                            "अभी कोई ऑनलाइन भुगतान नहीं — भुगतान और डिलीवरी के लिए हमारी टीम कॉल करेगी।",
+                          )}
+                        </p>
+                      </>
+                    )}
                     <SellerDetailsCard
                       t={t}
                       sellers={data.seller ? [data.seller] : []}

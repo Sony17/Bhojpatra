@@ -76,47 +76,80 @@ const partnerIcons: Record<string, React.ReactNode> = {
 export default function PartnerMenuPanel({
   onClose,
   items = partnerOptions,
+  heading,
+  headingHi,
 }: {
   onClose?: () => void;
   /** Options to list; defaults to the partner sign-up options. */
   items?: DropdownItem[];
+  /** Optional section label over the list (the desktop nav passes its tab). */
+  heading?: string;
+  headingHi?: string;
 }) {
   const { lang } = useLang();
 
   return (
-    <ul className="overflow-hidden rounded-card border border-maroon/10 bg-white shadow-pop">
-      {items.map((item) => (
-        <li key={item.title} className="border-b border-maroon/8 last:border-b-0">
-          <a
-            href={item.href}
-            onClick={onClose}
-            className="group/item flex items-center gap-4 px-5 py-4 transition-colors duration-200 hover:bg-cream/40"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cream text-maroon ring-1 ring-maroon/15 transition-transform duration-200 group-hover/item:scale-105">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-6 w-6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+    <div className="relative">
+      {/* Pointer nub — ties the panel to its nav label. */}
+      <span
+        aria-hidden="true"
+        className="absolute -top-1.5 left-1/2 z-10 h-3 w-3 -translate-x-1/2 rotate-45 rounded-[2px] border-l border-t border-cream bg-white"
+      />
+      <div className="relative overflow-hidden rounded-2xl border border-cream bg-white shadow-pop">
+        <span aria-hidden="true" className="block h-1 bg-maroon" />
+        {heading && (
+          <p className="flex items-center gap-2 px-5 pb-1 pt-3.5 text-[10px] font-bold uppercase tracking-[0.18em] text-maroon">
+            <span aria-hidden="true" className="h-px w-5 bg-maroon" />
+            {lang === "hi" && headingHi ? headingHi : heading}
+          </p>
+        )}
+        <ul className="p-2">
+          {items.map((item) => (
+            <li key={item.title}>
+              <a
+                href={item.href}
+                onClick={onClose}
+                className="group/item relative flex items-center gap-3.5 rounded-xl px-3 py-2.5 transition-colors duration-200 hover:bg-cream/25"
               >
-                {partnerIcons[item.iconKey]}
-              </svg>
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-base font-bold text-maroon">
-                {lang === "hi" ? item.titleHi : item.title}
-              </span>
-              <span className="text-sm font-normal text-ink/55">
-                {lang === "hi" ? item.subtitleHi : item.subtitle}
-              </span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cream/50 text-maroon ring-1 ring-cream transition-all duration-200 group-hover/item:bg-maroon group-hover/item:text-white group-hover/item:ring-maroon">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-[22px] w-[22px]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {partnerIcons[item.iconKey]}
+                  </svg>
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span className="text-[14.5px] font-semibold text-ink transition-colors group-hover/item:text-maroon">
+                    {lang === "hi" ? item.titleHi : item.title}
+                  </span>
+                  <span className="mt-0.5 text-[12.5px] font-normal text-ink/60">
+                    {lang === "hi" ? item.subtitleHi : item.subtitle}
+                  </span>
+                </span>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4 shrink-0 -translate-x-1 text-maroon opacity-0 transition-all duration-200 group-hover/item:translate-x-0 group-hover/item:opacity-100"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }

@@ -71,6 +71,7 @@ import { bookingRef } from "@/lib/bookingPricing";
 import { getBookingSalt, rotateBookingSalt } from "@/lib/bookingSalt";
 import { useBookingBarDock } from "@/lib/bookingBar";
 import { useHideMobileFooter, useHideMobileTabBar } from "@/lib/mobileChrome";
+import { RazorpayCheckoutError, startRazorpayCheckout } from "@/lib/razorpayCheckout";
 
 type T = (en: string, hi: string) => string;
 
@@ -352,6 +353,9 @@ function VenueBooking({
   const [payError, setPayError] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Razorpay gateway configured (publishable key on the payment settings) —
+  // then "Pay Online" runs Razorpay Checkout and is the default method.
+  const [gatewayOn, setGatewayOn] = useState(false);
 
   // Pull the live merchant VPA (admin-configurable); fall back to the default.
   useEffect(() => {
@@ -359,6 +363,10 @@ function VenueBooking({
     fetch("/api/admin/payment-settings")
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
+        if (active && cfg && typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
+          setGatewayOn(true);
+          setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
+        }
         if (active && cfg && typeof cfg.vpa === "string") {
           setMerchant({
             vpa: cfg.vpa,
@@ -521,11 +529,54 @@ function VenueBooking({
     }
   };
 
+  /* ── Razorpay — pay the advance / full amount, then confirm right away ──
+     The order route charges the amount asked (no booking exists yet, as in
+     the feast wizard); verify records it on the ledger under this booking id,
+     and the confirm below reads `paid` back from that ledger server-side. */
+  const payViaRazorpay = async () => {
+    setPaying(true);
+    setPayError("");
+    try {
+      const result = await startRazorpayCheckout({
+        bookingId,
+        amount,
+        note: `Bhojpatra ${bookingId} · ${venue.name}`,
+        customerName: customerName.trim(),
+        customerEmail: sessionStatus?.email ?? "",
+        customerPhone: customerPhone.trim(),
+      });
+      setPaidAmount(result.amountPaid);
+      setPaidRef(result.paymentId);
+      setPaying(false);
+      await handleConfirm(result.amountPaid);
+    } catch (err) {
+      if (err instanceof RazorpayCheckoutError && err.code === "dismissed") {
+        setPayError(t("Payment cancelled — nothing was charged.", "भुगतान रद्द हुआ — कोई पैसा नहीं कटा।"));
+      } else if (err instanceof RazorpayCheckoutError && err.code === "verify") {
+        setPayError(
+          t(
+            `Your payment went through but we couldn't confirm it yet — please don't pay again. Tap Confirm booking; our team will match it. Booking ID: ${bookingId}${err.info.paymentId ? `, payment ref: ${err.info.paymentId}` : ""}.`,
+            `आपका भुगतान हो गया है पर अभी पुष्टि नहीं हो सकी — कृपया दोबारा भुगतान न करें। बुकिंग पक्की करें दबाएँ; हमारी टीम मिलान करेगी। बुकिंग आईडी: ${bookingId}।`,
+          ),
+        );
+      } else {
+        setPayError(
+          err instanceof Error && err.message
+            ? `${t("Payment didn't go through", "भुगतान नहीं हो सका")}: ${err.message}`
+            : t("Payment didn't go through. Please try again.", "भुगतान नहीं हो सका। कृपया पुनः प्रयास करें।"),
+        );
+      }
+    } finally {
+      setPaying(false);
+    }
+  };
+
   /* ── Confirm — save the booking so it shows in My Bookings + admin ─────── */
-  const handleConfirm = async () => {
+  const handleConfirm = async (paidOverride?: unknown) => {
     setConfirming(true);
     setPayError("");
-    const paid = paidAmount;
+    // Called straight after a Razorpay payment (state not re-rendered yet).
+    const paid = typeof paidOverride === "number" ? paidOverride : paidAmount;
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
@@ -681,6 +732,8 @@ function VenueBooking({
               onTxnId={setTxnId}
               paying={paying}
               onMarkPaid={markPaid}
+              gatewayOn={gatewayOn}
+              onPayOnline={() => void payViaRazorpay()}
               payError={payError}
               confirming={confirming}
               onConfirm={handleConfirm}
@@ -1880,6 +1933,8 @@ function PaymentPanel({
   onTxnId,
   paying,
   onMarkPaid,
+  gatewayOn,
+  onPayOnline,
   payError,
   confirming,
   onConfirm,
@@ -1902,6 +1957,8 @@ function PaymentPanel({
   onTxnId: (s: string) => void;
   paying: boolean;
   onMarkPaid: () => void;
+  gatewayOn: boolean;
+  onPayOnline: () => void;
   payError: string;
   confirming: boolean;
   onConfirm: () => void;
@@ -1916,7 +1973,7 @@ function PaymentPanel({
   return (
     <div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        {ORDER_PAYMENT_METHODS.map((m) => (
+        {ORDER_PAYMENT_METHODS.filter((m) => gatewayOn || m !== "Razorpay").map((m) => (
           <button
             key={m}
             type="button"
@@ -1968,7 +2025,26 @@ function PaymentPanel({
             ))}
           </div>
 
-          {payMethod === "QR" ? (
+          {payMethod === "Razorpay" ? (
+            <div className="mt-4">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                onClick={onPayOnline}
+                loading={paying}
+                disabled={paying}
+              >
+                {paying ? t("Opening payment…", "भुगतान खुल रहा है…") : `${t("Pay", "भुगतान करें")} ${money(amount)} ${t("online", "ऑनलाइन")}`}
+              </Button>
+              <p className="mt-2 text-center text-xs text-ink">
+                {t(
+                  "UPI, cards & netbanking · secured by Razorpay. Your booking is confirmed as soon as the payment goes through.",
+                  "UPI, कार्ड और नेटबैंकिंग · Razorpay द्वारा सुरक्षित। भुगतान होते ही आपकी बुकिंग पक्की हो जाएगी।",
+                )}
+              </p>
+            </div>
+          ) : payMethod === "QR" ? (
             <div className="mt-4 flex flex-col items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -2012,6 +2088,8 @@ function PaymentPanel({
             </div>
           )}
 
+          {payMethod !== "Razorpay" && (
+          <>
           <div className="mt-4">
             <label htmlFor="venue-upi-txn-id" className="text-sm font-semibold text-ink">
               {t("UPI payment ID", "UPI पेमेंट आईडी")}
@@ -2047,6 +2125,8 @@ function PaymentPanel({
           <p className="mt-2 text-xs text-ink">
             {t("Optional — you can also confirm now and pay later.", "वैकल्पिक — आप अभी पुष्टि करके बाद में भी भुगतान कर सकते हैं।")}
           </p>
+          </>
+          )}
         </>
       ) : (
         <div className="mt-4 rounded-card border border-cream bg-cream/30 p-4 text-sm text-ink">

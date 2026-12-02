@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import PublicShell from "@/components/app/PublicShell";
 import BookingWizard from "@/components/booking/BookingWizard";
-import FeastNoticeBanner from "@/components/sections/FeastNoticeBanner";
-import { FEAST_BOOKING_OPEN } from "@/lib/launchFlags";
 
 export const metadata: Metadata = {
   title: "Book a Feast — Bhojpatra",
@@ -12,11 +10,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <PublicShell>
-      {/* Until Feast bookings open (2027), a dismissible notice points guests
-          to the home-page feast packages (interest popup). Flip
-          FEAST_BOOKING_OPEN to drop the banner. */}
-      {!FEAST_BOOKING_OPEN && <FeastNoticeBanner />}
+    // The floating desktop header already sits above <main>; the default
+    // 6.5rem pad left an empty band, so the step bar starts right under it.
+    <PublicShell mainClassName="lg:pt-6!">
       <BookingWizard />
     </PublicShell>
   );
