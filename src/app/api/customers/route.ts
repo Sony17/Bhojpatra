@@ -1,5 +1,5 @@
 import {
-  ensureSeededCustomers,
+  listAdminCustomers,
   newCustomerId,
   queryCustomers,
   toAdminCustomer,
@@ -16,7 +16,7 @@ export async function GET(request: Request) {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
   const { q, city, status, page, pageSize } = parseListQuery(request.url);
-  const rows = await ensureSeededCustomers();
+  const rows = await listAdminCustomers();
   const result = queryCustomers(
     { q, city, status: status as never, page, pageSize },
     rows,

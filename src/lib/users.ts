@@ -110,6 +110,11 @@ export async function findUserByEmail(email: string): Promise<UserRecord | null>
   return users.find((u) => u.email === key) ?? null;
 }
 
+/** Every account, raw — server-only, for admin views (strip before sending). */
+export function listUsers(): Promise<UserRecord[]> {
+  return store.list();
+}
+
 export function getUserById(id: string): Promise<UserRecord | null> {
   return store.get(id);
 }

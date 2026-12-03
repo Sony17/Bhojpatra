@@ -494,6 +494,18 @@ export function toBookable(
 /** The static seed catalogue, made bookable. */
 export const staticBookableVenues: BookableVenue[] = staticVenues.map((v) => toBookable(v));
 
+/**
+ * The static catalogue is sample content (made-up halls, ratings and prices).
+ * It stays OFF for the live site so customers only see — and can only book —
+ * real, admin-approved venues. Flip to `true` for a demo build.
+ */
+export const SHOW_SAMPLE_VENUES = false;
+
+/** The sample venues customers may see: empty while samples are off. */
+export const publicSampleVenues: BookableVenue[] = SHOW_SAMPLE_VENUES
+  ? staticBookableVenues
+  : [];
+
 /** Turn an owner record into a bookable venue, tagged as registered. */
 export function recordToBookable(r: VenueRecord): BookableVenue {
   return {
@@ -525,10 +537,10 @@ export function isVenuePublic(v: VenueRecord): boolean {
   return !v.deleted && v.status !== "Pending" && v.status !== "Hidden";
 }
 
-/** Merge registered venues ahead of the static seed, de-duped by id. */
+/** Merge registered venues ahead of the (public) sample seed, de-duped by id. */
 export function mergeVenues(registered: BookableVenue[]): BookableVenue[] {
   const seen = new Set(registered.map((v) => v.id));
-  return [...registered, ...staticBookableVenues.filter((v) => !seen.has(v.id))];
+  return [...registered, ...publicSampleVenues.filter((v) => !seen.has(v.id))];
 }
 
 /* ── Client fetchers ──────────────────────────────────────────────────────
@@ -557,7 +569,7 @@ export function rememberVenues(list: BookableVenue[]): void {
  * nothing and the caller must wait for `fetchVenueById`.
  */
 export function cachedVenue(id: string): BookableVenue | undefined {
-  return venueCache.get(id) ?? staticBookableVenues.find((v) => v.id === id);
+  return venueCache.get(id) ?? publicSampleVenues.find((v) => v.id === id);
 }
 
 /** Fetch every owner-registered venue (empty on any failure — seed still shows). */
@@ -587,7 +599,7 @@ export async function fetchAllVenues(): Promise<BookableVenue[]> {
  * filtered it in JS, which is what made tapping a venue card feel dead.
  */
 export async function fetchVenueById(id: string): Promise<BookableVenue | null> {
-  const fromSeed = staticBookableVenues.find((v) => v.id === id);
+  const fromSeed = publicSampleVenues.find((v) => v.id === id);
   try {
     const res = await fetch(`/api/venues/${encodeURIComponent(id)}`);
     if (res.ok) {

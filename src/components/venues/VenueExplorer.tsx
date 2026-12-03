@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cities } from "@/lib/data";
 import {
-  staticBookableVenues,
+  publicSampleVenues,
   mergeVenues,
   fetchRegisteredVenues,
   recordToBookable,
@@ -133,7 +133,7 @@ export default function VenueExplorer({
   const ratings = useVendorRatings();
 
   const [venues, setVenues] = useState<BookableVenue[]>(() => {
-    if (!initialVenues?.length) return staticBookableVenues;
+    if (!initialVenues?.length) return publicSampleVenues;
     const registered = initialVenues.map(recordToBookable);
     rememberVenues(registered);
     return mergeVenues(registered);

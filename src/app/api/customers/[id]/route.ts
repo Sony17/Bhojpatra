@@ -1,5 +1,5 @@
 import {
-  getCustomer,
+  getAdminCustomer,
   isCustomerStatus,
   toAdminCustomer,
   upsertCustomer,
@@ -18,7 +18,7 @@ export async function GET(
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
   const { id } = await ctx.params;
-  const record = await getCustomer(decodeURIComponent(id));
+  const record = await getAdminCustomer(decodeURIComponent(id));
   if (!record || record.deleted) {
     return Response.json({ error: "Customer not found." }, { status: 404 });
   }
@@ -40,7 +40,7 @@ export async function PATCH(
     return Response.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const record = await getCustomer(decodeURIComponent(id));
+  const record = await getAdminCustomer(decodeURIComponent(id));
   if (!record || record.deleted) {
     return Response.json({ error: "Customer not found." }, { status: 404 });
   }
@@ -85,7 +85,7 @@ export async function DELETE(
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
   const { id } = await ctx.params;
-  const record = await getCustomer(decodeURIComponent(id));
+  const record = await getAdminCustomer(decodeURIComponent(id));
   if (!record) {
     return Response.json({ error: "Customer not found." }, { status: 404 });
   }
