@@ -247,7 +247,7 @@ export default function DiscoverOfferings() {
                 <span className="absolute -top-6 left-3.5 grid h-12 w-12 place-items-center rounded-full bg-white text-maroon shadow-[0_6px_14px_-6px_rgba(0,0,0,0.4)] lg:left-3 xl:left-4">
                   <Glyph name={i.icon} className="h-6 w-6" />
                 </span>
-                <span className="text-home-sm font-bold leading-tight text-maroon lg:text-home-sm xl:text-home-md">{lang === "hi" ? i.hi : i.en}</span>
+                <span className="font-display text-home-sm leading-tight text-maroon sm:text-home-md">{lang === "hi" ? i.hi : i.en}</span>
                 <span className="mt-1 text-home-sm leading-snug text-black/70">{lang === "hi" ? i.subHi : i.sub}</span>
               </span>
             </Link>

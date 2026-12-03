@@ -100,7 +100,7 @@ export default function PromoLeadCapture() {
             <h2 className="font-display text-home-lg leading-tight text-maroon">
               {heading}
             </h2>
-            <p className="mt-2 text-home-sm leading-relaxed text-ink/70">
+            <p className="mt-2 text-home-sm leading-relaxed text-ink/70 sm:text-home-md">
               {subtitle}
             </p>
           </div>

@@ -104,7 +104,7 @@ export default function GalleryCoverflow() {
           {lang === "hi" ? gallery.headingHi : gallery.heading}{" "}
           <span className="text-maroon">{lang === "hi" ? gallery.headingEmHi : gallery.headingEm}</span>
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-home-sm text-black/70 sm:mt-3">
+        <p className="mx-auto mt-2 max-w-2xl text-home-sm text-black/70 sm:mt-3 sm:text-home-md">
           {lang === "hi" ? gallery.subtitleHi : gallery.subtitle}
         </p>
       </div>
