@@ -10,9 +10,14 @@ import {
   upiTxnRef,
   isValidTxnId,
   normalizeTxnId,
-  DEFAULT_MERCHANT,
-  type UpiPayeeConfig,
 } from "@/lib/upi";
+import {
+  loadPaymentSettings,
+  peekPaymentSettings,
+  resetPaymentSettings,
+  type PaymentSettings,
+} from "@/lib/paymentSettingsClient";
+import Skeleton from "@/components/ui/Skeleton";
 import {
   ORDER_PAYMENT_LABELS,
   ORDER_PAYMENT_HINTS,
@@ -102,10 +107,19 @@ export default function PaymentBox({
    *  so money is never taken for an order the booking POST would reject. */
   blocker?: string;
 }) {
-  const [merchant, setMerchant] = useState<UpiPayeeConfig>(DEFAULT_MERCHANT);
+  // Live payee/gateway settings — null until loaded (one shared request per
+  // page, see paymentSettingsClient). Never seeded with the placeholder UPI ID.
+  const [settings, setSettings] = useState<PaymentSettings | null>(() =>
+    peekPaymentSettings(),
+  );
+  // The admin-saved UPI ID; null while loading, on failure, or when none is
+  // configured — UPI ID / QR / UTR are then not offered.
+  const vpa = settings?.vpa ?? null;
+  const payeeName = settings?.payeeName ?? "";
+  const qrImage = settings?.qrImage;
   // Razorpay publishable key id — non-empty means the gateway is configured
   // and the online path runs through Razorpay Checkout instead of manual UPI.
-  const [razorpayKeyId, setRazorpayKeyId] = useState<string>("");
+  const razorpayKeyId = settings?.razorpayKeyId ?? "";
   // The gateway method tile the customer tapped — none until they choose.
   // Let the page know the gateway is live (its "Powered by Razorpay" line).
   useEffect(() => {
@@ -131,30 +145,23 @@ export default function PaymentBox({
   const [settingsFailed, setSettingsFailed] = useState<boolean>(false);
   const [settingsNonce, setSettingsNonce] = useState<number>(0);
 
-  // Pull the live merchant VPA (admin-configurable) plus the gateway key;
-  // fall back to the default manual-UPI merchant.
+  // Ask again after a failure: forget it and issue exactly one new request.
+  const retrySettings = () => {
+    resetPaymentSettings();
+    setSettingsFailed(false);
+    setSettingsNonce((n) => n + 1);
+  };
+
+  // Pull the live merchant VPA (admin-configurable) plus the gateway key —
+  // once per page load (shared across remounts). No fallback UPI ID on failure.
   useEffect(() => {
+    if (settings) return;
     let active = true;
-    fetch("/api/admin/payment-settings")
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json();
-      })
-      .then((cfg) => {
+    loadPaymentSettings()
+      .then((s) => {
         if (!active) return;
         setSettingsFailed(false);
-        if (!cfg) return;
-        if (typeof cfg.vpa === "string") {
-          setMerchant({
-            vpa: cfg.vpa,
-            payeeName: cfg.payeeName ?? DEFAULT_MERCHANT.payeeName,
-            qrImage:
-              typeof cfg.qrImage === "string" ? cfg.qrImage : undefined,
-          });
-        }
-        if (typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
-          setRazorpayKeyId(cfg.razorpayKeyId);
-        }
+        setSettings(s);
       })
       .catch(() => {
         if (!active) return;
@@ -162,7 +169,7 @@ export default function PaymentBox({
         showError(
           paymentSettingsFailureSpec({
             t,
-            retry: () => setSettingsNonce((n) => n + 1),
+            retry: retrySettings,
             payLater: () => setPayMethod("Connect"),
           }),
         );
@@ -170,10 +177,20 @@ export default function PaymentBox({
     return () => {
       active = false;
     };
-    // `t`/`showError`/`setPayMethod` are intentionally not deps: the fetch
-    // should rerun only on mount and on an explicit retry.
+    // `t`/`showError`/`setPayMethod`/`settings` are intentionally not deps:
+    // the load should run only on mount and on an explicit retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsNonce]);
+
+  // Loaded with neither a real UPI ID nor the gateway: online payment isn't
+  // possible, so default to "Bhojpatra connects you" (pay later).
+  const onlineUnavailable =
+    settings !== null && !settings.vpa && !settings.razorpayKeyId;
+  useEffect(() => {
+    if (onlineUnavailable && paidAmount === 0 && isOnlineMethod(payMethod)) {
+      setPayMethod("Connect");
+    }
+  }, [onlineUnavailable, paidAmount, payMethod, setPayMethod]);
 
   // With the gateway on, the manual UPI/QR modes aren't offered — upgrade any
   // lingering UPI/QR selection (the wizards default to "UPI") to Razorpay so
@@ -212,19 +229,18 @@ export default function PaymentBox({
   // A stable ref for the advance so a retry stays idempotent on the txn key.
   const txnRef = upiTxnRef(bookingId, "ADVANCE");
   const note = `Bhojpatra ${bookingId}`;
-  const upiUri = buildUpiUri({
-    vpa: merchant.vpa,
-    payeeName: merchant.payeeName,
-    amount,
-    note,
-    txnRef,
-  });
-  const qrSrc =
-    `/api/payments/qr?pa=${encodeURIComponent(merchant.vpa)}` +
-    `&pn=${encodeURIComponent(merchant.payeeName)}` +
-    `&am=${amount}&tn=${encodeURIComponent(note)}&tr=${encodeURIComponent(txnRef)}`;
+  // Built only from a real, admin-saved UPI ID — never the placeholder.
+  const upiUri = vpa
+    ? buildUpiUri({ vpa, payeeName, amount, note, txnRef })
+    : "";
+  const qrSrc = vpa
+    ? `/api/payments/qr?pa=${encodeURIComponent(vpa)}` +
+      `&pn=${encodeURIComponent(payeeName)}` +
+      `&am=${amount}&tn=${encodeURIComponent(note)}&tr=${encodeURIComponent(txnRef)}`
+    : "";
 
   const markPaid = async () => {
+    if (!vpa) return;
     // The customer's transaction ID is required proof of the transfer — take it
     // before recording the payment / confirming the booking.
     if (!isValidTxnId(txnId)) {
@@ -261,7 +277,7 @@ export default function PaymentBox({
           bookingId,
           amount,
           method: payMethod === "QR" ? "qr" : "upi",
-          vpa: merchant.vpa,
+          vpa,
           txnRef,
           customerTxnId,
           customer: customerName.trim() || undefined,
@@ -374,8 +390,9 @@ export default function PaymentBox({
   };
 
   const copyVpa = async () => {
+    if (!vpa) return;
     try {
-      await navigator.clipboard.writeText(merchant.vpa);
+      await navigator.clipboard.writeText(vpa);
       setCopied(true);
     } catch {
       /* clipboard unavailable — the VPA is shown for manual entry anyway */
@@ -413,6 +430,10 @@ export default function PaymentBox({
   // Whether the online path runs through Razorpay Checkout (gateway configured)
   // rather than the manual UPI/QR deep-link flow.
   const gatewayMode = payMethod === "Razorpay";
+  // Settings still in flight — show placeholders, nothing to pay with yet.
+  const loading = !settings && !settingsFailed;
+  // The manual UPI ID / QR / UTR flow — only against a real, saved UPI ID.
+  const manualUpi = !gatewayMode && Boolean(vpa);
 
   const optionClass = (on: boolean) =>
     app
@@ -441,14 +462,48 @@ export default function PaymentBox({
   const CARD_ICON = "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3h18M7 15h3";
   const PHONE_ICON = "M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.24 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02L6.6 10.8Z";
 
-  return (
-    <div
+  const boxClass = app
+    ? "mt-3 rounded-2xl border border-cream-3/80 bg-white p-3 shadow-soft sm:p-4"
+    : "mt-6 rounded-2xl border border-cream-3 bg-white p-5 shadow-sm";
+  const heading = (
+    <h3
       className={
         app
-          ? "mt-3 rounded-2xl border border-cream-3/80 bg-white p-3 shadow-soft sm:p-4"
-          : "mt-6 rounded-2xl border border-cream-3 bg-white p-5 shadow-sm"
+          ? "min-w-0 flex-1 font-sans text-[15px] font-semibold leading-tight text-ink"
+          : "font-display text-lg font-semibold text-ink"
       }
     >
+      {t("How would you like to pay?", "आप कैसे भुगतान करना चाहेंगे?")}
+    </h3>
+  );
+
+  if (loading) {
+    // Placeholders shaped like the loaded box (two option tiles, a note and
+    // the pay button) so nothing jumps — and no UPI ID, QR or pay button.
+    return (
+      <div className={boxClass}>
+        <div className={app ? "flex items-start gap-3" : "flex flex-wrap items-center justify-between gap-2"}>
+          {app && <Skeleton rounded="full" className="h-9 w-9 shrink-0" />}
+          {heading}
+        </div>
+        <div className={app ? "mt-3 grid grid-cols-2 gap-2" : "mt-4 grid gap-3 sm:grid-cols-2"}>
+          <Skeleton className={app ? "h-16" : "h-[68px]"} />
+          <Skeleton className={app ? "h-16" : "h-[68px]"} />
+        </div>
+        <Skeleton className={app ? "mt-3 h-24 w-full" : "mt-4 h-14 w-full"} />
+        <Skeleton
+          rounded={app ? "card" : "full"}
+          className={app ? "mt-4 h-14 w-full" : "mt-4 h-11 w-56 max-w-full"}
+        />
+        <p role="status" aria-live="polite" className="mt-3 text-xs text-ink-soft">
+          {t("Loading payment options…", "भुगतान विकल्प लोड हो रहे हैं…")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={boxClass}>
       <div className={app ? "flex items-start gap-3" : "flex flex-wrap items-center justify-between gap-2"}>
         {app && (
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream/60 text-maroon">
@@ -487,10 +542,11 @@ export default function PaymentBox({
         <button
           type="button"
           aria-pressed={online}
+          disabled={onlineUnavailable}
           onClick={() => {
             if (!online) setPayMethod(razorpayKeyId ? "Razorpay" : "UPI");
           }}
-          className={optionClass(online)}
+          className={optionClass(online) + " disabled:cursor-not-allowed disabled:opacity-60"}
         >
           {optionLead(online, CARD_ICON)}
           <span className={app ? "flex min-w-0 flex-col [&>span:first-child]:text-[13px] [&>span:last-child]:text-[11px] min-[400px]:[&>span:first-child]:text-sm min-[400px]:[&>span:last-child]:text-xs" : "contents"}>
@@ -507,8 +563,7 @@ export default function PaymentBox({
           </span>
           )}
           {app && (
-            /* Green by owner's call — the veg-mark green, the one non-brand hue. */
-            <span className="mt-1 w-fit rounded-full bg-diet-veg/10 px-2 py-0.5 text-[10px] font-semibold text-diet-veg">
+            <span className="mt-1 w-fit rounded-full bg-cream px-2 py-0.5 text-[10px] font-semibold text-maroon">
               {t("Recommended", "सुझावित")}
             </span>
           )}
@@ -537,11 +592,20 @@ export default function PaymentBox({
         </button>
       </div>
 
+      {onlineUnavailable && (
+        <p role="status" className="mt-3 text-sm text-ink-soft">
+          {t(
+            "Online payment isn't available right now — choose “Bhojpatra connects you” to book and pay later.",
+            "अभी ऑनलाइन भुगतान उपलब्ध नहीं है — बुक करने और बाद में भुगतान के लिए “भोजपत्र आपसे संपर्क करेगा” चुनें।",
+          )}
+        </p>
+      )}
+
       {online ? (
         <>
           {/* Sub-mode — pay the advance via a UPI ID or by scanning a QR.
               (Manual flow only; Razorpay's modal offers its own methods.) */}
-          {!gatewayMode && (
+          {manualUpi && (
           <div className="mt-4">
             <p className="text-sm font-semibold text-ink">
               {t("Choose how to pay the advance", "एडवांस कैसे दें, चुनें")}
@@ -593,11 +657,11 @@ export default function PaymentBox({
 
           {/* Gateway: Razorpay's own window lists every method once Pay is
               tapped — nothing to pick here first. */}
-          {gatewayMode ? null : payMethod === "QR" ? (
+          {!manualUpi ? null : payMethod === "QR" ? (
             <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={merchant.qrImage || qrSrc}
+                src={qrImage || qrSrc}
                 alt={t("UPI payment QR", "UPI भुगतान QR")}
                 width={176}
                 height={176}
@@ -610,7 +674,7 @@ export default function PaymentBox({
                     "भुगतान के लिए किसी भी UPI ऐप से स्कैन करें",
                   )}
                 </p>
-                {merchant.qrImage && (
+                {qrImage && (
                   <p className="mt-1 text-xs">
                     {t(
                       `Enter ${money(amount)} in your UPI app.`,
@@ -618,7 +682,7 @@ export default function PaymentBox({
                     )}
                   </p>
                 )}
-                <p className="mt-1 font-semibold text-ink">{merchant.vpa}</p>
+                <p className="mt-1 font-semibold text-ink">{vpa}</p>
                 <a
                   href={upiUri}
                   className="mt-3 inline-block rounded-full border border-maroon px-4 py-2 text-xs font-semibold text-maroon transition hover:bg-maroon/5 sm:hidden"
@@ -634,7 +698,7 @@ export default function PaymentBox({
               </p>
               <div className="mt-2 flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap sm:overflow-visible">
                 <span className="shrink-0 whitespace-nowrap rounded-lg border border-cream-3 bg-cream-2/40 px-4 py-2 text-sm font-semibold text-ink">
-                  {merchant.vpa}
+                  {vpa}
                 </span>
                 <button
                   type="button"
@@ -657,7 +721,7 @@ export default function PaymentBox({
               paying. Required before we record the payment and confirm, so the
               team can reconcile the transfer. (Manual flow only — gateway
               payments are verified server-side, nothing to type.) */}
-          {!gatewayMode && (
+          {manualUpi && (
           <div className="mt-4">
             <label htmlFor="upi-txn-id" className="text-sm font-semibold text-ink">
               {t("UPI Transaction ID", "UPI लेनदेन आईडी")}
@@ -825,7 +889,7 @@ export default function PaymentBox({
               !contactReady ||
               Boolean(blocker) ||
               settingsFailed ||
-              (!gatewayMode && !isValidTxnId(txnId))
+              (!gatewayMode && (!vpa || !isValidTxnId(txnId)))
             }
             className={
               app
@@ -876,16 +940,13 @@ export default function PaymentBox({
           {settingsFailed && (
             <p role="alert" className="mt-2 text-xs font-medium text-maroon">
               {t(
-                "Online payment is paused — we couldn't load our payment details.",
-                "ऑनलाइन भुगतान रुका है — हम अपनी भुगतान जानकारी लोड नहीं कर सके।",
+                "We couldn't load our UPI details.",
+                "हम अपनी UPI जानकारी लोड नहीं कर सके।",
               )}{" "}
               <button
                 type="button"
-                onClick={() => {
-                  setSettingsFailed(false);
-                  setSettingsNonce((n) => n + 1);
-                }}
-                className="font-semibold underline underline-offset-2"
+                onClick={retrySettings}
+                className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
               >
                 {t("Try again", "फिर कोशिश करें")}
               </button>

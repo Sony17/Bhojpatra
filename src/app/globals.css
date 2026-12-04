@@ -55,8 +55,7 @@
   --text-home-sm--line-height: 1.5;
 
   /* The one sanctioned non-brand hue: the FSSAI veg-mark green, used by
-     <DietMark> (veg dot) and, by owner's call, the "Recommended" pay tag.
-     Non-veg stays the brand red. */
+     <DietMark> (veg dot) only. Non-veg stays the brand red. */
   --color-diet-veg: #008a00;
 
   /* ── Red — every red role is the one brand red ──────────── */
