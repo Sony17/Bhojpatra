@@ -27,6 +27,7 @@ import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import { logout } from "@/lib/session";
 import { useLang } from "@/lib/i18n";
+import LanguageToggle from "@/components/LanguageToggle";
 import {
   SHOW_ADD_CONFIGURE_SERVICES_CTA,
   SHOW_EDIT_BUSINESS_PROFILE_LINK,
@@ -42,7 +43,7 @@ import {
   type VendorServiceId,
   type VendorServicesInput,
 } from "@/lib/vendorServices";
-import { BtnBack, BtnNext, DIET_NAMES, Sheet, stallCategoryName } from "@/components/vendor/portalUi";
+import { BtnBack, BtnNext, DIET_NAMES, DIET_NAMES_HI, Sheet, stallCategoryName } from "@/components/vendor/portalUi";
 
 type Tab = "dashboard" | "services" | "orders" | "calendar";
 interface OrdersPayload {
@@ -134,15 +135,20 @@ function Icon({ name, size = 18, className }: { name: IconName; size?: number; c
  *  and Reviews are hidden for launch — flip the flags in
  *  src/lib/vendorDashboardFlags.ts to bring one back (see
  *  docs/HIDDEN_SURFACES_BACKLOG.md). */
-const SOON: { label: string; icon: IconName; toast: string }[] = [
-  ...(SHOW_FINANCES_TAB ? [{ label: "Finances", icon: "wallet" as IconName, toast: "Partner finances & payouts — Coming Soon" }] : []),
-  ...(SHOW_REVIEWS_TAB ? [{ label: "Reviews", icon: "star" as IconName, toast: "Customer reviews & ratings — Coming Soon" }] : []),
+const SOON: { label: string; labelHi: string; icon: IconName; toast: string; toastHi: string }[] = [
+  ...(SHOW_FINANCES_TAB ? [{ label: "Finances", labelHi: "वित्त", icon: "wallet" as IconName, toast: "Partner finances & payouts — Coming Soon", toastHi: "पार्टनर वित्त और भुगतान — जल्द आ रहा है" }] : []),
+  ...(SHOW_REVIEWS_TAB ? [{ label: "Reviews", labelHi: "समीक्षाएं", icon: "star" as IconName, toast: "Customer reviews & ratings — Coming Soon", toastHi: "ग्राहक समीक्षाएं और रेटिंग — जल्द आ रहा है" }] : []),
 ];
 /** Business profile + statutory KYC live in the onboarding wizard (steps 1–2),
  *  which reopens pre-filled for a registered vendor. */
 const PROFILE_HREF = "/vendor/register";
 const TIER_LABEL: Record<string, string> = { Silver: "Silver / Bhoj City", Gold: "Gold / Bhoj Signature", Platinum: "Platinum / Bhoj Royale" };
-const BREADCRUMB: Record<Tab, string> = { dashboard: "Dashboard Home", services: "My Services", orders: "Orders", calendar: "Calendar" };
+const BREADCRUMB: Record<Tab, [string, string]> = {
+  dashboard: ["Dashboard Home", "डैशबोर्ड होम"],
+  services: ["My Services", "मेरी सेवाएं"],
+  orders: ["Orders", "ऑर्डर"],
+  calendar: ["Calendar", "कैलेंडर"],
+};
 
 /* Shared surface styles (handover: .metric-card / .health-card / .feed-panel). */
 const CARD = "rounded-card border border-cream/30 bg-white shadow-card";
@@ -229,7 +235,13 @@ export default function VendorDashboard() {
       body: JSON.stringify({ action, ...(reason ? { reason } : {}) }),
     }).catch(() => null);
     const d = await r?.json().catch(() => ({}));
-    flash(r?.ok ? (action === "accept" ? "Booking accepted & capacity confirmed." : "Booking declined — the customer has been told and the Bhojpatra team will follow up.") : d?.error || "Could not update booking.");
+    flash(
+      r?.ok
+        ? action === "accept"
+          ? t("Booking accepted & capacity confirmed.", "बुकिंग स्वीकार हो गई और क्षमता पक्की हो गई।")
+          : t("Booking declined — the customer has been told and the Bhojpatra team will follow up.", "बुकिंग मना कर दी गई — ग्राहक को बता दिया गया है और Bhojpatra टीम आगे संपर्क करेगी।")
+        : d?.error || t("Could not update booking.", "बुकिंग अपडेट नहीं हो सकी।"),
+    );
     if (r?.ok) {
       setReview(null);
       setDeclining(null);
@@ -241,13 +253,13 @@ export default function VendorDashboard() {
   // the customer will be told.
   const [declining, setDeclining] = useState<VendorOrderSummary | null>(null);
 
-  const name = vendor?.business || fallbackName || "Your Business";
+  const name = vendor?.business || fallbackName || t("Your Business", "आपका बिज़नेस");
   // What the vendor opted into at onboarding drives every service-specific
   // surface below; the rest is hidden (see src/lib/vendorServices.ts).
   const opted = useMemo(() => optedServices(vendor ?? prefill), [vendor, prefill]);
   // Feast bands (Silver / Gold / Platinum) only exist for a Feast vendor.
   const tier = opted.ids.includes("feast") && vendor?.tiers?.length ? sortTiers(vendor.tiers).slice(-1)[0] : undefined;
-  const diet = vendor?.dietaryOffering ? DIET_NAMES[vendor.dietaryOffering] : undefined;
+  const diet = vendor?.dietaryOffering ? t(DIET_NAMES[vendor.dietaryOffering], DIET_NAMES_HI[vendor.dietaryOffering]) : undefined;
   // Live = approved, or a live vendor's edit pending review while their last
   // approved listing stays up (same rule as `publishedView` on the server).
   const live =
@@ -256,7 +268,7 @@ export default function VendorDashboard() {
   const status = vendorStatus(vendor, live, application);
   const services = useMemo(() => buildServices(vendor, opted), [vendor, opted]);
   const configured = services.filter((s) => s.configured);
-  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const initials = (vendor?.business || fallbackName || "Your Business").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   // Upcoming = confirmed events from today onward, soonest first.
   const today = new Date(now).setHours(0, 0, 0, 0);
@@ -283,15 +295,15 @@ export default function VendorDashboard() {
     await logout();
     window.location.href = "/";
   };
-  const openNotifications = () => (pending ? setReview(pending) : flash("No new booking notifications."));
+  const openNotifications = () => (pending ? setReview(pending) : flash(t("No new booking notifications.", "कोई नई बुकिंग सूचना नहीं।")));
 
   // The Calendar is the Single Stall availability — it only exists for a vendor
   // who opted into Single Stall.
   const nav: { id: Tab; label: string; icon: IconName; count?: number; soft?: boolean }[] = [
-    { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-    { id: "services", label: "My Services", icon: "services", count: configured.length, soft: true },
-    { id: "orders", label: "Orders", icon: "orders", count: orders.pending.length },
-    ...(opted.ids.includes("stall") ? [{ id: "calendar" as Tab, label: "Calendar", icon: "calendar" as IconName }] : []),
+    { id: "dashboard", label: t("Dashboard", "डैशबोर्ड"), icon: "dashboard" },
+    { id: "services", label: t("My Services", "मेरी सेवाएं"), icon: "services", count: configured.length, soft: true },
+    { id: "orders", label: t("Orders", "ऑर्डर"), icon: "orders", count: orders.pending.length },
+    ...(opted.ids.includes("stall") ? [{ id: "calendar" as Tab, label: t("Calendar", "कैलेंडर"), icon: "calendar" as IconName }] : []),
   ];
   // A tab the vendor can't see is never rendered, however `tab` got set (a
   // stale selection, a future ?tab= link): fall back to the first visible one.
@@ -327,20 +339,20 @@ export default function VendorDashboard() {
             <CreamLogo className="h-9 w-[142px]" />
           </Link>
           <span className="mt-1.5 inline-block rounded bg-ink/30 px-[7px] py-0.5 text-[9.5px] font-bold uppercase tracking-[1.5px] text-white">
-            Vendor Portal
+            {t("Vendor Portal", "वेंडर पोर्टल")}
           </span>
           <div className="mt-3.5 rounded-lg border border-cream/20 bg-ink/20 px-3 py-2.5">
             <div className="truncate text-sm font-bold text-white">{name}</div>
             <div className="mt-1 flex items-center gap-1.5 text-[11px] text-cream">
               <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-cream shadow-[0_0_0_2px_rgba(240,208,158,0.4)]" />
-              {live ? "Active Partner" : status.label}
+              {live ? t("Active Partner", "सक्रिय पार्टनर") : t(status.label, status.labelHi)}
             </div>
             {(diet || tier) && (
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {diet && <span className="rounded-[3px] bg-white/20 px-1.5 py-px text-[9.5px] font-bold text-white">{diet}</span>}
                 {tier && (
                   <span className="rounded-[3px] bg-cream px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-maroon">
-                    {tier} Tier
+                    {t(`${tier} Tier`, `${tier} टियर`)}
                   </span>
                 )}
               </div>
@@ -381,12 +393,12 @@ export default function VendorDashboard() {
             <button
               key={s.label}
               type="button"
-              onClick={() => flash(s.toast)}
+              onClick={() => flash(t(s.toast, s.toastHi))}
               className="flex items-center gap-3 rounded-control px-3 py-[9px] text-left text-[13.5px] font-semibold text-cream/90 hover:bg-white/10 hover:text-white"
             >
               <Icon name={s.icon} />
-              <span className="flex-1">{s.label}</span>
-              <span className="rounded-[3px] bg-ink/25 px-[5px] py-0.5 text-[9px] font-bold uppercase tracking-[0.5px] text-cream/80">Soon</span>
+              <span className="flex-1">{t(s.label, s.labelHi)}</span>
+              <span className="rounded-[3px] bg-ink/25 px-[5px] py-0.5 text-[9px] font-bold uppercase tracking-[0.5px] text-cream/80">{t("Soon", "जल्द")}</span>
             </button>
           ))}
           <Link
@@ -394,30 +406,30 @@ export default function VendorDashboard() {
             className="flex items-center gap-3 rounded-control px-3 py-[9px] text-left text-[13.5px] font-semibold text-cream/90 hover:bg-white/10 hover:text-white"
           >
             <Icon name="shield" />
-            <span className="flex-1">Profile & KYC</span>
+            <span className="flex-1">{t("Profile & KYC", "प्रोफ़ाइल और KYC")}</span>
           </Link>
         </nav>
 
         <div className="flex flex-col gap-1.5 border-t border-cream/15 px-3 py-3.5">
           <a href="/contact" className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-semibold text-cream hover:bg-white/10 hover:text-white">
             <Icon name="help" size={16} />
-            Partner Helpdesk
+            {t("Partner Helpdesk", "पार्टनर हेल्पडेस्क")}
           </a>
           {SHOW_EDIT_MENU_SERVICES_LINK && (
             <button type="button" onClick={editServices} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs font-semibold text-cream hover:bg-white/10 hover:text-white">
               <Icon name="edit" size={16} />
-              Edit Menu & Services
+              {t("Edit Menu & Services", "मेन्यू और सेवाएं बदलें")}
             </button>
           )}
           {SHOW_EDIT_BUSINESS_PROFILE_LINK && (
             <Link href={PROFILE_HREF} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs font-semibold text-cream hover:bg-white/10 hover:text-white">
               <Icon name="note" size={16} />
-              Edit Business Profile
+              {t("Edit Business Profile", "बिज़नेस प्रोफ़ाइल बदलें")}
             </Link>
           )}
           <button type="button" onClick={signOut} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-xs font-semibold text-cream hover:bg-white/10 hover:text-white">
             <Icon name="logout" size={16} />
-            Sign out
+            {t("Sign out", "साइन आउट")}
           </button>
         </div>
       </aside>
@@ -427,15 +439,16 @@ export default function VendorDashboard() {
         {/* Desktop topbar */}
         <header className="sticky top-0 z-20 hidden h-[60px] items-center justify-between border-b border-cream/30 bg-white/95 px-6 backdrop-blur-md lg:flex">
           <div className="flex items-center gap-2 text-[13.5px]">
-            <span className="text-ink/60">Vendor Portal</span>
+            <span className="text-ink/60">{t("Vendor Portal", "वेंडर पोर्टल")}</span>
             <span className="text-cream">/</span>
-            <span className="font-bold">{BREADCRUMB[activeTab]}</span>
+            <span className="font-bold">{t(...BREADCRUMB[activeTab])}</span>
           </div>
           <div className="flex items-center gap-3">
+            <LanguageToggle />
             <BellButton dot={orders.pending.length > 0} onClick={openNotifications} />
             <a
               href="/account/profile"
-              title="Account"
+              title={t("Account", "खाता")}
               className="flex items-center gap-2 rounded-full border border-cream/30 bg-white py-[3px] pl-[5px] pr-3"
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-maroon text-[11px] font-bold text-cream">{initials}</span>
@@ -451,7 +464,10 @@ export default function VendorDashboard() {
             <img src="/bhojpatra-logo.png" alt="Bhojpatra" className="h-6 w-auto shrink-0" />
             <span className="truncate border-l border-cream/60 pl-2.5 text-[13px] font-bold">{name}</span>
           </div>
-          <BellButton dot={orders.pending.length > 0} onClick={openNotifications} bare />
+          <div className="flex shrink-0 items-center gap-1">
+            <LanguageToggle />
+            <BellButton dot={orders.pending.length > 0} onClick={openNotifications} bare />
+          </div>
         </header>
 
         {toast && (
@@ -523,7 +539,7 @@ export default function VendorDashboard() {
           className={cn("flex flex-1 flex-col items-center justify-center gap-[3px] text-[10px] font-bold", moreOpen ? "text-maroon" : "text-ink/60")}
         >
           <Icon name="more" size={20} />
-          More
+          {t("More", "और")}
         </button>
       </nav>
 
@@ -536,11 +552,12 @@ export default function VendorDashboard() {
 }
 
 function BellButton({ dot, onClick, bare }: { dot: boolean; onClick: () => void; bare?: boolean }) {
+  const { t } = useLang();
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={dot ? "New booking notification" : "Notifications"}
+      aria-label={dot ? t("New booking notification", "नई बुकिंग की सूचना") : t("Notifications", "सूचनाएं")}
       className={cn(
         "relative flex items-center justify-center text-ink",
         bare ? "h-10 w-10" : "h-[38px] w-[38px] rounded-control border border-cream/30 bg-white hover:bg-cream/15",
@@ -565,39 +582,63 @@ function MoreSheet({
   onEdit: () => void;
   onSignOut: () => void;
 }) {
+  const { t, lang, setLang } = useLang();
   if (!open) return null;
   const row = "flex min-h-[48px] w-full items-center gap-3 border-b border-cream/30 px-1 text-left text-sm font-semibold text-ink";
   return (
-    <Sheet open onClose={onClose} eyebrow="Vendor Portal" title="More">
+    <Sheet open onClose={onClose} eyebrow={t("Vendor Portal", "वेंडर पोर्टल")} title={t("More", "और")}>
+      {/* Language: a segmented switch (a dropdown would be clipped by the sheet's scroll area). */}
+      <div className={cn(row, "justify-between")}>
+        <span>{t("Language", "भाषा")}</span>
+        <span role="group" aria-label={t("Language", "भाषा")} className="flex overflow-hidden rounded-full border border-maroon/40">
+          {(
+            [
+              ["en", "English"],
+              ["hi", "हिंदी"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              lang={id}
+              aria-pressed={lang === id}
+              onClick={() => setLang(id)}
+              className={cn("min-h-[40px] px-4 text-[13px] font-bold", lang === id ? "bg-maroon text-cream" : "bg-white text-maroon")}
+            >
+              {label}
+            </button>
+          ))}
+        </span>
+      </div>
       {SOON.map((s) => (
-        <button key={s.label} type="button" onClick={() => onSoon(s.toast)} className={row}>
+        <button key={s.label} type="button" onClick={() => onSoon(t(s.toast, s.toastHi))} className={row}>
           <Icon name={s.icon} className="text-maroon" />
-          <span className="flex-1">{s.label}</span>
-          <span className="rounded-[3px] bg-cream/40 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.5px] text-ink/70">Soon</span>
+          <span className="flex-1">{t(s.label, s.labelHi)}</span>
+          <span className="rounded-[3px] bg-cream/40 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.5px] text-ink/70">{t("Soon", "जल्द")}</span>
         </button>
       ))}
       <Link href={PROFILE_HREF} className={row}>
         <Icon name="shield" className="text-maroon" />
-        Profile & KYC
+        {t("Profile & KYC", "प्रोफ़ाइल और KYC")}
       </Link>
       <a href="/contact" className={row}>
         <Icon name="help" className="text-maroon" />
-        Partner Helpdesk
+        {t("Partner Helpdesk", "पार्टनर हेल्पडेस्क")}
       </a>
       {SHOW_EDIT_MENU_SERVICES_LINK && (
         <button type="button" onClick={onEdit} className={row}>
           <Icon name="edit" className="text-maroon" />
-          Edit Menu & Services
+          {t("Edit Menu & Services", "मेन्यू और सेवाएं बदलें")}
         </button>
       )}
       {SHOW_EDIT_BUSINESS_PROFILE_LINK && (
         <Link href={PROFILE_HREF} className={row}>
           <Icon name="note" className="text-maroon" />
-          Edit Business Profile
+          {t("Edit Business Profile", "बिज़नेस प्रोफ़ाइल बदलें")}
         </Link>
       )}
       <button type="button" onClick={onSignOut} className={cn(row, "border-b-0 text-maroon")}>
-        Sign out
+        {t("Sign out", "साइन आउट")}
       </button>
     </Sheet>
   );
@@ -685,7 +726,7 @@ interface HomeCtx {
   services: ServiceCard[];
   galleryCount: number;
   /** Application / listing status shown in the banner. */
-  status: { label: string; note: string };
+  status: VendorStatus;
   onReview: (o: VendorOrderSummary) => void;
   onDecline: (o: VendorOrderSummary) => void;
   onPrep: (o: VendorOrderSummary) => void;
@@ -727,10 +768,10 @@ function useHomeStats({ vendor, orders, galleryCount, opted }: Pick<HomeCtx, "ve
     ? t(`${named.map((n) => n.en).join(" & ")} published`, `${named.map((n) => n.hi).join(" और ")} प्रकाशित`)
     : t("Choose your services & publish them", "अपनी सेवाएं चुनें और प्रकाशित करें");
   const checklist: { done: boolean; label: string; weight: number }[] = [
-    { done: Boolean(vendor?.about && vendor?.business), label: "Business bio & contact phone verified", weight: 30 },
-    { done: Boolean(vendor?.verified), label: "GST & FSSAI statutory documents submitted", weight: 25 },
+    { done: Boolean(vendor?.about && vendor?.business), label: t("Business bio & contact phone verified", "बिज़नेस परिचय और फ़ोन नंबर सत्यापित"), weight: 30 },
+    { done: Boolean(vendor?.verified), label: t("GST & FSSAI statutory documents submitted", "GST और FSSAI दस्तावेज़ जमा"), weight: 25 },
     { done: opted.ids.some((id) => serviceHasContent(vendor, id)), label: packagesLabel, weight: 25 },
-    { done: galleryCount >= 3, label: "Upload 3 kitchen gallery photos (+20%)", weight: 20 },
+    { done: galleryCount >= 3, label: t("Upload 3 kitchen gallery photos (+20%)", "किचन की 3 फ़ोटो अपलोड करें (+20%)"), weight: 20 },
   ];
   const completeness = checklist.reduce((n, c) => n + (c.done ? c.weight : 0), 0);
   return { payout, rating, reviews, checklist, completeness };
@@ -755,47 +796,79 @@ function menuSpread(o: VendorOrderSummary, vendor: LiveVendorRecord | null) {
   return { dishes, counters };
 }
 
+/** Banner status. `label` (English) is also what the code compares against;
+ *  `labelHi` / `noteHi` are display-only. */
+interface VendorStatus {
+  label: string;
+  note: string;
+  labelHi: string;
+  noteHi: string;
+}
+
 /** The vendor's real onboarding outcome (not a perpetual "under review"). */
-function vendorStatus(
-  vendor: LiveVendorRecord | null,
-  live: boolean,
-  app: VendorApplicationView | null | undefined,
-): { label: string; note: string } {
+function vendorStatus(vendor: LiveVendorRecord | null, live: boolean, app: VendorApplicationView | null | undefined): VendorStatus {
   const city = vendor?.city || "your city";
+  const cityHi = vendor?.city || "आपके शहर";
   const reason = app?.reviewReason ? ` Reviewer note: “${app.reviewReason}”` : "";
+  const reasonHi = app?.reviewReason ? ` समीक्षक की टिप्पणी: “${app.reviewReason}”` : "";
   if (live) {
     return vendor?.moderation === "Pending"
       ? {
           label: "Live · Edits in Review",
           note: `Your approved listing stays live in ${city} while your latest changes are reviewed.`,
+          labelHi: "लाइव · बदलाव समीक्षा में",
+          noteHi: `आपके नए बदलावों की समीक्षा होने तक आपकी स्वीकृत लिस्टिंग ${cityHi} में लाइव रहेगी।`,
         }
       : {
           label: "Live on Marketplace",
           note: `Your kitchen profile is active and discoverable for bookings in ${city}.`,
+          labelHi: "मार्केटप्लेस पर लाइव",
+          noteHi: `आपकी किचन प्रोफ़ाइल सक्रिय है और ${cityHi} में बुकिंग के लिए दिख रही है।`,
         };
   }
   if (vendor?.moderation === "Hidden") {
-    return { label: "Hidden by Admin", note: "Your listing has been taken down. Please contact the Bhojpatra team." };
+    return {
+      label: "Hidden by Admin",
+      note: "Your listing has been taken down. Please contact the Bhojpatra team.",
+      labelHi: "एडमिन ने छिपाया",
+      noteHi: "आपकी लिस्टिंग हटा दी गई है। कृपया Bhojpatra टीम से संपर्क करें।",
+    };
   }
   switch (app?.stage) {
     case "changes-requested":
       return {
         label: "Changes Requested",
         note: `Our team needs a few updates before you can go live.${reason} Edit your registration and resubmit.`,
+        labelHi: "बदलाव मांगे गए",
+        noteHi: `लाइव होने से पहले हमारी टीम को कुछ बदलाव चाहिए।${reasonHi} अपना रजिस्ट्रेशन बदलें और फिर से जमा करें।`,
       };
     case "rejected":
-      return { label: "Application Not Approved", note: `Your application was not approved.${reason}` };
+      return {
+        label: "Application Not Approved",
+        note: `Your application was not approved.${reason}`,
+        labelHi: "आवेदन स्वीकृत नहीं हुआ",
+        noteHi: `आपका आवेदन स्वीकृत नहीं हुआ।${reasonHi}`,
+      };
     case "verified":
-      return { label: "Verified · Menu in Review", note: "Your KYC is verified. Your menu goes live once it's approved." };
+      return {
+        label: "Verified · Menu in Review",
+        note: "Your KYC is verified. Your menu goes live once it's approved.",
+        labelHi: "सत्यापित · मेन्यू समीक्षा में",
+        noteHi: "आपका KYC सत्यापित है। मेन्यू स्वीकृत होते ही आप लाइव हो जाएंगे।",
+      };
     case "pending":
       return {
         label: "Pending Review",
         note: "Your application is under review (12–24h). You'll go live once KYC and menus are verified.",
+        labelHi: "समीक्षा बाकी",
+        noteHi: "आपके आवेदन की समीक्षा चल रही है (12–24 घंटे)। KYC और मेन्यू सत्यापित होते ही आप लाइव हो जाएंगे।",
       };
     default:
       return {
         label: "Registration Incomplete",
         note: "Finish and submit your registration to be reviewed and listed on Bhojpatra.",
+        labelHi: "रजिस्ट्रेशन अधूरा",
+        noteHi: "Bhojpatra पर समीक्षा और लिस्टिंग के लिए अपना रजिस्ट्रेशन पूरा करके जमा करें।",
       };
   }
 }
@@ -804,6 +877,7 @@ function vendorStatus(
  *  while the rest of the listing stays live. Names come from the vendor's own
  *  menu (the stored dish key is lowercased). */
 function DisapprovedNotice({ vendor, opted }: { vendor: LiveVendorRecord | null; opted: OptedServices }) {
+  const { t } = useLang();
   const review = vendor?.contentReview;
   if (!vendor || !review) return null;
   // Only what the vendor actually sells: stalls & stall dishes need Single
@@ -823,12 +897,19 @@ function DisapprovedNotice({ vendor, opted }: { vendor: LiveVendorRecord | null;
     const name = named.get(key);
     return name ? [{ name, reason: m.reason }] : [];
   });
-  const rows = [...stalls.map((x) => ({ ...x, kind: "Stall" })), ...dishes.map((x) => ({ ...x, kind: "Dish" }))];
+  const rows = [...stalls.map((x) => ({ ...x, kind: t("Stall", "स्टॉल") })), ...dishes.map((x) => ({ ...x, kind: t("Dish", "डिश") }))];
   if (!rows.length) return null;
   return (
     <div className="mt-2.5 rounded-lg border border-maroon/40 bg-white px-3 py-2.5">
-      <p className="text-[12.5px] font-bold text-maroon">Not approved by Bhojpatra ({rows.length})</p>
-      <p className="text-[11.5px] text-ink/65">Hidden from customers. Update them in My Services and our team will review again.</p>
+      <p className="text-[12.5px] font-bold text-maroon">
+        {t("Not approved by Bhojpatra", "Bhojpatra ने स्वीकृत नहीं किया")} ({rows.length})
+      </p>
+      <p className="text-[11.5px] text-ink/65">
+        {t(
+          "Hidden from customers. Update them in My Services and our team will review again.",
+          "ये ग्राहकों से छिपे हैं। इन्हें मेरी सेवाएं में बदलें, हमारी टीम फिर से समीक्षा करेगी।",
+        )}
+      </p>
       <ul className="mt-1.5 space-y-1">
         {rows.map((r) => (
           <li key={`${r.kind}:${r.name}`} className="text-[12px] text-ink">
@@ -842,6 +923,7 @@ function DisapprovedNotice({ vendor, opted }: { vendor: LiveVendorRecord | null;
 }
 
 function StatusPills({ label, tier, diet }: { label: string; tier?: string; diet?: string }) {
+  // `label` arrives already translated.
   return (
     <>
       <span className={cn(PILL, "border border-maroon bg-white text-maroon")}>
@@ -862,11 +944,29 @@ function StatusPills({ label, tier, diet }: { label: string; tier?: string; diet
 function DesktopHome(ctx: HomeCtx) {
   const { vendor, tier, diet, live, orders, upcoming, next, days, pending, services, onReview, onDecline, onPrep, go } = ctx;
   const { payout, rating, reviews, checklist, completeness } = useHomeStats(ctx);
+  const { t } = useLang();
+  const events = (n: number) => t(`${n} Event${n === 1 ? "" : "s"}`, `${n} इवेंट`);
   const metrics: [string, IconName, string, string][] = [
-    ["Upcoming Bookings", "event", `${upcoming.length} Event${upcoming.length === 1 ? "" : "s"}`, upcoming[0] ? `Next: ${fmtDate(upcoming[0])}` : "No events scheduled"],
-    ["Completed Events", "check", `${orders.completed.length} Event${orders.completed.length === 1 ? "" : "s"}`, "Lifetime events"],
-    ...(SHOW_REVIEWS_TAB ? [["Average Rating", "star", rating ? `★ ${rating}` : "★ —", reviews ? `Based on ${reviews} reviews` : "No reviews yet"] as [string, IconName, string, string]] : []),
-    ...(SHOW_FINANCES_TAB ? [["Pending Payout", "wallet", inr(payout), "Completed events, awaiting settlement"] as [string, IconName, string, string]] : []),
+    [
+      t("Upcoming Bookings", "आने वाली बुकिंग"),
+      "event",
+      events(upcoming.length),
+      upcoming[0] ? t(`Next: ${fmtDate(upcoming[0])}`, `अगला: ${fmtDate(upcoming[0])}`) : t("No events scheduled", "कोई इवेंट तय नहीं"),
+    ],
+    [t("Completed Events", "पूरे हुए इवेंट"), "check", events(orders.completed.length), t("Lifetime events", "अब तक के इवेंट")],
+    ...(SHOW_REVIEWS_TAB
+      ? [
+          [
+            t("Average Rating", "औसत रेटिंग"),
+            "star",
+            rating ? `★ ${rating}` : "★ —",
+            reviews ? t(`Based on ${reviews} reviews`, `${reviews} समीक्षाओं के आधार पर`) : t("No reviews yet", "अभी कोई समीक्षा नहीं"),
+          ] as [string, IconName, string, string],
+        ]
+      : []),
+    ...(SHOW_FINANCES_TAB
+      ? [[t("Pending Payout", "बाकी भुगतान"), "wallet", inr(payout), t("Completed events, awaiting settlement", "पूरे हुए इवेंट, भुगतान बाकी")] as [string, IconName, string, string]]
+      : []),
   ];
 
   return (
@@ -874,17 +974,17 @@ function DesktopHome(ctx: HomeCtx) {
       {/* 1. Operational status banner */}
       <section className={cn(CARD, "px-[18px] py-3")}>
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPills label={ctx.status.label} tier={tier} diet={diet} />
+          <StatusPills label={t(ctx.status.label, ctx.status.labelHi)} tier={tier} diet={diet} />
         </div>
-        <p className="mt-2 text-[12.5px] text-ink/65">{ctx.status.note}</p>
+        <p className="mt-2 text-[12.5px] text-ink/65">{t(ctx.status.note, ctx.status.noteHi)}</p>
         <DisapprovedNotice vendor={vendor} opted={ctx.opted} />
         {!live && ctx.status.label !== "Pending Review" && ctx.status.label !== "Hidden by Admin" && (
-          <Link href="/vendor/register" className="mt-1 inline-block text-[12.5px] font-bold text-maroon hover:underline">
-            Open registration →
+          <Link href="/vendor/register" className="mr-5 mt-1 inline-block text-[12.5px] font-bold text-maroon hover:underline">
+            {t("Open registration →", "रजिस्ट्रेशन खोलें →")}
           </Link>
         )}
         <Link href={PROFILE_HREF} className="mt-2 inline-block text-[12.5px] font-bold text-maroon hover:underline">
-          {vendor?.verified ? "Profile & Compliance →" : "Complete Profile & KYC →"}
+          {vendor?.verified ? t("Profile & Compliance →", "प्रोफ़ाइल और अनुपालन →") : t("Complete Profile & KYC →", "प्रोफ़ाइल और KYC पूरा करें →")}
         </Link>
       </section>
 
@@ -897,20 +997,23 @@ function DesktopHome(ctx: HomeCtx) {
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-[14.5px] font-bold">
-                {orders.pending.length} new booking request{orders.pending.length > 1 ? "s" : ""} require{orders.pending.length > 1 ? "" : "s"} kitchen confirmation
-                <span className="rounded-full bg-maroon px-[7px] py-px text-[10.5px] font-extrabold uppercase text-cream">Action Needed in 24h</span>
+                {t(
+                  `${orders.pending.length} new booking request${orders.pending.length > 1 ? "s" : ""} require${orders.pending.length > 1 ? "" : "s"} kitchen confirmation`,
+                  `${orders.pending.length} नए बुकिंग अनुरोध पर किचन की पुष्टि चाहिए`,
+                )}
+                <span className="rounded-full bg-maroon px-[7px] py-px text-[10.5px] font-extrabold uppercase text-cream">{t("Action Needed in 24h", "24 घंटे में जवाब दें")}</span>
               </div>
               <p className="mt-0.5 text-[12.5px] text-ink/65">
-                {[title(pending), fmtDate(pending), `${pending.guests} Guests`, place(pending), pkg(pending)].filter(Boolean).join(" · ")}
+                {[title(pending), fmtDate(pending), t(`${pending.guests} Guests`, `${pending.guests} मेहमान`), place(pending), pkg(pending)].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2.5">
             <button type="button" onClick={() => onReview(pending)} className="rounded-control bg-maroon px-4 py-2 text-[13px] font-bold text-cream hover:shadow-brand">
-              Review Booking
+              {t("Review Booking", "बुकिंग देखें")}
             </button>
             <button type="button" onClick={() => onDecline(pending)} className="rounded-control border border-cream/60 px-3.5 py-2 text-[13px] font-semibold hover:bg-cream/15">
-              Decline
+              {t("Decline", "मना करें")}
             </button>
           </div>
         </section>
@@ -937,20 +1040,24 @@ function DesktopHome(ctx: HomeCtx) {
       {/* 5. Bottom split */}
       <section className="grid grid-cols-[1.6fr_1fr] items-start gap-5">
         <div className={cn(CARD, "flex flex-col gap-4 p-5")}>
-          <PanelHeader title="Active Booking Pipeline" action="View Orders & Archives →" onAction={() => go("orders")} />
+          <PanelHeader title={t("Active Booking Pipeline", "चालू बुकिंग")} action={t("View Orders & Archives →", "ऑर्डर और पुराने रिकॉर्ड देखें →")} onAction={() => go("orders")} />
           <BookingList list={upcoming.slice(0, 5)} onOpen={onPrep} />
         </div>
 
         <div className="flex flex-col gap-4">
           <div className={cn(CARD, "flex flex-col gap-2.5 p-[18px]")}>
-            <PanelHeader title="Services & Catalog Health" action={`Manage (${services.length}) →`} onAction={() => go("services")} />
+            <PanelHeader
+              title={t("Services & Catalog Health", "सेवाएं और कैटलॉग")}
+              action={t(`Manage (${services.length}) →`, `प्रबंधित करें (${services.length}) →`)}
+              onAction={() => go("services")}
+            />
             {services.map((s, i) => (
               <div key={s.key} className="flex items-center justify-between gap-3 border-b border-cream/20 pb-[7px] text-[12.5px] last:border-b-0 last:pb-0">
                 <span className="shrink-0">
-                  {i + 1}. {s.title}
+                  {i + 1}. {t(s.title, s.titleHi)}
                 </span>
                 <strong className={cn("truncate text-right", !s.configured ? "font-semibold text-ink/50" : s.key === "feast" ? "text-maroon" : "text-ink")}>
-                  {s.configured ? s.detail : "Not Configured · Add +"}
+                  {s.configured ? s.detail : t("Not Configured · Add +", "सेट नहीं · जोड़ें +")}
                 </strong>
               </div>
             ))}
@@ -958,7 +1065,7 @@ function DesktopHome(ctx: HomeCtx) {
 
           <div className={cn(CARD, "flex flex-col gap-2.5 p-[18px]")}>
             <div className="flex items-center justify-between">
-              <h2 className="font-sans text-base font-extrabold">Profile Completeness</h2>
+              <h2 className="font-sans text-base font-extrabold">{t("Profile Completeness", "प्रोफ़ाइल कितनी पूरी है")}</h2>
               <strong className="text-sm text-maroon">{completeness}%</strong>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-cream/30">
@@ -1005,12 +1112,13 @@ function NextEventSpotlight({
   onPrep: (o: VendorOrderSummary) => void;
   go: (t: Tab) => void;
 }) {
+  const { t } = useLang();
   const shell = "relative flex flex-col gap-[18px] overflow-hidden rounded-hero border border-cream bg-white p-6 shadow-card";
   const bar = <span className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-maroon to-cream" aria-hidden />;
   const eyebrow = (
     <div className="mb-1 flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[1.2px] text-maroon">
       <Icon name="star" size={12} />
-      Next Upcoming Event Commitment
+      {t("Next Upcoming Event Commitment", "अगला पक्का इवेंट")}
     </div>
   );
   if (!next) {
@@ -1019,7 +1127,7 @@ function NextEventSpotlight({
         {bar}
         <div>
           {eyebrow}
-          <p className="text-sm text-ink/60">No confirmed events yet. New booking requests will appear here.</p>
+          <p className="text-sm text-ink/60">{t("No confirmed events yet. New booking requests will appear here.", "अभी कोई पक्का इवेंट नहीं। नए बुकिंग अनुरोध यहाँ दिखेंगे।")}</p>
         </div>
       </section>
     );
@@ -1027,9 +1135,9 @@ function NextEventSpotlight({
   const { dishes, counters } = menuSpread(next, vendor);
   const shown = dishes.slice(0, 5);
   const logistics: [IconName, string, string, string][] = [
-    ["event", "Event Date & Time", fmtLong(next), servingLine(next)],
-    ["pin", "Serving Venue", next.venue || next.city, next.venue ? next.city : ""],
-    ["people", "Headcount & Format", `${next.guests} Guests Confirmed`, pkg(next)],
+    ["event", t("Event Date & Time", "इवेंट की तारीख और समय"), fmtLong(next), servingLine(next)],
+    ["pin", t("Serving Venue", "परोसने की जगह"), next.venue || next.city, next.venue ? next.city : ""],
+    ["people", t("Headcount & Format", "मेहमान और फ़ॉर्मेट"), t(`${next.guests} Guests Confirmed`, `${next.guests} मेहमान पक्के`), pkg(next)],
   ];
   return (
     <section className={shell}>
@@ -1042,7 +1150,7 @@ function NextEventSpotlight({
         {days !== null && (
           <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-maroon/10 px-3 py-[5px] text-xs font-extrabold text-maroon">
             <Icon name="clock" size={14} />
-            {days === 0 ? "Next Event Today" : `Next Event in ${days} Day${days === 1 ? "" : "s"}`}
+            {days === 0 ? t("Next Event Today", "अगला इवेंट आज") : t(`Next Event in ${days} Day${days === 1 ? "" : "s"}`, `अगला इवेंट ${days} दिन में`)}
           </span>
         )}
       </div>
@@ -1064,7 +1172,7 @@ function NextEventSpotlight({
 
       {(dishes.length > 0 || counters.length > 0) && (
         <div className="flex flex-col gap-2">
-          <div className="text-xs font-bold uppercase tracking-[0.5px] text-ink/65">Itemized Menu Spread Assigned to Your Kitchen:</div>
+          <div className="text-xs font-bold uppercase tracking-[0.5px] text-ink/65">{t("Itemized Menu Spread Assigned to Your Kitchen:", "आपकी किचन को दिया गया मेन्यू:")}</div>
           <div className="flex flex-wrap gap-2">
             {shown.map((d) => (
               <span key={d.name} className="inline-flex items-center gap-1.5 rounded-md border border-cream/30 bg-white px-2.5 py-[5px] text-xs text-ink/80">
@@ -1074,7 +1182,7 @@ function NextEventSpotlight({
             ))}
             {dishes.length > shown.length && (
               <span className="inline-flex items-center rounded-md border border-cream/30 bg-cream/30 px-2.5 py-[5px] text-xs font-bold text-ink/80">
-                +{dishes.length - shown.length} More Dishes
+                {t(`+${dishes.length - shown.length} More Dishes`, `+${dishes.length - shown.length} और डिश`)}
               </span>
             )}
             {counters.map((c) => (
@@ -1090,14 +1198,14 @@ function NextEventSpotlight({
         <div className="flex items-start gap-2 rounded-md border-l-[3px] border-l-maroon bg-cream/20 px-3.5 py-2.5 text-[12.5px] text-ink/80">
           <Icon name="note" size={16} className="mt-px" />
           <div>
-            <strong>Host Special Instructions:</strong> &ldquo;{next.note}&rdquo;
+            <strong>{t("Host Special Instructions:", "मेज़बान के खास निर्देश:")}</strong> &ldquo;{next.note}&rdquo;
           </div>
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2.5 border-t border-cream/30 pt-2">
         <button type="button" onClick={() => go("orders")} className="rounded-control border border-cream/60 px-3.5 py-2 text-[13px] font-semibold hover:bg-cream/15">
-          View All Orders
+          {t("View All Orders", "सभी ऑर्डर देखें")}
         </button>
         <button
           type="button"
@@ -1105,7 +1213,7 @@ function NextEventSpotlight({
           className="inline-flex items-center gap-2 rounded-control bg-maroon px-[18px] py-[9px] text-[13px] font-bold text-cream shadow-brand hover:-translate-y-px"
         >
           <Icon name="print" size={16} />
-          View Kitchen Prep Sheet
+          {t("View Kitchen Prep Sheet", "किचन प्रेप शीट देखें")}
         </button>
       </div>
     </section>
@@ -1114,6 +1222,10 @@ function NextEventSpotlight({
 
 function MobileHome(ctx: HomeCtx) {
   const { tier, diet, orders, upcoming, next, days, pending, onReview, onPrep } = ctx;
+  const { t } = useLang();
+  // Same destinations as the desktop status card ("Open registration" /
+  // "Complete Profile & KYC"), as one full-width button on phones.
+  const needsRegistration = !ctx.live && ctx.status.label !== "Pending Review" && ctx.status.label !== "Hidden by Admin";
   const { payout, rating, reviews } = useHomeStats(ctx);
   const line = "flex items-start gap-1.5";
 
@@ -1123,7 +1235,7 @@ function MobileHome(ctx: HomeCtx) {
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cream/30 bg-white px-2.5 py-2 text-[11px] font-bold">
         <span className="flex items-center gap-1 text-maroon">
           <span className="h-[7px] w-[7px] rounded-full bg-maroon" />
-          {ctx.status.label}
+          {t(ctx.status.label, ctx.status.labelHi)}
         </span>
         {diet && (
           <span className="flex items-center gap-1">
@@ -1134,19 +1246,32 @@ function MobileHome(ctx: HomeCtx) {
         {tier && <span className="rounded-[3px] bg-cream px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-maroon">{tier}</span>}
       </div>
       <DisapprovedNotice vendor={ctx.vendor} opted={ctx.opted} />
+      {needsRegistration ? (
+        <Button href="/vendor/register" fullWidth>
+          {t("Finish my registration →", "मेरा रजिस्ट्रेशन पूरा करें →")}
+        </Button>
+      ) : !ctx.vendor?.verified ? (
+        <Button href={PROFILE_HREF} fullWidth>
+          {t("Complete Profile & KYC →", "प्रोफ़ाइल और KYC पूरा करें →")}
+        </Button>
+      ) : (
+        <Link href={PROFILE_HREF} className="tap self-start text-[12.5px] font-bold text-maroon hover:underline">
+          {t("Profile & Compliance →", "प्रोफ़ाइल और अनुपालन →")}
+        </Link>
+      )}
 
       {/* Urgent alert */}
       {pending && (
         <div className="flex flex-col gap-2 rounded-[10px] border border-l-[3.5px] border-cream/30 border-l-maroon bg-white p-3">
           <div className="flex items-center gap-1.5 text-[13px] font-extrabold">
             <Icon name="alert" className="text-maroon" />
-            {orders.pending.length} Booking Request{orders.pending.length > 1 ? "s" : ""} Pending
+            {t(`${orders.pending.length} Booking Request${orders.pending.length > 1 ? "s" : ""} Pending`, `${orders.pending.length} बुकिंग अनुरोध बाकी`)}
           </div>
           <p className="text-[11.5px] leading-snug text-ink/65">
-            {[title(pending), fmtDate(pending, { day: "numeric", month: "short" }), `${pending.guests} Guests`, pending.city].filter(Boolean).join(" · ")}
+            {[title(pending), fmtDate(pending, { day: "numeric", month: "short" }), t(`${pending.guests} Guests`, `${pending.guests} मेहमान`), pending.city].filter(Boolean).join(" · ")}
           </p>
           <button type="button" onClick={() => onReview(pending)} className="w-full rounded-control bg-maroon py-2.5 text-[13px] font-bold text-cream">
-            Review Booking (Action Needed)
+            {t("Review Booking (Action Needed)", "बुकिंग देखें (जवाब ज़रूरी)")}
           </button>
         </div>
       )}
@@ -1154,9 +1279,9 @@ function MobileHome(ctx: HomeCtx) {
       {/* Spotlight */}
       <div className="flex flex-col gap-2.5 rounded-[14px] border border-cream bg-white p-3.5">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-extrabold uppercase tracking-[1.2px] text-maroon">Next Commitment</span>
+          <span className="text-[11px] font-extrabold uppercase tracking-[1.2px] text-maroon">{t("Next Commitment", "अगला इवेंट")}</span>
           {next && days !== null && (
-            <span className="rounded-full bg-maroon/10 px-2 py-[3px] text-[10.5px] font-extrabold text-maroon">{days === 0 ? "Today" : `In ${days} Day${days === 1 ? "" : "s"}`}</span>
+            <span className="rounded-full bg-maroon/10 px-2 py-[3px] text-[10.5px] font-extrabold text-maroon">{days === 0 ? t("Today", "आज") : t(`In ${days} Day${days === 1 ? "" : "s"}`, `${days} दिन में`)}</span>
           )}
         </div>
         {next ? (
@@ -1180,14 +1305,14 @@ function MobileHome(ctx: HomeCtx) {
               <div className={line}>
                 <Icon name="people" size={15} className="mt-px text-maroon" />
                 <span>
-                  <strong>{next.guests} Guests</strong>
+                  <strong>{t(`${next.guests} Guests`, `${next.guests} मेहमान`)}</strong>
                   {pkg(next) ? ` (${pkg(next)})` : ""}
                 </span>
               </div>
             </div>
             {next.note && (
               <div className="rounded-md bg-cream/20 px-2.5 py-2 text-[11.5px]">
-                <strong>Special:</strong> {next.note}
+                <strong>{t("Special:", "खास:")}</strong> {next.note}
               </div>
             )}
             <button
@@ -1196,11 +1321,11 @@ function MobileHome(ctx: HomeCtx) {
               className="flex w-full items-center justify-center gap-2 rounded-control bg-maroon py-2.5 text-[13px] font-bold text-cream shadow-brand"
             >
               <Icon name="print" size={15} />
-              View Kitchen Prep Sheet
+              {t("View Kitchen Prep Sheet", "किचन प्रेप शीट देखें")}
             </button>
           </>
         ) : (
-          <p className="text-[12.5px] text-ink/60">No confirmed events yet. New booking requests will appear here.</p>
+          <p className="text-[12.5px] text-ink/60">{t("No confirmed events yet. New booking requests will appear here.", "अभी कोई पक्का इवेंट नहीं। नए बुकिंग अनुरोध यहाँ दिखेंगे।")}</p>
         )}
       </div>
 
@@ -1209,10 +1334,26 @@ function MobileHome(ctx: HomeCtx) {
       <div className="grid grid-cols-2 gap-2">
         {(
           [
-            ["Active Orders", String(upcoming.length), upcoming[0] ? `Next: ${fmtDate(upcoming[0], { day: "numeric", month: "short" })}` : "None scheduled", false],
-            ...(SHOW_FINANCES_TAB ? [["Pending Payout", inrCompact(payout), "Awaiting settlement", true] as [string, string, string, boolean]] : []),
-            ...(SHOW_REVIEWS_TAB ? [["Rating", rating ? `★ ${rating}` : "★ —", reviews ? `${reviews} reviews` : "No reviews yet", false] as [string, string, string, boolean]] : []),
-            ["Completed", String(orders.completed.length), "Lifetime events", false],
+            [
+              t("Active Orders", "चालू ऑर्डर"),
+              String(upcoming.length),
+              upcoming[0]
+                ? t(`Next: ${fmtDate(upcoming[0], { day: "numeric", month: "short" })}`, `अगला: ${fmtDate(upcoming[0], { day: "numeric", month: "short" })}`)
+                : t("None scheduled", "कुछ तय नहीं"),
+              false,
+            ],
+            ...(SHOW_FINANCES_TAB ? [[t("Pending Payout", "बाकी भुगतान"), inrCompact(payout), t("Awaiting settlement", "भुगतान बाकी"), true] as [string, string, string, boolean]] : []),
+            ...(SHOW_REVIEWS_TAB
+              ? [
+                  [
+                    t("Rating", "रेटिंग"),
+                    rating ? `★ ${rating}` : "★ —",
+                    reviews ? t(`${reviews} reviews`, `${reviews} समीक्षाएं`) : t("No reviews yet", "अभी कोई समीक्षा नहीं"),
+                    false,
+                  ] as [string, string, string, boolean],
+                ]
+              : []),
+            [t("Completed", "पूरे हुए"), String(orders.completed.length), t("Lifetime events", "अब तक के इवेंट"), false],
           ] as [string, string, string, boolean][]
         ).map(([label, value, sub, red]) => (
           <div key={label} className="flex flex-col gap-0.5 rounded-lg border border-cream/30 bg-white p-2.5">
@@ -1225,7 +1366,7 @@ function MobileHome(ctx: HomeCtx) {
 
       {/* Upcoming schedule */}
       <div className="rounded-card border border-cream/30 bg-white p-3.5">
-        <div className="mb-2 text-[13.5px] font-extrabold">Upcoming Schedule</div>
+        <div className="mb-2 text-[13.5px] font-extrabold">{t("Upcoming Schedule", "आने वाला शेड्यूल")}</div>
         {upcoming.length ? (
           <ul className="flex flex-col gap-2">
             {upcoming.slice(0, 5).map((o) => (
@@ -1244,7 +1385,7 @@ function MobileHome(ctx: HomeCtx) {
             ))}
           </ul>
         ) : (
-          <p className="text-xs text-ink/55">No confirmed bookings yet.</p>
+          <p className="text-xs text-ink/55">{t("No confirmed bookings yet.", "अभी कोई पक्की बुकिंग नहीं।")}</p>
         )}
       </div>
     </div>
@@ -1269,7 +1410,7 @@ function BookingList({ list, onOpen }: { list: VendorOrderSummary[]; onOpen?: (o
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-bold">{title(o)}</span>
-              <span className="mt-0.5 block text-[11.5px] text-ink/60">{[place(o), `${o.guests} Guests`, pkg(o)].filter(Boolean).join(" · ")}</span>
+              <span className="mt-0.5 block text-[11.5px] text-ink/60">{[place(o), t(`${o.guests} Guests`, `${o.guests} मेहमान`), pkg(o)].filter(Boolean).join(" · ")}</span>
             </span>
             <span className={cn(PILL, "shrink-0 bg-maroon text-cream")}>Confirmed</span>
           </button>
@@ -1285,6 +1426,19 @@ const BUILDER_ID = "vendor-menu-builder";
 function ServicesHub({ services, opted, onEdit }: { services: ServiceCard[]; opted: OptedServices; onEdit: () => void }) {
   const active = services.filter((s) => s.configured).length;
   const canConfigure = SHOW_ADD_CONFIGURE_SERVICES_CTA && SHOW_MENU_BUILDER;
+  const { t } = useLang();
+  if (services.length === 0) {
+    return (
+      <EmptyState
+        title={t("No services yet", "अभी कोई सेवा नहीं")}
+        message={t(
+          "Pick what you offer — catering, live stalls, Baina boxes and more — so customers can find and book you.",
+          "चुनें कि आप क्या देते हैं — कैटरिंग, लाइव स्टॉल, बैना बॉक्स और बहुत कुछ — ताकि ग्राहक आपको ढूंढकर बुक कर सकें।",
+        )}
+        action={<Button href="/vendor/register">{t("Set up your services", "अपनी सेवाएं सेट करें")}</Button>}
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

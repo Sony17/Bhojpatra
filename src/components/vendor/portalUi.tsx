@@ -11,12 +11,19 @@
 
 import { useEffect, type ReactNode } from "react";
 import { cn } from "@/components/ui/cn";
+import { useLang } from "@/lib/i18n";
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 
 export const DIET_NAMES: Record<VendorDietaryOffering, string> = {
   veg: "Pure Veg",
   "non-veg": "Non-Veg Only",
   both: "Both Veg & Non-Veg",
+};
+
+export const DIET_NAMES_HI: Record<VendorDietaryOffering, string> = {
+  veg: "शुद्ध शाकाहारी",
+  "non-veg": "केवल मांसाहारी",
+  both: "शाकाहारी और मांसाहारी दोनों",
 };
 
 /** Stall category labels (handover PREDEFINED_STALL_CATEGORIES). */
@@ -75,6 +82,7 @@ export function Sheet({
   /** Overrides the backdrop's stacking (e.g. above a z-[90] Drawer). */
   overlayClassName?: string;
 }) {
+  const { t } = useLang();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -111,7 +119,7 @@ export function Sheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close", "बंद करें")}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink/60 hover:bg-cream/30"
           >
             ✕
