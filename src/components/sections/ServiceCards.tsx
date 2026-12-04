@@ -139,7 +139,7 @@ export default function ServiceCards() {
                   className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/75 via-black/30 to-transparent"
                 />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5 sm:p-5">
-                  <span className="min-w-0 text-home-sm font-bold leading-tight text-white sm:text-home-md">{s.title}</span>
+                  <span className="min-w-0 font-display text-home-sm leading-tight text-white sm:text-home-md">{s.title}</span>
                   <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-maroon transition-transform duration-300 group-hover:translate-x-0.5 sm:flex">
                     <ArrowIcon className="h-4 w-4" />
                   </span>

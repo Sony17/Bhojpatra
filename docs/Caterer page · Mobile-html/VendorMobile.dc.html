@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Caterer page · Mobile</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Yatra+One&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B3121B;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+.scroll{scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+</style>
+</helmet>
+<div style="width:390px;height:1050px;position:relative;overflow:hidden;background:#F5F3F0;font-family:Inter,system-ui,sans-serif;color:#1C1C1C">
+
+<!-- TOP BAR -->
+<div style="background:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #EFEFEF">
+<a href="#" aria-label="Back" style="width:36px;height:36px;border-radius:50%;background:#F5F3F0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<span style="flex:1"></span>
+<button aria-label="Share" style="width:36px;height:36px;border:0;border-radius:50%;background:#F5F3F0;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1C1C1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></button>
+<button aria-label="Save" onClick="{{toggleFav}}" style="width:36px;height:36px;border:0;border-radius:50%;background:#F5F3F0;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 24 24" fill="{{favFill}}" stroke="#B3121B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z"></path></svg></button>
+</div>
+
+<!-- HERO -->
+<section style="background:#fff;padding:12px 16px 14px">
+<div style="display:flex;gap:12px;align-items:center">
+<div style="width:96px;height:72px;flex-shrink:0;border-radius:12px;background:#F7EEE3;display:flex;align-items:center;justify-content:center;padding:6px;box-sizing:border-box"><img src="./assets/468bca6c93cbfbec63c1dbf1235a60d1.jpg" alt="Banarasia Buffet Art logo" style="width:100%;border-radius:4px"></div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;align-items:center;gap:6px"><h1 style="margin:0;font-size:18px;font-weight:800;line-height:1.2">Banarasia Buffet Art</h1></div>
+<div style="font-size:12px;color:#5F5F5F;margin-top:2px">Lucknow · <span style="color:#1E6B30;font-weight:700">✓ Verified</span></div>
+<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:#3A3A3A"><span style="background:#1E7B34;color:#fff;font-weight:700;border-radius:5px;padding:2px 6px">4.0 ★</span>500 Google reviews</div>
+</div>
+</div>
+<div class="scroll" style="display:flex;gap:6px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;font-size:11.5px">
+<span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Banarasi Chaat</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Mughlai</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Awadhi</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">North Indian</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Tandoori</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Indo-Chinese</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">South Indian</span><span style="flex:0 0 auto;background:#F7F5F2;border-radius:6px;padding:4px 8px">Sweets</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center">
+<div style="border:1px solid #EFEFEF;border-radius:10px;padding:7px 4px"><b style="font-size:14px">₹170</b><div style="font-size:10.5px;color:#5F5F5F">per plate</div></div>
+<div style="border:1px solid #EFEFEF;border-radius:10px;padding:7px 4px"><b style="font-size:14px">100+</b><div style="font-size:10.5px;color:#5F5F5F">guests</div></div>
+<div style="border:1px solid #EFEFEF;border-radius:10px;padding:7px 4px"><b style="font-size:14px">3 days</b><div style="font-size:10.5px;color:#5F5F5F">book ahead</div></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:10px">
+<a href="#" style="flex:1;height:40px;border:1px solid #CFE6D4;border-radius:10px;color:#1E6B30;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E7B34" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.8 7L4 20l1.1-4.6A8 8 0 1121 12z"></path></svg>WhatsApp</a>
+<a href="#" style="flex:1;height:40px;border:1px solid #E3E3E3;border-radius:10px;color:#1C1C1C;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center">Compare</a>
+<a href="#" style="flex:1.3;height:40px;border:1.5px solid #B3121B;border-radius:10px;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center">Check dates</a>
+</div>
+</section>
+
+<!-- STICKY TABS -->
+<div role="tablist" aria-label="Caterer sections" class="scroll" style="position:sticky;top:0;z-index:3;background:#fff;border-top:1px solid #F1EEEA;border-bottom:1px solid #EFEFEF;display:flex;gap:20px;overflow-x:auto;padding:0 16px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="5">
+<button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="flex:0 0 auto;border:0;background:none;padding:12px 0 9px;font-size:13.5px;font-weight:{{t.weight}};color:{{t.fg}};border-bottom:3px solid {{t.line}}">{{t.label}}</button>
+</sc-for>
+</div>
+
+<div style="padding:12px 16px 0">
+<!-- MENU TAB: accordions -->
+<sc-if value="{{isMenu}}" hint-placeholder-val="{{ true }}">
+<div style="background:#FFF4E0;border:1px solid #F1DDB8;border-radius:10px;padding:8px 11px;font-size:11.5px;color:#5A3B10;line-height:1.4">Add-on prices per plate on the ₹170 base · not in Silver package</div>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="6">
+<div style="background:#fff;border:1px solid #EFEFEF;border-radius:14px">
+<button aria-expanded="{{c.exp}}" onClick="{{c.toggle}}" style="width:100%;border:0;background:none;padding:13px 14px;display:flex;align-items:center;gap:8px;text-align:left;color:#1C1C1C">
+<span style="flex:1"><b style="font-size:15px">{{c.name}}</b><span style="display:block;font-size:11.5px;color:#5F5F5F;margin-top:1px">{{c.count}} items · <b style="color:#B3121B">+{{c.addLabel}}/plate</b></span></span>
+<span style="font-size:18px;color:#5F5F5F">{{c.icon}}</span>
+</button>
+<sc-if value="{{c.open}}" hint-placeholder-val="{{ false }}">
+<ul style="list-style:none;margin:0;padding:0 14px 8px">
+<sc-for list="{{c.items}}" as="it" hint-placeholder-count="3"><li style="display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px dashed #EEE7E0;font-size:13.5px"><span aria-label="Veg" style="width:12px;height:12px;border:1.5px solid #1E7B34;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0"><span style="width:4px;height:4px;border-radius:50%;background:#1E7B34"></span></span>{{it}}</li></sc-for>
+</ul>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- BAINA TAB -->
+<sc-if value="{{isBaina}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{boxes}}" as="b" hint-placeholder-count="3">
+<div style="background:#fff;border:1px solid #EFEFEF;border-radius:14px;padding:10px;display:flex;gap:10px">
+<img src="{{b.img}}" alt="{{b.name}}" style="width:96px;height:96px;object-fit:cover;border-radius:10px;flex-shrink:0">
+<div style="flex:1;min-width:0">
+<b style="font-size:14px;line-height:1.25">{{b.name}}</b>
+<p style="margin:3px 0 0;font-size:11.5px;color:#5F5F5F;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{b.items}}</p>
+<div role="radiogroup" aria-label="Box size" style="display:flex;gap:5px;margin-top:7px">
+<sc-for list="{{b.sizeOpts}}" as="o" hint-placeholder-count="2"><button role="radio" aria-checked="{{o.sel}}" onClick="{{o.pick}}" style="height:28px;padding:0 9px;border-radius:14px;border:1px solid {{o.border}};background:{{o.bg}};color:{{o.fg}};font-size:11.5px;font-weight:700">{{o.lab}}</button></sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+<b style="font-size:15px">{{b.price}}</b>
+<sc-if value="{{b.noQty}}" hint-placeholder-val="{{ true }}"><button onClick="{{b.add}}" style="height:34px;padding:0 16px;border-radius:9px;border:1px solid #E3C1C3;background:#fff;color:#B3121B;font-weight:800;font-size:13px">ADD</button></sc-if>
+<sc-if value="{{b.hasQty}}" hint-placeholder-val="{{ false }}"><span style="display:flex;align-items:center;height:34px;border-radius:9px;background:#B3121B;color:#fff"><button aria-label="Remove one" onClick="{{b.sub}}" style="width:30px;height:34px;border:0;background:none;color:#fff;font-size:16px;font-weight:800">−</button><b style="min-width:16px;text-align:center">{{b.qty}}</b><button aria-label="Add one" onClick="{{b.add}}" style="width:30px;height:34px;border:0;background:none;color:#fff;font-size:16px;font-weight:800">+</button></span></sc-if>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- COUNTERS TAB -->
+<sc-if value="{{isCounters}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{counters}}" as="c" hint-placeholder-count="2">
+<div style="background:#fff;border:1px solid #EFEFEF;border-radius:14px;padding:13px 14px"><div style="display:flex;justify-content:space-between"><b style="font-size:15px">{{c.name}}</b><b style="color:#B3121B;font-size:13.5px">{{c.priceLabel}}</b></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><sc-for list="{{c.items}}" as="i" hint-placeholder-count="2"><span style="font-size:12px;background:#F7F5F2;border-radius:14px;padding:4px 10px">{{i}}</span></sc-for></div></div>
+</sc-for>
+</div>
+</sc-if>
+
+<!-- SERVICES TAB -->
+<sc-if value="{{isServices}}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #EFEFEF;border-radius:14px;padding:14px"><div style="display:flex;justify-content:space-between"><b style="font-size:14.5px">Crew, setup &amp; essentials</b><span style="font-size:12px;font-weight:700;color:#A15C00">Rate on request</span></div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin-top:10px;font-size:12.5px"><sc-for list="{{services}}" as="v" hint-placeholder-count="8"><span style="display:flex;gap:6px"><span style="color:#1E7B34;font-weight:800">✓</span>{{v}}</span></sc-for></div></div>
+</sc-if>
+
+<!-- REVIEWS TAB -->
+<sc-if value="{{isReviews}}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border:1px solid #EFEFEF;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:center"><div style="background:#1E7B34;color:#fff;border-radius:10px;padding:8px 12px;text-align:center"><div style="font-size:20px;font-weight:800">4.0</div><div style="font-size:10px">Google</div></div><div style="font-size:12.5px;color:#3A3A3A"><b style="color:#1C1C1C">No Bhojpatra reviews yet</b><br>They appear after completed bookings.</div></div>
+</sc-if>
+</div>
+
+<!-- STICKY BOOK BAR -->
+<div style="position:absolute;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -6px 18px rgba(0,0,0,.08);border-radius:16px 16px 0 0;padding:10px 14px 18px">
+<a href="#" style="height:54px;border-radius:12px;background:#B3121B;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px">
+<span style="display:flex;flex-direction:column"><span style="font-size:11.5px;opacity:.92">{{barSub}}</span><b style="font-size:16px">₹170 <span style="font-size:11px;font-weight:500">/ plate</span></b></span>
+<b style="font-size:15px">Book now →</b></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1050}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { tab: 'menu', size: {}, qty: {}, open: 'sweets', fav: false }; }
+  renderVals() {
+    const s = this.state;
+    const MENU = [
+      { id: 'sweets', name: 'Desserts & Sweets', add: 175, items: ['Gulab Jamun','Moong Dal Halwa','Chhena Payesh'] },
+      { id: 'live', name: 'Live Counters', add: 195, items: ['Paneer Tikka Masala','Soya Chaap (2 variety)'] },
+      { id: 'south', name: 'South Indian', add: 175, items: ['Rice Dosa (Masala & Paneer)','Rice Idli + Sambhar + Coconut Chutney'] },
+      { id: 'north', name: 'North Indian & Mughlai', add: 175, items: ['Veg Kabab with Ulte Tawe ka Paratha','Vegetable Biryani with Garlic Raita'] },
+      { id: 'chaat', name: 'Chaat', add: 170, items: ['Aloo Tikki','Matar Tikki Chaat','Pani Batashe / Pani Puri (2 flavours)'] },
+      { id: 'regional', name: 'Regional Specialties', add: 500, items: ['Coffee','Crispy Vegetable Cutlet','Classic French Fries','Kadhai Paneer (Rice Gravy)','Seasonal Mix Vegetable','Dal Tadka','Jeera Rice','Hot Puri & Bedhami Kachodi','Boondi Raita','Green Salad','Achar','Papad','Hot Gulab Jamun'] }
+    ];
+    const BOXES = [
+      { id: 'classic', name: 'Classic Baina Box', img: './assets/927e84949d3ceac1c5b820281c4d5956.jpg', items: 'Jodhpuri ladoo, balushahi, shindi dal khasta, kaju katli, shahi mix namkeen, choti mathri', sizes: [['¼ kg',400],['1 kg',750]] },
+      { id: 'signature', name: 'Banarasia Signature Box', img: './assets/2c300514b089594c8f75e84f3bb91425.jpg', items: 'Rose ladoo, orange kaju roll, kheer kadam, kaju katli, kaju kalash, shindi dal khasta, triangle mathri, mewa mix namkeen', sizes: [['¼ kg',650],['1 kg',1200]] },
+      { id: 'exotic', name: 'Exotic Baina Box', img: './assets/fe21492346f055b61752feb84230a250.jpg', items: 'Jodhpuri ladoo, chocolate ladoo, mewa bite, shindi dal khasta, kaju katli, balushahi, mini dal samosa, salted kaju & pista', sizes: [['¼ kg',1200],['500 g',1200],['1 kg',2350]] }
+    ];
+    const COUNTERS = [ { name: 'Pan Counter', price: 40, items: ['Banarasi Meetha Paan','Saada Paan'] }, { name: 'Chaat Station', price: 60, items: ['Golgappa / Pani Puri','Aloo Tikki Chaat','Papdi Chaat'] } ];
+    const SERVICES = ['Uniformed Stewards','Basic Serving Staff','Buffet Tables & Linens','Wooden Buffet Tables','Plain Table Covers','Basic Food Display','Acrylic Food Labels','Disposable Plates & Bowls','Drinking Water Bottles','Waste Bins','Dustbins & Garbage Collection'];
+    const inr = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+    const TABS = [['menu','Menu',MENU.length],['baina','Baina boxes',BOXES.length],['counters','Live counters',COUNTERS.length],['services','Services',SERVICES.length],['reviews','Reviews','']];
+    const tabs = TABS.map(([id,label,n]) => { const on = s.tab === id; return { id, label, n, sel: on ? 'true' : 'false', fg: on ? '#B3121B' : '#3A3A3A', line: on ? '#B3121B' : 'transparent', weight: on ? 800 : 600, pick: () => this.setState({ tab: id }) }; });
+    const boxes = BOXES.map((b) => {
+      const si = s.size[b.id] || 0;
+      return { ...b, price: inr(b.sizes[si][1]), unit: b.sizes[si][0],
+        sizeOpts: b.sizes.map(([lab], i) => ({ lab, sel: i === si ? 'true' : 'false', bg: i === si ? '#FFF5F5' : '#fff', fg: i === si ? '#B3121B' : '#3A3A3A', border: i === si ? '#B3121B' : '#DADADA', pick: () => this.setState({ size: { ...s.size, [b.id]: i } }) })),
+        qty: s.qty[b.id] || 0, hasQty: (s.qty[b.id] || 0) > 0, noQty: !(s.qty[b.id] || 0),
+        add: () => this.setState({ qty: { ...s.qty, [b.id]: (s.qty[b.id] || 0) + 1 } }),
+        sub: () => this.setState({ qty: { ...s.qty, [b.id]: Math.max(0, (s.qty[b.id] || 0) - 1) } }) };
+    });
+    const counters = COUNTERS.map(c => ({ ...c, priceLabel: inr(c.price) + ' / plate' }));
+    const boxCount = Object.values(s.qty).reduce((a, b) => a + b, 0);
+
+    const cats = MENU.map(c => { const open = s.open === c.id; return { ...c, count: c.items.length, addLabel: inr(c.add), open, exp: open ? 'true' : 'false', icon: open ? '−' : '+', toggle: () => this.setState({ open: open ? null : c.id }) }; });
+    return { tabs, cats, boxes, counters, services: SERVICES,
+      barSub: boxCount ? 'Single stall · ' + boxCount + ' baina box(es) added' : 'Single stall · min 100 guests',
+      isMenu: s.tab === 'menu', isBaina: s.tab === 'baina', isCounters: s.tab === 'counters', isServices: s.tab === 'services', isReviews: s.tab === 'reviews',
+      favFill: s.fav ? '#B3121B' : 'none', toggleFav: () => this.setState({ fav: !s.fav }) };
+  }
+}
+</script>
+</body>
+</html>

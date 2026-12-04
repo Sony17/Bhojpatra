@@ -13,7 +13,6 @@ import { money } from "@/components/admin/shared/money";
 import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { Button } from "@/components/ui";
 import { Wallet } from "@/components/admin/shared/icons";
-import { adminPayments, paymentsSummary } from "@/lib/admin/mockData";
 import type { AdminPayment } from "@/lib/admin/types";
 
 const PAGE_SIZE = 8;
@@ -132,8 +131,8 @@ export default function PaymentTracking() {
       />
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <StatCard icon={Wallet} label="Collected" value={money(paymentsSummary.collected + liveCollected)} />
-        <StatCard icon={Wallet} label="Advance" value={money(paymentsSummary.advance + liveCollected)} />
+        <StatCard icon={Wallet} label="Collected" value={money(liveCollected)} />
+        <StatCard icon={Wallet} label="Advance" value={money(liveCollected)} />
       </div>
 
       {verifyError && (
@@ -182,16 +181,15 @@ function TransactionsTab({
   }, [q, status, method]);
 
   // Real recorded transactions matching the current filters — what the CSV
-  // exports. The demo seed rows are display-only and never exported.
+  // exports.
   const liveFiltered = useMemo(() => live.filter(matches), [live, matches]);
 
-  // Live checkout payments shown ahead of the seeded history.
   const result = useMemo(() => {
-    const filtered = [...liveFiltered, ...adminPayments.filter(matches)];
+    const filtered = liveFiltered;
     const total = filtered.length;
     const start = (page - 1) * PAGE_SIZE;
     return { data: filtered.slice(start, start + PAGE_SIZE), page, pageSize: PAGE_SIZE, total };
-  }, [liveFiltered, matches, page]);
+  }, [liveFiltered, page]);
 
   const handleExport = () => {
     exportCsv(

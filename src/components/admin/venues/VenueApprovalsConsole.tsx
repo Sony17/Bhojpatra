@@ -261,6 +261,7 @@ export default function VenueApprovalsConsole() {
     {
       key: "actions",
       header: "Actions",
+      mobile: "footer",
       className: "text-right",
       headerClassName: "text-right",
       cell: (v) => (

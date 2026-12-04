@@ -71,10 +71,10 @@ export default function PartnerLanding() {
   const [submitted, setSubmitted] = useState(false);
 
   const stats: { value: string; label: string }[] = [
-    { value: "10,000+", label: t("Vendors", "वेंडर") },
-    { value: "500+", label: t("Cities", "शहर") },
+    { value: "500+", label: t("Caterers", "कैटरर") },
+    { value: "20+", label: t("Cities", "शहर") },
     { value: t("Zero", "शून्य"), label: t("Joining Fee", "जॉइनिंग फीस") },
-    { value: "1 Lakh+", label: t("Customers", "ग्राहक") },
+    { value: "10,000+", label: t("Celebrations", "आयोजन") },
   ];
 
   function update<K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) {
@@ -174,7 +174,7 @@ export default function PartnerLanding() {
             </p>
 
             {/* Stat strip — quiet, premium numbers instead of pill clutter. */}
-            <dl className="mt-12 flex flex-nowrap items-end gap-x-8 gap-y-4 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-x-10">
+            <dl className="mt-12 grid grid-cols-2 items-end gap-x-6 gap-y-4 min-[420px]:flex min-[420px]:flex-wrap min-[420px]:gap-x-8 sm:gap-x-10">
               {stats.map((s) => (
                 <div key={s.label} className="shrink-0">
                   <dt className="font-display text-2xl font-bold leading-none text-ink sm:text-3xl">

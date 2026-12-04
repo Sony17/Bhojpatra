@@ -17,6 +17,8 @@ import {
   DEFAULT_VENDOR_LEAD_DAYS,
 } from "@/lib/data";
 import FeastInterestPopup from "@/components/sections/FeastInterest";
+import { CuratedEnquiryPopup } from "@/components/sections/CuratedEnquiry";
+import { StallIcon, ClocheIcon, CrownIcon } from "@/components/sections/CateringOptions";
 import { FEAST_BOOKING_OPEN } from "@/lib/launchFlags";
 import { isoAfterDays } from "@/lib/bookingPricing";
 import { useLang } from "@/lib/i18n";
@@ -157,6 +159,11 @@ export default function Hero({
   const [guests, setGuests] = useState<string>(String(guestPresets[1]));
   const [feastInterestOpen, setFeastInterestOpen] = useState(false);
   const [service, setService] = useState<"catering" | "venue" | "baina" | "essentials">("catering");
+  // Catering tab: which of the three catering ways the visitor wants.
+  // The form stays the same; only where Explore takes them changes.
+  // Multi-Brand books on /book; Bhojpatra Special opens the enquiry form.
+  const [cateringKind, setCateringKind] = useState<"stall" | "multi" | "special">("stall");
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const feastInterestDefaultPackage =
     packages.find((p) => p.popular && p.id !== "custom")?.id ??
     packages.find((p) => p.id !== "custom")?.id ??
@@ -535,14 +542,25 @@ export default function Hero({
     id: l.id,
     name: lang === "hi" && l.nameHi ? l.nameHi : l.name,
   }));
-  const serviceCta =
+  const CATERING_KINDS = [
+    { id: "stall" as const, label: t("Single Brand Stall", "सिंगल ब्रांड स्टॉल"), short: t("Single Stall", "सिंगल स्टॉल"), Icon: StallIcon },
+    { id: "multi" as const, label: t("Multi-Brand Feast", "मल्टी-ब्रांड भोज"), short: t("Multi-Brand", "मल्टी-ब्रांड"), Icon: ClocheIcon },
+    { id: "special" as const, label: t("Bhojpatra Special", "भोजपत्र स्पेशल"), short: t("Bhojpatra Special", "भोजपत्र स्पेशल"), Icon: CrownIcon },
+  ];
+  const cateringCta: { label: string; href: string | null; onClick?: () => void } =
+    cateringKind === "stall"
+      ? { label: t("Book a Stall", "स्टॉल बुक करें"), href: `/book/stall?${bookParams.toString()}` }
+      : cateringKind === "multi"
+        ? { label: t("Plan Your Feast", "अपना भोज प्लान करें"), href: bookHref }
+        : { label: t("Get a Custom Plan", "कस्टम प्लान पाएं"), href: null, onClick: () => setEnquiryOpen(true) };
+  const serviceCta: { label: string; href: string | null; onClick?: () => void } =
     service === "venue"
       ? { label: t("Explore Venues", "वेन्यू देखें"), href: "/venues" }
       : service === "baina"
         ? { label: t("Explore Baina", "बैना देखें"), href: "/baina-box" }
         : service === "essentials"
           ? { label: t("Explore Essentials", "ज़रूरी सेवाएं देखें"), href: "/event-essentials" }
-          : { label: t("Explore Services", "सेवाएँ देखें"), href: FEAST_BOOKING_OPEN ? bookHref : null };
+          : cateringCta;
   // A tab picks the service and, with slides, crossfades the hero to that
   // service's photo (slides 0–3 follow tab order; see `slides`).
   const pickService = (id: (typeof SERVICE_TABS)[number]["id"]) => {
@@ -570,8 +588,8 @@ export default function Hero({
   // label turns red (§2.5). Border/colour/shadow only — a transform here
   // would trap the tile's dropdown in a new stacking context.
   const tile =
-    "group/tile flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2 py-1 transition-[border-color,box-shadow] duration-200 hover:border-maroon/40 focus-within:border-maroon/40 focus-within:shadow-[0_0_0_3px_rgba(185,32,37,0.2)] sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-3 lg:[&_button]:text-home-md lg:[&_button]:font-bold lg:[&_button]:text-ink";
-  const tileIcon = "hidden h-4 w-4 shrink-0 sm:block text-maroon sm:h-[18px] sm:w-[18px] lg:h-7 lg:w-7";
+    "group/tile flex min-w-0 items-center gap-2 rounded-lg border border-maroon/10 bg-white px-2 py-1 transition-[border-color,box-shadow] duration-200 hover:border-maroon/40 focus-within:border-maroon/40 focus-within:shadow-[0_0_0_3px_rgba(185,32,37,0.2)] sm:gap-2.5 sm:rounded-xl sm:px-3 sm:py-2.5 lg:flex-1 lg:gap-3 lg:px-4 lg:py-3 lg:[&_button]:text-home-sm lg:[&_button]:font-semibold lg:[&_button]:text-ink";
+  const tileIcon = "hidden h-4 w-4 shrink-0 sm:block text-maroon sm:h-[18px] sm:w-[18px] lg:h-5 lg:w-5";
   // Phones: the tile's icon names the field, so the label is screen-reader
   // only there — keeps the card short.
   const tileLabel =
@@ -579,7 +597,7 @@ export default function Hero({
   // Hover lifts 2px with a deeper shadow and nudges the icon; press 0.97;
   // a light sweep crosses it every 6s (CSS, paused off-screen).
   const ctaClass =
-    "btn-sheen hero-cta-sweep group/cta order-5 col-span-6 flex items-center justify-center gap-2 rounded-lg bg-maroon px-3 py-2 text-home-sm sm:order-none sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-home-sm font-bold tracking-wide text-white shadow-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:scale-[0.97] active:duration-100 sm:col-span-4 lg:ml-1 lg:shrink-0 lg:gap-2.5 lg:rounded-2xl lg:px-8 lg:py-4 lg:text-home-md lg:[&>svg]:h-6 lg:[&>svg]:w-6";
+    "btn-sheen hero-cta-sweep group/cta order-5 col-span-6 flex items-center justify-center gap-2 rounded-lg bg-maroon px-3 py-2 text-home-sm sm:order-none sm:gap-2 sm:rounded-xl sm:px-6 sm:py-3 sm:text-home-sm font-bold tracking-wide text-white shadow-brand transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-pop active:translate-y-0 active:scale-[0.97] active:duration-100 sm:col-span-4 lg:ml-1 lg:shrink-0 lg:gap-2 lg:rounded-xl lg:px-7 lg:py-3 lg:text-home-sm lg:[&>svg]:h-5 lg:[&>svg]:w-5";
   const ctaInner = (
     <>
       <svg aria-hidden="true" viewBox="0 0 24 24" className="relative z-[2] h-4 w-4 shrink-0 sm:h-4 sm:w-4 transition-transform duration-200 group-hover/cta:translate-x-[3px]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -588,7 +606,7 @@ export default function Hero({
       </svg>
       <span className="relative z-[2] whitespace-nowrap sm:hidden">{t("Explore", "देखें")}</span>
       {/* Keyed so the label re-enters (fade + rise) when the tab changes. */}
-      <span key={service} className="hero-cta-swap relative z-[2] hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
+      <span key={`${service}-${cateringKind}`} className="hero-cta-swap relative z-[2] hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
     </>
   );
 
@@ -613,7 +631,7 @@ export default function Hero({
               onClick={() => pickService(id)}
               onKeyDown={(e) => onTabKey(e, i)}
               style={{ "--i": i } as CSSProperties}
-              className={`hero-intro-tab relative isolate flex min-w-0 flex-auto items-center justify-center gap-1 rounded-t-lg border border-b-0 border-cream bg-white/90 px-1 py-1 text-home-sm font-bold sm:rounded-t-xl transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:flex-none sm:gap-1.5 sm:px-6 sm:py-2.5 sm:text-home-sm lg:gap-3 lg:rounded-t-2xl lg:px-9 lg:py-3.5 lg:text-home-md ${
+              className={`hero-intro-tab relative isolate flex min-w-0 flex-auto items-center justify-center gap-1 rounded-t-lg border border-b-0 border-cream bg-white/90 px-1 py-1 text-home-sm font-bold sm:rounded-t-xl transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:flex-none sm:gap-1.5 sm:px-6 sm:py-2.5 sm:text-home-sm lg:gap-2 lg:rounded-t-xl lg:px-7 lg:py-2.5 lg:text-home-sm ${
                 active ? "text-white" : "text-ink hover:text-maroon"
               }`}
             >
@@ -626,7 +644,7 @@ export default function Hero({
                   transition={ease.spring}
                 />
               )}
-              <Icon className="h-3 w-3 shrink-0 sm:h-4 sm:w-4 lg:h-6 lg:w-6" />
+              <Icon className="h-3 w-3 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" />
               <span className="whitespace-nowrap sm:hidden">{short}</span>
               <span className="hidden whitespace-nowrap sm:inline">{label}</span>
             </button>
@@ -638,8 +656,35 @@ export default function Hero({
         id="hero-service-panel"
         role="tabpanel"
         aria-labelledby={`hero-tab-${service}`}
-        className="hero-intro-bar grid grid-cols-12 gap-1 overflow-visible rounded-xl border border-white/40 bg-white/95 p-1 sm:rounded-2xl shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
+        className="hero-intro-bar grid grid-cols-12 gap-1 overflow-visible rounded-xl border border-white/40 bg-white/95 p-1 sm:rounded-2xl shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:flex-wrap lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
       >
+        {service === "catering" && (
+          <div
+            role="radiogroup"
+            aria-label={t("Choose how you want catering", "कैटरिंग का तरीका चुनें")}
+            className="order-0 col-span-12 grid grid-cols-3 gap-1 sm:col-span-4 sm:gap-2 lg:basis-full"
+          >
+            {CATERING_KINDS.map(({ id, label, short, Icon }) => {
+              const on = cateringKind === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setCateringKind(id)}
+                  className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-home-sm font-bold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 sm:[&>svg]:h-5 sm:[&>svg]:w-5 ${
+                    on ? "border-maroon bg-cream text-maroon" : "border-cream bg-white text-ink hover:border-maroon hover:text-maroon"
+                  }`}
+                >
+                  <Icon />
+                  <span className="break-words text-center leading-tight sm:hidden">{short}</span>
+                  <span className="hidden truncate sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className={`${tile} order-1 col-span-5 sm:order-none sm:col-span-1`}>
           <Sparkle className={tileIcon} />
           <div className="min-w-0 flex-1">
@@ -691,7 +736,7 @@ export default function Hero({
             {ctaInner}
           </a>
         ) : (
-          <button type="button" onClick={() => setFeastInterestOpen(true)} className={ctaClass}>
+          <button type="button" onClick={serviceCta.onClick ?? (() => setFeastInterestOpen(true))} className={ctaClass}>
             {ctaInner}
           </button>
         )}
@@ -837,7 +882,7 @@ export default function Hero({
           )}
           <motion.div style={{ y: parallax ? headY : 0, opacity: parallax ? headOpacity : 1 }}>
           {eyebrow && (
-            <p className="hero-intro-eyebrow mb-1 flex items-center gap-2.5 text-home-sm font-bold uppercase tracking-[0.22em] text-maroon sm:mb-3 sm:gap-4 sm:text-home-sm lg:mb-5 lg:gap-5 lg:text-home-md lg:tracking-[0.32em]">
+            <p className="hero-intro-eyebrow mb-1 flex items-center gap-2.5 text-home-sm font-semibold uppercase tracking-[0.22em] text-maroon sm:mb-3 sm:gap-4 sm:text-home-sm lg:mb-5 lg:gap-5 lg:text-home-sm lg:tracking-[0.24em]">
               <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-right bg-maroon/50 sm:w-14 lg:w-11" />
               {lang === "hi" ? eyebrow.hi : eyebrow.en}
               <span aria-hidden="true" className="hero-intro-rule h-px w-6 origin-left bg-maroon/50 sm:w-14 lg:w-16" />
@@ -847,7 +892,7 @@ export default function Hero({
               slide while the photo stays visible around it. White only. */}
           <h1 className="text-hero text-ink [text-shadow:0_0_1px_rgba(255,255,255,1),0_0_3px_rgba(255,255,255,1),0_0_8px_rgba(255,255,255,1),0_0_16px_rgba(255,255,255,0.95),0_0_28px_rgba(255,255,255,0.85),0_0_44px_rgba(255,255,255,0.6)]">
             {headlineTop && (
-              <span className="animate-rise delay-1 block max-w-2xl font-sans text-home-sm font-bold uppercase leading-relaxed tracking-[0.12em] text-ink sm:text-home-sm lg:text-home-md">
+              <span className="animate-rise delay-1 block max-w-2xl font-sans text-home-sm font-bold uppercase leading-relaxed tracking-[0.12em] text-ink sm:text-home-sm">
                 {lang === "hi" ? hero.headlineTopHi : hero.headlineTop}
               </span>
             )}
@@ -912,7 +957,7 @@ export default function Hero({
         </div>
 
         <motion.div
-          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-2.5 max-w-5xl sm:mt-9 lg:mt-12 lg:max-w-none`}
+          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-2.5 max-w-5xl sm:mt-9 lg:mt-24 lg:max-w-none`}
           style={{ y: parallax ? barY : 0 }}
         >
           {serviceTabs ? tabbedBar : bookingBar}
@@ -967,6 +1012,20 @@ export default function Hero({
         )}
       </div>
     </section>
+    <CuratedEnquiryPopup
+      open={enquiryOpen}
+      onClose={() => setEnquiryOpen(false)}
+      context={{
+        occasion: isOtherOccasion
+          ? customOccasion.trim() || undefined
+          : occasionList.find((o) => o.id === occasionId)?.name,
+        city: isOtherCity
+          ? customCity.trim() || undefined
+          : locations.find((l) => l.id === cityId)?.name,
+        eventDate: date ? toYmd(date) : undefined,
+        guests,
+      }}
+    />
     {!FEAST_BOOKING_OPEN && (
       <FeastInterestPopup
         open={feastInterestOpen}
@@ -984,7 +1043,7 @@ const POPULAR: { en: string; hi: string; href: string; icon: ReactNode }[] = [
   {
     en: "Wedding Catering",
     hi: "शादी कैटरिंग",
-    href: "/landing/catering",
+    href: "/catering",
     icon: <path d="M3 17.5h18M4.5 17.5a7.5 7.5 0 0 1 15 0M12 10V8M10.5 8h3" />,
   },
   {
@@ -1055,7 +1114,7 @@ export function PopularSearches({ className = "", inHero = true }: { className?:
         </svg>
         <span className="sr-only">{t("Popular searches", "लोकप्रिय खोजें")}</span>
       </span>
-      <span className="hidden shrink-0 text-home-sm font-bold text-maroon sm:inline lg:text-home-md">
+      <span className="hidden shrink-0 text-home-sm font-bold text-maroon sm:inline">
         {t("Popular searches:", "लोकप्रिय खोजें:")}
       </span>
       <ul

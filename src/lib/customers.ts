@@ -3,9 +3,7 @@
  *
  * Backs the admin "Customer Management" console. Persisted to Postgres (Neon) or
  * a local JSON file via the shared `createStore` helper — the same idiom as
- * `vendorApplications.ts`. The list is seeded once from the former mock data
- * (`src/lib/admin/mockData.ts`) on the first empty read, so the console keeps
- * its content with no manual migration.
+ * `vendorApplications.ts`. It starts empty — no demo customers are seeded.
  */
 import { randomUUID } from "crypto";
 import { createStore } from "@/lib/store";
@@ -15,7 +13,6 @@ import type {
   CustomerStatus,
   Paginated,
 } from "@/lib/admin/types";
-import { adminCustomers as SEED_CUSTOMERS } from "@/lib/admin/mockData";
 
 /** The stored shape — the admin projection plus bookkeeping fields. A deleted
  *  customer keeps its row (audit) but is hidden from the console. */
@@ -51,17 +48,10 @@ export function newCustomerId(): string {
   return `CU-${randomUUID().slice(0, 6).toUpperCase()}`;
 }
 
-/** Read every customer, seeding the store from the mock list the first time it
- *  is empty. Returns live (non-deleted filtering is left to `queryCustomers`). */
+/** Read every customer. Returns live (non-deleted filtering is left to
+ *  `queryCustomers`). The name is kept for existing callers; nothing is seeded. */
 export async function ensureSeededCustomers(): Promise<CustomerRecord[]> {
-  const rows = await store.list();
-  if (rows.length) return rows;
-  const seeded: CustomerRecord[] = SEED_CUSTOMERS.map((c) => ({
-    ...c,
-    createdAt: new Date().toISOString(),
-  }));
-  await store.upsertMany(seeded);
-  return seeded;
+  return store.list();
 }
 
 /** Filtered, paginated projection for the admin console. Ported verbatim from

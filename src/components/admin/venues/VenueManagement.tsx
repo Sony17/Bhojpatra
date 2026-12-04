@@ -190,6 +190,7 @@ export default function VenueManagement() {
     {
       key: "actions",
       header: "Actions",
+      mobile: "footer",
       className: "text-right",
       headerClassName: "text-right",
       cell: (v) => (

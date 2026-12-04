@@ -185,7 +185,7 @@ export default function BrandSelect({
                       : "text-ink hover:bg-cream/40"
                   }`}
                 >
-                  <span className="truncate">{label(o)}</span>
+                  <span className="min-w-0 break-words leading-snug">{label(o)}</span>
                 </button>
               </li>
             );

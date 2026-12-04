@@ -36,7 +36,7 @@ interface Enquiry {
 
 const SOURCE_LABELS: Record<string, string> = {
   "contact-page": "Contact page",
-  "custom-package": "Custom package",
+  "custom-package": "Multi-Brand / Special",
   "feast-package-interest": "Feast package",
 };
 
@@ -245,7 +245,7 @@ export default function Enquiries() {
       key: "guests",
       header: "Guests",
       cell: (e) =>
-        e.source === "feast-package-interest" && e.guests != null ? (
+        e.guests != null ? (
           <span className="text-ink-soft">{e.guests}</span>
         ) : (
           <span className="text-ink-soft">—</span>

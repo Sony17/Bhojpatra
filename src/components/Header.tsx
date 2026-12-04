@@ -236,7 +236,9 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const nav = links ?? headerNavLinks;
   const { lang } = useLang();
   const pathname = usePathname();
-  const isHome = pathname === "/" || pathname === "/home-recreate" || pathname === "/ui-backup";
+  const isHome = pathname === "/" || pathname === "/ui-backup";
+  // Pages whose full-bleed hero runs up under the floating header (no gap).
+  const overlayHeader = isHome || pathname === "/catering";
   const session = useSession();
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);
@@ -345,7 +347,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
     <>
       <header
         className={
-          (isHome ? "fixed " : "sticky ") +
+          (overlayHeader ? "fixed " : "sticky ") +
           "inset-x-0 top-[calc(20px+var(--safe-top))] z-50 transition-transform duration-300 ease-in-out " +
           (visible ? "translate-y-0" : "-translate-y-[200%]")
         }

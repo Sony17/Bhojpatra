@@ -21,9 +21,9 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["city", "cities", "location", "where", "area", "serve", "available", "near", "शहर", "लोकेशन", "कहाँ", "कहां"],
     answer:
-      "We cover 500+ cities across India — including Lucknow, Delhi, Mumbai, Bengaluru, Kolkata, Hyderabad, Jaipur and Pune. Tell us your city and we'll match you with trusted local caterers.",
+      "We serve 20+ cities across India — including Lucknow, Delhi, Mumbai, Bengaluru, Kolkata, Hyderabad, Jaipur and Pune. Tell us your city and we'll match you with trusted local caterers.",
     answerHi:
-      "हम पूरे भारत में 500+ शहरों में सेवा देते हैं — लखनऊ, दिल्ली, मुंबई, बेंगलुरु, कोलकाता, हैदराबाद, जयपुर और पुणे सहित। अपना शहर बताएं और हम आपको भरोसेमंद स्थानीय कैटरर से जोड़ देंगे।",
+      "हम पूरे भारत में 20+ शहरों में सेवा देते हैं — लखनऊ, दिल्ली, मुंबई, बेंगलुरु, कोलकाता, हैदराबाद, जयपुर और पुणे सहित। अपना शहर बताएं और हम आपको भरोसेमंद स्थानीय कैटरर से जोड़ देंगे।",
   },
   {
     keywords: ["occasion", "wedding", "haldi", "mehndi", "tilak", "engagement", "reception", "birthday", "corporate", "event", "party", "अवसर", "शादी", "हल्दी", "मेहंदी", "बर्थडे", "पार्टी"],
@@ -42,9 +42,9 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["vendor", "specialist", "caterer", "verified", "trust", "safe", "quality", "review", "वेंडर", "स्पेशलिस्ट", "वेरिफाइड", "समीक्षा", "भरोसा"],
     answer:
-      "Every one of our 10,000+ caterers is verified and rated by real customers (we average 4.8/5 across 1 Lakh+ happy customers). You can compare menus and reviews before you choose.",
+      "Every one of our 500+ caterers is verified and rated by real customers (we average 4.8/5 across 10,000+ happy celebrations). You can compare menus and reviews before you choose.",
     answerHi:
-      "हमारे 10,000+ कैटरर में से हर एक वेरिफाइड है और असली ग्राहकों द्वारा रेट किया गया है (1 लाख+ खुश ग्राहकों में औसत 4.8/5)। चुनने से पहले आप मेन्यू और समीक्षाओं की तुलना कर सकते हैं।",
+      "हमारे 500+ कैटरर में से हर एक वेरिफाइड है और असली ग्राहकों द्वारा रेट किया गया है (10,000+ खुशहाल आयोजनों में औसत 4.8/5)। चुनने से पहले आप मेन्यू और समीक्षाओं की तुलना कर सकते हैं।",
   },
   {
     keywords: ["contact", "call", "phone", "human", "talk", "agent", "support", "whatsapp", "help", "संपर्क", "कॉल", "बात", "मदद", "सहायता"],

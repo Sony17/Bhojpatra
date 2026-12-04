@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
       // The curated Baina Box brand storefronts were seed data and are gone;
       // old brand links land on the marketplace of live Baina Box vendors.
       { source: "/baina-box/:slug", destination: "/baina-box", permanent: false },
+      // Catering has one page: /catering. The old landing URL forwards there
+      // so existing links keep working.
+      { source: "/landing/catering", destination: "/catering", permanent: true },
+      // The redesigned home was built at /home-recreate and now lives at /.
+      { source: "/home-recreate", destination: "/", permanent: true },
     ];
   },
 };

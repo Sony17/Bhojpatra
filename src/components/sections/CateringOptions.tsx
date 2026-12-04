@@ -289,7 +289,7 @@ const ico = {
   "aria-hidden": true,
 };
 
-function StallIcon() {
+export function StallIcon() {
   return (
     <svg {...ico}>
       <path d="M4 9h16l-1.5-4h-13ZM4 9c0 1.4 1.1 2.5 2.5 2.5S9 10.4 9 9c0 1.4 1.1 2.5 2.5 2.5h1C13.9 11.5 15 10.4 15 9c0 1.4 1.1 2.5 2.5 2.5S20 10.4 20 9" />
@@ -297,14 +297,14 @@ function StallIcon() {
     </svg>
   );
 }
-function ClocheIcon() {
+export function ClocheIcon() {
   return (
     <svg {...ico}>
       <path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 8V6M10 6h4" />
     </svg>
   );
 }
-function CrownIcon() {
+export function CrownIcon() {
   return (
     <svg {...ico}>
       <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 10H5Z" />

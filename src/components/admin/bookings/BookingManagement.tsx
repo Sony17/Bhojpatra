@@ -13,7 +13,7 @@ import Modal from "@/components/admin/shared/Modal";
 import { Field } from "@/components/admin/shared/FormControls";
 import { money } from "@/components/admin/shared/money";
 import { Calendar, ShieldCheck, Wallet } from "@/components/admin/shared/icons";
-import { adminBookings, bookingCities, queryBookings } from "@/lib/admin/mockData";
+import { queryBookings } from "@/lib/admin/mockData";
 import { servingTimeLabel } from "@/lib/data";
 import type { AdminBooking, BookingStatus } from "@/lib/admin/types";
 
@@ -84,7 +84,7 @@ function Flag({ children }: { children: React.ReactNode }) {
 }
 
 export default function BookingManagement() {
-  const [rows, setRows] = useState<AdminBooking[]>(adminBookings);
+  const [rows, setRows] = useState<AdminBooking[]>([]);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
   const [city, setCity] = useState("All");
@@ -163,8 +163,13 @@ export default function BookingManagement() {
   };
 
   const cityOptions = useMemo(
-    () => [{ label: "All Cities", value: "All" }, ...bookingCities.map((c) => ({ label: c, value: c }))],
-    [],
+    () => [
+      { label: "All Cities", value: "All" },
+      ...Array.from(new Set(rows.map((b) => b.city).filter((c) => c && c !== "—")))
+        .sort()
+        .map((c) => ({ label: c, value: c })),
+    ],
+    [rows],
   );
 
   const columns: Column<AdminBooking>[] = [

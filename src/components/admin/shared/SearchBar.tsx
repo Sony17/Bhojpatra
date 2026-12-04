@@ -25,9 +25,19 @@ export default function SearchBar({
         type="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-lg border border-cream-3 bg-cream/40 py-2.5 pl-9 pr-3 text-sm text-ink placeholder:text-ink-soft/60 outline-none transition-colors focus:border-maroon focus:ring-1 focus:ring-maroon/30"
+        aria-label={placeholder}
+        className="w-full rounded-lg border border-cream-3 bg-cream/40 py-2.5 pl-9 pr-3 text-sm text-ink outline-none transition-colors focus:border-maroon focus:ring-1 focus:ring-maroon/30"
       />
+      {/* Hint drawn as a span (not the native placeholder) so a long hint wraps
+          onto two lines on narrow phones instead of being cut off. */}
+      {!value && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute left-9 right-3 top-1/2 line-clamp-2 -translate-y-1/2 text-[12.5px] leading-[1.2] text-ink-soft/60 sm:text-sm"
+        >
+          {placeholder}
+        </span>
+      )}
     </label>
   );
 }

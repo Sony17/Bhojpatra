@@ -74,7 +74,7 @@ export default function TileCarousel({
             <li key={c.id} className="w-[29vw] max-w-[13rem] shrink-0 snap-start sm:w-[26vw] lg:w-[calc((100%-3*1rem)/4)] lg:max-w-none xl:w-[calc((100%-5*1rem)/6)]">
               <Link
                 href={c.href}
-                className={`group grid aspect-[2/3] grid-rows-[3fr_2fr] overflow-hidden rounded-[18px] sm:flex sm:aspect-auto sm:h-full sm:flex-col bg-white shadow-[0_2px_6px_rgba(0,0,0,0.04),0_18px_32px_-22px_rgba(0,0,0,0.45)] ring-1 ring-cream transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_4px_10px_rgba(0,0,0,0.06),0_26px_40px_-24px_rgba(185,32,37,0.45)] ${ring}`}
+                className={`group grid aspect-[2/3] grid-rows-[minmax(0,1fr)_auto] overflow-hidden rounded-[18px] sm:flex sm:aspect-auto sm:h-full sm:flex-col bg-white shadow-[0_2px_6px_rgba(0,0,0,0.04),0_18px_32px_-22px_rgba(0,0,0,0.45)] ring-1 ring-cream transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_4px_10px_rgba(0,0,0,0.06),0_26px_40px_-24px_rgba(185,32,37,0.45)] ${ring}`}
               >
                 <span className="relative block w-full overflow-hidden bg-cream sm:aspect-[4/3]">
                   <Image
@@ -90,7 +90,7 @@ export default function TileCarousel({
                     <Glyph name={c.icon} className="h-4 w-4 sm:h-7 sm:w-7" />
                   </span>
                   <span className="font-display text-home-sm leading-tight text-maroon sm:text-home-md">{lang === "hi" ? c.hi : c.en}</span>
-                  <span className="mt-0.5 line-clamp-1 text-home-sm leading-snug text-black/70 sm:mt-1 sm:line-clamp-none">{lang === "hi" ? c.subHi : c.subEn}</span>
+                  <span className="mt-0.5 text-home-sm leading-snug text-black/70 sm:mt-1">{lang === "hi" ? c.subHi : c.subEn}</span>
                 </span>
               </Link>
             </li>

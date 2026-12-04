@@ -209,8 +209,8 @@ function PackageRow({
           {popular && <PopularPill t={t} small />}
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center">
-          <h2 className="truncate font-display text-[18px] leading-tight text-maroon">{lang === "hi" ? pkg.nameHi : pkg.name}</h2>
-          <p className="truncate text-[11.5px] text-black">{lang === "hi" ? pkg.subtitleHi : pkg.subtitle}</p>
+          <h2 className="break-words font-display text-[18px] leading-tight text-maroon">{lang === "hi" ? pkg.nameHi : pkg.name}</h2>
+          <p className="break-words text-[11.5px] leading-snug text-black">{lang === "hi" ? pkg.subtitleHi : pkg.subtitle}</p>
           <ul className="mt-2 grid grid-cols-3 gap-x-1">
             {highlightsFor(pkg, lang).map((h) => (
               <li key={h.label} className="flex flex-col items-center gap-0.5 text-center">
@@ -225,12 +225,12 @@ function PackageRow({
       <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-[rgba(240,208,158,0.3)] py-1.5 pl-3 pr-1.5">
         <div className="min-w-0">
           <p className="text-[10.5px] leading-tight text-maroon">{free ? t("Price", "कीमत") : t("Starting from", "शुरुआती कीमत")}</p>
-          <p className="whitespace-nowrap leading-tight">
+          <p className="flex flex-wrap items-baseline gap-x-1 leading-tight">
             <span className="text-[17px] font-bold text-maroon">{free ? t("No extra charge", "कोई अतिरिक्त शुल्क नहीं") : priceBand(pkg)}</span>
-            {!free && <span className="ml-1 text-[11px] text-black">{pkg.perPlate ? t("/ guest", "/ मेहमान") : t("flat", "एकमुश्त")}</span>}
+            {!free && <span className="text-[11px] text-black">{pkg.perPlate ? t("/ guest", "/ मेहमान") : t("flat", "एकमुश्त")}</span>}
           </p>
         </div>
-        <div className="w-[8.5rem] shrink-0">
+        <div className="w-[7.25rem] shrink-0 min-[380px]:w-[8.5rem]">
           <BookButton pkg={pkg} t={t} />
         </div>
       </div>
@@ -281,7 +281,7 @@ function PackageCard({
           {highlightsFor(pkg, lang).map((h) => (
             <li key={h.label} className="flex items-center gap-2.5 text-[13px] text-black">
               <Glyph name={h.icon} className="h-5 w-5 shrink-0 text-maroon" />
-              <span className="min-w-0 truncate">{h.label}</span>
+              <span className="min-w-0 break-words leading-snug">{h.label}</span>
             </li>
           ))}
         </ul>

@@ -119,7 +119,7 @@ export default function PeriodPicker({
         <div
           role="dialog"
           aria-label="Choose a period"
-          className="absolute right-0 z-40 mt-2 w-[320px] rounded-2xl border border-cream-3 bg-white p-4 shadow-lg"
+          className="absolute left-0 z-40 mt-2 w-[min(320px,calc(100vw-2rem))] rounded-2xl sm:left-auto sm:right-0 border border-cream-3 bg-white p-4 shadow-lg"
         >
           {/* Quick presets */}
           <div className="flex flex-wrap gap-2">

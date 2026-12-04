@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-surface-beige px-4 py-12 text-ink">
-      <div className="w-full max-w-sm rounded-card border border-cream-3 bg-white p-7 shadow-card sm:p-8">
+      <div className="w-full max-w-sm rounded-card border border-cream-3 bg-white p-5 shadow-card sm:p-8">
         <header className="mb-7 text-center">
           <BrandIcon className="mx-auto mb-3 h-14 w-14 bg-maroon" />
           <span className="font-display text-2xl text-maroon">bhojpatra</span>

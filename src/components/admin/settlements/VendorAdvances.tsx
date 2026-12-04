@@ -279,6 +279,7 @@ export default function VendorAdvances() {
     {
       key: "actions",
       header: "Actions",
+      mobile: "footer",
       className: "text-right",
       headerClassName: "text-right",
       cell: (r) =>

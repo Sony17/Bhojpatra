@@ -32,6 +32,11 @@ const SOURCE_LABELS: Record<string, string> = {
   "home-booking-form": "Home — Booking Form",
   "support-callback": "Support — Callback",
   "feast-2027-interest": "Feast 2027 — Interest",
+  "venue-enquiry": "Venue — Enquiry",
+  "ad-catering": "Ad — Catering",
+  "ad-baina": "Ad — Baina & Gifts",
+  "ad-venue": "Ad — Venues",
+  "ad-vendor": "Ad — Vendor Sign-up",
 };
 
 function sourceLabel(source: string) {

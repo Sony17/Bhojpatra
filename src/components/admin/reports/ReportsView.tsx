@@ -6,7 +6,7 @@
  * table can be pulled to CSV.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatCard from "@/components/admin/shared/StatCard";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
@@ -16,16 +16,6 @@ import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { money } from "@/components/admin/shared/money";
 import { BarChart, Wallet, Calendar, Store } from "@/components/admin/shared/icons";
 import { Button } from "@/components/ui";
-import {
-  revenueSummary,
-  revenueTrend,
-  bookingsTrend,
-  vendorPerformance,
-  topCitiesTrend,
-} from "@/lib/admin/mockData";
-
-/** Revenue trend values are in ₹ lakh; expand to rupees for money(). */
-const LAKH = 100000;
 
 interface MonthlyRow {
   month: string;
@@ -33,28 +23,111 @@ interface MonthlyRow {
   bookings: number;
 }
 
+interface VendorRow {
+  vendor: string;
+  bookings: number;
+  revenue: number;
+}
+
+interface CityRow {
+  label: string;
+  value: number;
+}
+
+/** The fields of a live booking the reports aggregate. */
+interface LiveOrder {
+  amount: number;
+  createdAt: string;
+  vendor: string;
+  city: string;
+  status: string;
+}
+
+function toLiveOrder(o: Record<string, unknown>): LiveOrder {
+  return {
+    amount: Number(o.amount) || 0,
+    createdAt: typeof o.createdAt === "string" ? o.createdAt : "",
+    vendor: typeof o.vendor === "string" && o.vendor ? o.vendor : "Bhojpatra",
+    city: typeof o.city === "string" && o.city ? o.city : "—",
+    status: typeof o.status === "string" ? o.status : "",
+  };
+}
+
+const MONTH_FMT = new Intl.DateTimeFormat("en-IN", { month: "short", year: "numeric" });
+
 export default function ReportsView() {
   const [tab, setTab] = useState("monthly");
+  const [orders, setOrders] = useState<LiveOrder[]>([]);
 
-  const monthly: MonthlyRow[] = useMemo(
-    () =>
-      revenueTrend.map((r, i) => ({
-        month: r.label,
-        revenue: r.value * LAKH,
-        bookings: bookingsTrend[i]?.value ?? 0,
-      })),
-    [],
-  );
+  // Every figure below comes from real bookings; cancelled ones are left out.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/bookings", { cache: "no-store" });
+        if (!res.ok) return;
+        const { orders: raw } = (await res.json()) as { orders?: Record<string, unknown>[] };
+        if (cancelled || !Array.isArray(raw)) return;
+        setOrders(raw.map(toLiveOrder).filter((o) => o.status !== "Cancelled"));
+      } catch {
+        // Network/parse failure — reports stay empty.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const totals = useMemo(
-    () => ({
-      revenue: revenueSummary.total,
-      bookings: bookingsTrend.reduce((s, b) => s + b.value, 0),
+  const monthly: MonthlyRow[] = useMemo(() => {
+    const byMonth = new Map<string, MonthlyRow & { sort: number }>();
+    for (const o of orders) {
+      const d = new Date(o.createdAt);
+      if (Number.isNaN(d.getTime())) continue;
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      const row = byMonth.get(key) ?? {
+        month: MONTH_FMT.format(d),
+        revenue: 0,
+        bookings: 0,
+        sort: d.getFullYear() * 12 + d.getMonth(),
+      };
+      row.revenue += o.amount;
+      row.bookings += 1;
+      byMonth.set(key, row);
+    }
+    return [...byMonth.values()]
+      .sort((a, b) => b.sort - a.sort)
+      .map(({ month, revenue, bookings }) => ({ month, revenue, bookings }));
+  }, [orders]);
+
+  const vendorPerformance: VendorRow[] = useMemo(() => {
+    const byVendor = new Map<string, VendorRow>();
+    for (const o of orders) {
+      const row = byVendor.get(o.vendor) ?? { vendor: o.vendor, bookings: 0, revenue: 0 };
+      row.bookings += 1;
+      row.revenue += o.amount;
+      byVendor.set(o.vendor, row);
+    }
+    return [...byVendor.values()].sort((a, b) => b.revenue - a.revenue);
+  }, [orders]);
+
+  const topCities: CityRow[] = useMemo(() => {
+    const byCity = new Map<string, number>();
+    for (const o of orders) byCity.set(o.city, (byCity.get(o.city) ?? 0) + 1);
+    return [...byCity.entries()]
+      .map(([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [orders]);
+
+  const totals = useMemo(() => {
+    const year = new Date().getFullYear();
+    const ytd = orders.filter((o) => new Date(o.createdAt).getFullYear() === year);
+    return {
+      revenue: ytd.reduce((s, o) => s + o.amount, 0),
+      bookings: ytd.length,
       vendors: vendorPerformance.length,
-      topCity: topCitiesTrend[0]?.label ?? "—",
-    }),
-    [],
-  );
+      topCity: topCities[0]?.label ?? "—",
+    };
+  }, [orders, vendorPerformance, topCities]);
 
   const exportMonthly = () =>
     exportCsv(
@@ -69,14 +142,13 @@ export default function ReportsView() {
         Vendor: v.vendor,
         Bookings: v.bookings,
         Revenue: v.revenue,
-        Rating: v.rating,
       })),
     );
 
   const exportCities = () =>
     exportCsv(
       "bhojpatra-city-report.csv",
-      topCitiesTrend.map((c) => ({ City: c.label, Bookings: c.value })),
+      topCities.map((c) => ({ City: c.label, Bookings: c.value })),
     );
 
   const monthlyCols: Column<MonthlyRow>[] = [
@@ -91,10 +163,9 @@ export default function ReportsView() {
     },
   ];
 
-  const vendorCols: Column<(typeof vendorPerformance)[number]>[] = [
+  const vendorCols: Column<VendorRow>[] = [
     { key: "vendor", header: "Vendor", cell: (v) => <span className="font-medium text-ink">{v.vendor}</span> },
     { key: "bookings", header: "Bookings", cell: (v) => <span className="text-ink-soft">{v.bookings}</span> },
-    { key: "rating", header: "Rating", cell: (v) => <span className="text-ink-soft">{v.rating.toFixed(1)} ★</span> },
     {
       key: "revenue",
       header: "Revenue",
@@ -104,7 +175,7 @@ export default function ReportsView() {
     },
   ];
 
-  const cityCols: Column<(typeof topCitiesTrend)[number]>[] = [
+  const cityCols: Column<CityRow>[] = [
     { key: "label", header: "City", cell: (c) => <span className="font-medium text-ink">{c.label}</span> },
     {
       key: "value",
@@ -173,7 +244,7 @@ export default function ReportsView() {
             </Button>
           }
         >
-          <DataTable columns={cityCols} rows={topCitiesTrend} getRowKey={(c) => c.label} bare minWidthClass="min-w-[360px]" />
+          <DataTable columns={cityCols} rows={topCities} getRowKey={(c) => c.label} bare minWidthClass="min-w-[360px]" />
         </WidgetCard>
       )}
     </div>

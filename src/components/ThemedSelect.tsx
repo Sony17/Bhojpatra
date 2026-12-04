@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown } from "@/components/icons";
 
 export type ThemedSelectOption = { value: string; label: string };
@@ -13,6 +14,10 @@ export type ThemedSelectOption = { value: string; label: string };
  * API mirrors a native select: pass `value` + `onChange(value)` and an
  * `options` list. A `placeholder` is shown when no option is selected, and an
  * optional `name` renders a hidden input so the value still posts with a form.
+ *
+ * The list renders in a body-level portal (position: fixed), so a parent with
+ * overflow (sideways-scrolling filter rows, cards, modals) can never clip or
+ * hide it; it is kept inside the viewport and long labels wrap, never "…".
  */
 export default function ThemedSelect({
   value,
@@ -45,6 +50,8 @@ export default function ThemedSelect({
   const [activeIndex, setActiveIndex] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const [pos, setPos] = useState<CSSProperties>({});
   const listId = useId();
 
   const selected = options.find((o) => o.value === value) ?? null;
@@ -53,7 +60,8 @@ export default function ThemedSelect({
   useEffect(() => {
     if (!open) return;
     function onPointer(e: MouseEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (rootRef.current && !rootRef.current.contains(t) && !listRef.current?.contains(t)) {
         setOpen(false);
       }
     }
@@ -67,6 +75,31 @@ export default function ThemedSelect({
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  // Pin the portalled panel to the trigger, clamped inside the viewport; follow
+  // the trigger while the page (or any scrolling parent) moves.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function place() {
+      const r = buttonRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const vw = window.innerWidth;
+      const width = Math.min(Math.max(r.width, 200), vw - 16);
+      const left = Math.min(Math.max(8, r.left), vw - width - 8);
+      setPos(
+        dropUp
+          ? { left, width, bottom: window.innerHeight - r.top + 8, maxHeight: Math.min(288, r.top - 16) }
+          : { left, width, top: r.bottom + 8, maxHeight: Math.min(288, window.innerHeight - r.bottom - 16) },
+      );
+    }
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open, dropUp]);
 
   // Decide whether to flip the panel above the trigger when near the viewport
   // bottom (forms often sit low on the page).
@@ -136,14 +169,14 @@ export default function ThemedSelect({
         <input type="hidden" name={name} value={value} required={required} />
       )}
 
-      {open && (
+      {open && typeof document !== "undefined" && createPortal(
         <ul
+          ref={listRef}
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`animate-rise absolute left-0 right-0 z-50 max-h-72 overflow-auto rounded-2xl border border-maroon/40 bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(185,32,37,0.35)] ${
-            dropUp ? "bottom-[calc(100%+0.5rem)]" : "top-[calc(100%+0.5rem)]"
-          }`}
+          style={pos}
+          className="animate-rise fixed z-[120] overflow-auto rounded-2xl border border-maroon/40 bg-white p-1.5 shadow-[0_20px_50px_-12px_rgba(185,32,37,0.35)]"
         >
           {options.map((o, i) => {
             const isSel = o.value === value;
@@ -162,12 +195,13 @@ export default function ThemedSelect({
                         : "text-ink hover:bg-cream/60"
                   }`}
                 >
-                  <span className="truncate">{o.label}</span>
+                  <span className="min-w-0 break-words leading-snug">{o.label}</span>
                 </button>
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );
