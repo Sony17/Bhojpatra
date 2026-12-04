@@ -3,7 +3,7 @@ import RequireSession from "@/components/auth/RequireSession";
 import PartnerDashboard from "@/components/partner/PartnerDashboard";
 
 export const metadata: Metadata = {
-  title: "Partner Dashboard — Bhojpatra",
+  title: "Partner Dashboard",
   description:
     "Track the feasts you've referred to Bhojpatra — share your referral link, watch confirmed bookings roll in and settle your earnings with our team.",
 };

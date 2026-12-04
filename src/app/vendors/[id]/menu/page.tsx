@@ -19,12 +19,12 @@ export async function generateMetadata({
       store.kind === "live" ? store.profile.business : store.listing.name;
     const city = store.kind === "live" ? store.profile.city : store.listing.city;
     return {
-      title: `Full Menu — ${name} | Bhojpatra`,
+      title: `Full Menu — ${name}`,
       description: `Browse the menu of ${name} in ${city} on Bhojpatra.`,
     };
   }
   return {
-    title: "Caterer Full Menu — Bhojpatra",
+    title: "Caterer Full Menu",
     description: "Browse caterer menus on Bhojpatra.",
   };
 }

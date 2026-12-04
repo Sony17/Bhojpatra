@@ -6,7 +6,7 @@ import { listPublicVenueRecords } from "@/lib/venuesServer";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Find the Perfect Venue — Bhojpatra",
+  title: "Find the Perfect Venue",
   description:
     "Banquet halls, lawns, resorts and farmhouses for weddings, parties and corporate events. See spaces, prices and open dates before you book.",
 };

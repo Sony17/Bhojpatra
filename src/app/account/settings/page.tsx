@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SettingsView from "@/components/account/SettingsView";
 
 export const metadata: Metadata = {
-  title: "Settings — Bhojpatra",
+  title: "Settings",
   description: "Manage your Bhojpatra account preferences.",
 };
 

@@ -20,7 +20,7 @@ export async function generateMetadata({
     const { profile, stall } = store;
     const price = stall?.fromPerPlate ?? profile.priceFrom;
     return {
-      title: `${profile.business} — Bhojpatra`,
+      title: profile.business,
       description: `${profile.business}, ${profile.city} — ${
         stall ? "single stall" : "menus"
       } from ₹${price}/plate on Bhojpatra.`,
@@ -29,14 +29,14 @@ export async function generateMetadata({
   if (store?.kind === "sample") {
     const { listing, stall } = store;
     return {
-      title: `${listing.name} — Bhojpatra`,
+      title: listing.name,
       description: stall
         ? `${listing.name}, ${listing.city} — single stall from ₹${stall.fromPerPlate}/plate on Bhojpatra.`
         : `${listing.name}, ${listing.city} — enquire on Bhojpatra.`,
     };
   }
   return {
-    title: "Caterer — Bhojpatra",
+    title: "Caterer",
     description: "Caterers on Bhojpatra.",
   };
 }

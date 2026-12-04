@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import NotFoundView from "@/components/app/NotFoundView";
 
 export const metadata: Metadata = {
-  title: "Page not found — Bhojpatra",
+  title: "Page not found",
   description:
     "The page you were looking for doesn't exist. Browse verified feast specialists or start a new booking.",
 };

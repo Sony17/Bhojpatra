@@ -4,7 +4,7 @@ import AlreadySignedIn from "@/components/auth/AlreadySignedIn";
 import { getSessionUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "Log In — Bhojpatra",
+  title: "Log In",
   description: "Log in to your Bhojpatra account to manage your celebrations.",
   robots: { index: false },
 };

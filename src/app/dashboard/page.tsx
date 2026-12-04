@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import DashboardRouter from "@/components/auth/DashboardRouter";
 
 export const metadata: Metadata = {
-  title: "My Dashboard — Bhojpatra",
+  title: "My Dashboard",
   description:
     "Your Bhojpatra dashboard — bookings for customers, orders for vendors, referrals for partners.",
 };

@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import SitePageView from "@/components/SitePageView";
 
 export const metadata: Metadata = {
-  title: "Refund & Cancellation Policy — Bhojpatra",
+  title: "Refund & Cancellation Policy",
   description:
     "Bhojpatra's refund and cancellation policy for catering and feast bookings.",
 };

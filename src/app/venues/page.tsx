@@ -4,7 +4,7 @@ import VenueExplorer from "@/components/venues/VenueExplorer";
 import { listPublicVenueRecords } from "@/lib/venuesServer";
 
 export const metadata: Metadata = {
-  title: "Venues — Bhojpatra",
+  title: "Venues",
   description:
     "Discover banquet halls, lawns, resorts and convention centers near you. Filter venues by city and locality across India.",
 };

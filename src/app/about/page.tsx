@@ -4,7 +4,7 @@ import AboutStory from "@/components/about/AboutStory";
 import AboutHighlights from "@/components/about/AboutHighlights";
 
 export const metadata: Metadata = {
-  title: "About Us — Bhojpatra",
+  title: "About Us",
   description:
     "Learn about Bhojpatra — India's Feast Booking Platform bringing trusted caterers to your celebration.",
 };

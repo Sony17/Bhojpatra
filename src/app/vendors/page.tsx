@@ -8,7 +8,7 @@ import { loadCatalogSnapshot } from "@/lib/catalogSnapshot";
 import { loadStallTileImages } from "@/lib/stallTileImagesServer";
 
 export const metadata: Metadata = {
-  title: "Caterers — Bhojpatra",
+  title: "Caterers",
   description:
     "Browse and compare trusted caterers across India. Search by cuisine or name, filter by city and budget, and find the perfect caterer for your feast.",
 };

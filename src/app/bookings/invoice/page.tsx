@@ -4,7 +4,7 @@ import PublicShell from "@/components/app/PublicShell";
 import InvoiceViewer from "@/components/bookings/InvoiceViewer";
 
 export const metadata: Metadata = {
-  title: "Invoice — Bhojpatra",
+  title: "Invoice",
   description: "View and download a Bhojpatra feast invoice.",
 };
 

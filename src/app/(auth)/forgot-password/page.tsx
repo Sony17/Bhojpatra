@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import AuthForm from "@/components/auth/AuthForm";
 
 export const metadata: Metadata = {
-  title: "Reset Password — Bhojpatra",
+  title: "Reset Password",
   description: "Reset your Bhojpatra account password.",
   robots: { index: false },
 };

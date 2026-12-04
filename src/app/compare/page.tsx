@@ -5,7 +5,7 @@ import { VendorsSeed } from "@/lib/useAllVendors";
 import { loadCatalogSnapshot } from "@/lib/catalogSnapshot";
 
 export const metadata: Metadata = {
-  title: "Compare Caterers — Bhojpatra",
+  title: "Compare Caterers",
   description:
     "Compare verified caterers side-by-side — price, rating, cuisines, diet, tiers and more — to pick the right one for your feast.",
 };

@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import EventEssentialsExplorer from "@/components/collections/EventEssentialsExplorer";
 
 export const metadata: Metadata = {
-  title: "Event Essentials — Bhojpatra",
+  title: "Event Essentials",
   description:
     "Decoration, service staff, premium tableware and live counters for your event — priced upfront and booked with your stall.",
 };

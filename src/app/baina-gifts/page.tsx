@@ -7,7 +7,7 @@ import { loadCatalogSnapshot } from "@/lib/catalogSnapshot";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Baina & Gift Boxes for Every Occasion — Bhojpatra",
+  title: "Baina & Gift Boxes for Every Occasion",
   description:
     "Traditional Baina, mithai boxes, dry fruits and gift hampers from trusted sweet houses for weddings, festivals and corporate gifting.",
 };

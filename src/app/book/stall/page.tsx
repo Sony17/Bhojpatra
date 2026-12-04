@@ -5,7 +5,7 @@ import { loadStallTileImages } from "@/lib/stallTileImagesServer";
 import { loadCatalogSnapshot } from "@/lib/catalogSnapshot";
 
 export const metadata: Metadata = {
-  title: "Book a Single Stall — Bhojpatra",
+  title: "Book a Single Stall",
   description:
     "Book one trusted stall for your celebration — pick the caterer, build their menu dish by dish, and pay only for what you pick. Simple as that.",
 };

@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import ServicePackagesShowcase from "@/components/sections/ServicePackagesShowcase";
 
 export const metadata: Metadata = {
-  title: "Service Packages — Bhojpatra",
+  title: "Service Packages",
   description:
     "Choose your feast service package — from a single stall to a white-glove VIP experience.",
 };

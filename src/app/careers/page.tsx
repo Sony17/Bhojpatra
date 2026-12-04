@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import CareersView from "@/components/about/CareersView";
 
 export const metadata: Metadata = {
-  title: "Careers — Bhojpatra",
+  title: "Careers",
   description:
     "Join Bhojpatra and help build the future of feast booking in India. See our open roles.",
 };

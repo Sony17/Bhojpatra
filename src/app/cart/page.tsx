@@ -3,7 +3,7 @@ import PublicShell from "@/components/app/PublicShell";
 import CartView from "@/components/saved/CartView";
 
 export const metadata: Metadata = {
-  title: "Cart — Bhojpatra",
+  title: "Cart",
   description: "Bookings you've started on Bhojpatra and can finish any time.",
   robots: { index: false },
 };

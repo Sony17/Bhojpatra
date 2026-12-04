@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ProfileView from "@/components/account/ProfileView";
 
 export const metadata: Metadata = {
-  title: "My Profile — Bhojpatra",
+  title: "My Profile",
   description: "View and update your Bhojpatra profile.",
 };
 

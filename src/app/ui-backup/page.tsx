@@ -17,7 +17,7 @@ import Testimonials from "@/components/ui-backup/Testimonials";
 import Footer from "@/components/ui-backup/Footer";
 
 export const metadata: Metadata = {
-  title: "Bhojpatra — previous home (UI backup)",
+  title: { absolute: "Bhojpatra — previous home (UI backup)" },
   robots: { index: false, follow: false },
 };
 

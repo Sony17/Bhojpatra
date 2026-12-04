@@ -16,6 +16,13 @@ import { HomeContentSeed } from "@/lib/homeContent";
 import { SiteContentSeed } from "@/lib/sitePages";
 import { loadInitialContent } from "@/lib/initialContent";
 import { SESSION_COOKIE } from "@/lib/cookieSign";
+import {
+  DEFAULT_TITLE,
+  SITE_DESCRIPTION,
+  SITE_URL,
+  TITLE_TEMPLATE,
+  baseOpenGraph,
+} from "@/lib/siteMetadata";
 
 /* The Bhojpatra brand uses exactly two typefaces (per the brand guidelines):
    - Open Sans          → primary UI / body font
@@ -38,9 +45,14 @@ const anandaNeptouch = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Bhojpatra — India's Feast Booking Platform",
-  description:
-    "Plan your perfect celebration with the best feast specialists from your city, state, or across India. Verified specialists, transparent pricing, easy booking.",
+  // Makes og:image / twitter:image absolute on the live domain.
+  metadataBase: new URL(SITE_URL),
+  title: { default: DEFAULT_TITLE, template: TITLE_TEMPLATE },
+  description: SITE_DESCRIPTION,
+  // The image comes from src/app/opengraph-image.tsx (or a route's own one).
+  openGraph: { ...baseOpenGraph },
+  // No `images` here: Next inherits twitter:image/title/description from OG.
+  twitter: { card: "summary_large_image" },
   applicationName: "Bhojpatra",
   appleWebApp: {
     capable: true,

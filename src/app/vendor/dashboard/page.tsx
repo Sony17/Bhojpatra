@@ -3,7 +3,7 @@ import RequireSession from "@/components/auth/RequireSession";
 import VendorDashboard from "@/components/vendor/VendorDashboard";
 
 export const metadata: Metadata = {
-  title: "Vendor Dashboard — Bhojpatra",
+  title: "Vendor Dashboard",
   description:
     "Manage your catering business on Bhojpatra — review booking requests, track your order calendar, monitor earnings and update your profile.",
 };

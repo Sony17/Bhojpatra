@@ -15,11 +15,11 @@ export async function generateMetadata({
   const store = await loadStorefront(id);
   if (store?.kind === "live") {
     return {
-      title: `Baina Boxes — ${store.profile.business} | Bhojpatra`,
+      title: `Baina Boxes — ${store.profile.business}`,
       description: `Order Baina Boxes from ${store.profile.business}, ${store.profile.city} on Bhojpatra.`,
     };
   }
-  return { title: "Baina Boxes — Bhojpatra", description: "Baina Boxes on Bhojpatra." };
+  return { title: "Baina Boxes", description: "Baina Boxes on Bhojpatra." };
 }
 
 /** Just a sweet house's Baina Box listing + order panel — what the

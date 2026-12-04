@@ -17,7 +17,7 @@ export async function generateMetadata({
   const { id } = await params;
   const seed = publicSampleVenues.find((v) => v.id === id);
   return {
-    title: seed ? `${seed.name} — Bhojpatra` : "Venue — Bhojpatra",
+    title: seed ? seed.name : "Venue",
     description: seed
       ? `Book ${seed.name} in ${seed.location} — capacity ${seed.capacity}, from ${seed.priceFrom}.`
       : "Select, book and pay for your venue on Bhojpatra.",

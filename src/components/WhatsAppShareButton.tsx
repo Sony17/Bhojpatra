@@ -3,6 +3,7 @@
 import { useLang } from "@/lib/i18n";
 import { Button, type ButtonVariant, type ButtonSize } from "@/components/ui";
 import { WhatsApp } from "@/components/icons";
+import { SITE_URL } from "@/lib/siteMetadata";
 
 /**
  * "Share on WhatsApp" button — the app-wide way to *promote* Bhojpatra.
@@ -21,9 +22,9 @@ import { WhatsApp } from "@/components/icons";
 /**
  * Canonical public origin used to build shareable deep-links. Always points at
  * the live site — never localhost or a preview deployment — so a forwarded link
- * lands on the real page. Mirrors `contact.website` in sitePagesData.
+ * lands on the real page. Single source: `SITE_URL` in lib/siteMetadata.
  */
-export const SITE_ORIGIN = "https://www.bhojpatra.co.in";
+export const SITE_ORIGIN = SITE_URL;
 
 /** Absolute shareable URL for a site path (or the home page when omitted). */
 function shareUrl(path?: string): string {
