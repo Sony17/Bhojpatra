@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Image from "next/image";
-import { photoNeedsUnoptimized, stallCoverPhoto } from "@/lib/photoLinks";
+import { photoNeedsUnoptimized, stallCoverPhoto, vendorCardPhoto } from "@/lib/photoLinks";
 import { isUnoptimized } from "@/lib/homeContentData";
 import type { StallTileImages } from "@/lib/stallTileImages";
 import Link from "next/link";
@@ -226,6 +226,26 @@ const LENSES: Lens[] = [
 ];
 
 const LENS_BY_ID = new Map<string, Lens>(LENSES.map((l) => [l.id, l]));
+
+/** Collapse listings that are the same business (same name + city, case- and
+ *  space-insensitive) to one card. The kept record is the richer one: a real
+ *  cover photo first, then more services; ties keep roster order. */
+function dedupeListings(list: VendorListing[]): VendorListing[] {
+  const score = (v: VendorListing) =>
+    (vendorCardPhoto(v.image) === v.image ? 100 : 0) +
+    (v.serviceCategories?.length ?? 0);
+  const keyOf = (v: VendorListing) =>
+    `${v.name.trim().toLowerCase().replace(/\s+/g, " ")}|${(v.city ?? "").trim().toLowerCase()}`;
+  const best = new Map<string, VendorListing>();
+  for (const v of list) {
+    const k = keyOf(v);
+    const cur = best.get(k);
+    if (!cur || score(v) > score(cur)) best.set(k, v);
+  }
+  if (best.size === list.length) return list;
+  const keep = new Set(best.values());
+  return list.filter((v) => keep.has(v));
+}
 
 export default function VendorCatalog({
   tileImages = {},
@@ -479,8 +499,13 @@ export default function VendorCatalog({
   // Curated static listings + live dashboard-published vendors.
   const [refreshToken, setRefreshToken] = useState(0);
   const { showError } = useErrorDialog();
-  const { vendors: allVendors, loaded: vendorsLoaded, rosterFailed } =
+  const { vendors: rosterVendors, loaded: vendorsLoaded, rosterFailed } =
     useAllVendorsStatus(refreshToken);
+  // One card per business: the roster can hold two records for the same
+  // kitchen (e.g. a re-registration under a second email). Render-time only —
+  // no data is touched. Same name + city collapse to the record that carries
+  // a real cover photo / more services.
+  const allVendors = useMemo(() => dedupeListings(rosterVendors), [rosterVendors]);
   const onPullRefresh = useCallback(async () => {
     setRefreshToken((n) => n + 1);
     await new Promise((r) => setTimeout(r, 350));
@@ -1087,7 +1112,7 @@ export default function VendorCatalog({
             />
 
             <CategoryChips
-              className="mt-1.5 gap-1.5 lg:mt-0 lg:min-w-0 lg:flex-1 max-sm:[&_button]:gap-1 max-sm:[&_button]:px-2.5 max-sm:[&_button]:py-0.5 max-sm:[&_button]:text-[11.5px]"
+              className="mt-1.5 gap-1.5 lg:mt-0 lg:min-w-0 lg:flex-1 max-sm:[&_button]:gap-1 max-sm:[&_button]:px-2.5 max-sm:[&_button]:py-1 max-sm:[&_button]:text-[12px]"
               label={t("Filters", "फ़िल्टर")}
             >
               <CategoryChip
@@ -1156,7 +1181,9 @@ export default function VendorCatalog({
                 value={city}
                 onChange={setCity}
                 ariaLabel={t("City", "शहर")}
-                className="w-auto max-w-[9rem] shrink-0"
+                // Phones: city, price and diet live only in the Filters sheet,
+                // so the chip row stays Filters + Sort (+ Clear).
+                className="w-auto max-w-[9rem] shrink-0 max-sm:hidden"
                 buttonClassName={selectChipClass(city !== ALL)}
                 options={[
                   { value: ALL, label: t("City", "शहर") },
@@ -1170,6 +1197,7 @@ export default function VendorCatalog({
               {showFilter("price") && !stallMode && (
                 <CategoryChip
                   id="vendor-price-chip"
+                  className="max-sm:hidden"
                   selected={price !== ALL}
                   onClick={() => {
                     const ranges: PriceRange[] = ["all", "budget", "premium", "luxury"];
@@ -1185,6 +1213,7 @@ export default function VendorCatalog({
                 DIET_OPTIONS.filter((d) => d !== ALL).map((dietValue) => (
                   <CategoryChip
                     key={dietValue}
+                    className="max-sm:hidden"
                     selected={diet === dietValue}
                     onClick={() =>
                       setDiet((prev) => (prev === dietValue ? ALL : dietValue))
@@ -2133,7 +2162,8 @@ function VendorCard({
         }
       >
         <Image
-          src={vendor.image} unoptimized={photoNeedsUnoptimized(vendor.image)}
+          src={vendorCardPhoto(vendor.image)}
+          unoptimized={photoNeedsUnoptimized(vendorCardPhoto(vendor.image))}
           alt={vendor.name}
           fill
           sizes="(min-width: 1024px) 380px, (min-width: 640px) 50vw, 40vw"

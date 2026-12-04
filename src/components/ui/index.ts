@@ -16,6 +16,7 @@ export { default as Card } from "./Card";
 
 export { Input, Textarea, Field, controlClass } from "./Input";
 export { Select } from "./Select";
+export { default as PasswordInput } from "./PasswordInput";
 export type { ThemedSelectOption } from "./Select";
 
 export { default as Badge, StatusBadge } from "./Badge";

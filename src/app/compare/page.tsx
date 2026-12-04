@@ -14,7 +14,8 @@ export default async function ComparePage() {
   // Live roster read here so picked live caterers resolve on the first frame.
   const catalog = await loadCatalogSnapshot();
   return (
-    <PublicShell>
+    // `detail`: no mobile top pad — CompareView's own AppBar sits at top-0.
+    <PublicShell detail>
       <VendorsSeed initial={catalog?.vendors}>
         <CompareView />
       </VendorsSeed>

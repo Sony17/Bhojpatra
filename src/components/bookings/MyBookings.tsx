@@ -40,6 +40,7 @@ import {
 import InvoicePreview from "./InvoicePreview";
 import StarInput from "@/components/reviews/StarInput";
 import { money, perPlateCost } from "@/lib/money";
+import { orderUnit } from "@/lib/orderUnit";
 import { advanceDue, amountDueNow } from "@/lib/bookingRules";
 import {
   startRazorpayCheckout,
@@ -263,7 +264,7 @@ export default function MyBookings() {
 
         {/* Sticky status chips */}
         <div className="app-sticky-chrome -mx-4 mt-5 px-4 py-2.5 sm:static sm:mx-0 sm:mt-8 sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-none">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5">
+          <div className="flex flex-wrap gap-2 pb-0.5">
             {FILTERS.map((f) => (
               <Chip
                 key={f}
@@ -425,8 +426,8 @@ function CompleteToggle({ booking }: { booking: StoredBooking }) {
   if (confirming) {
     return (
       <div className="flex shrink-0 flex-col items-start gap-1.5">
-        <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
-          <span className="shrink-0 whitespace-nowrap text-sm text-ink-soft">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-sm text-ink-soft">
             {completing
               ? t("Mark this event as complete?", "इस इवेंट को पूर्ण चिह्नित करें?")
               : t("Reopen this booking?", "इस बुकिंग को फिर से खोलें?")}
@@ -522,8 +523,8 @@ function ConfirmAction({
   if (confirming) {
     return (
       <div className="flex shrink-0 flex-col items-start gap-1.5">
-        <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
-          <span className="shrink-0 whitespace-nowrap text-sm text-ink-soft">{prompt}</span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="text-sm text-ink-soft">{prompt}</span>
           <Button
             variant="primary"
             onClick={apply}
@@ -1070,7 +1071,7 @@ function GetHelpButton({ booking }: { booking: StoredBooking }) {
 
   return (
     <div className="flex shrink-0 flex-col items-start gap-1.5">
-      <div className="no-scrollbar flex w-72 flex-nowrap gap-2 overflow-x-auto">
+      <div className="flex w-full max-w-72 flex-wrap gap-2">
         {HELP_CATEGORIES.map((c) => (
           <Chip
             key={c.en}
@@ -1136,6 +1137,7 @@ function BookingCard({
   onReview: () => void;
 }) {
   const { t } = useLang();
+  const unit = orderUnit(booking.occasion);
   const balance = booking.amount - booking.paid;
   const cancelled = booking.status === "Cancelled";
   const progress =
@@ -1179,7 +1181,7 @@ function BookingCard({
             </p>
             <p className="flex items-center gap-1.5">
               <span aria-hidden="true">👥</span>
-              {booking.guests} {t("Guests", "मेहमान")}
+              {booking.guests} {t(unit.count.en, unit.count.hi)}
             </p>
             <p className="flex items-center gap-1.5">
               <span aria-hidden="true">🍲</span>
@@ -1199,13 +1201,13 @@ function BookingCard({
               <>
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm text-ink-soft">
-                    {t("Per plate", "प्रति प्लेट")}
+                    {t(unit.per.en, unit.per.hi)}
                   </span>
                   <span className="font-display text-lg font-semibold text-maroon">
                     ≈ {money(perPlateCost(booking.amount, booking.guests))}
                     <span className="text-xs font-medium">
                       {" "}
-                      / {t("plate", "प्लेट")}
+                      / {t(unit.unit.en, unit.unit.hi)}
                     </span>
                   </span>
                 </div>
@@ -1269,7 +1271,7 @@ function BookingCard({
       {refund && <RefundStatusNote refund={refund} />}
 
       {/* Actions */}
-      <div className="mt-5 flex flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar border-t border-cream-3 pt-4 md:flex-wrap md:overflow-visible">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-cream-3 pt-4">
         {(booking.status === "Pending" || booking.status === "Confirmed") && (
           <PayBalanceButton booking={booking} />
         )}
@@ -1284,7 +1286,7 @@ function BookingCard({
 
         {/* Status actions, right-aligned: review a completed order plus the
             Confirmed ⇄ Completed toggle. */}
-        <div className="ml-auto flex flex-nowrap items-center gap-3 md:flex-wrap">
+        <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
           {booking.status === "Completed" &&
             (booking.review ? (
               <div className="flex shrink-0 items-center gap-2">
@@ -1462,12 +1464,13 @@ function BookingDetailsModal({
   }, [onClose]);
 
   const shareUrl = invoiceShareUrl(invoice);
+  const unit = orderUnit(booking.occasion);
   const balance = Math.max(0, booking.amount - booking.paid);
   const waMessage =
     `${t("Here's my Bhojpatra invoice", "यह मेरा भोजपत्र इनवॉइस है")} — ${booking.occasion} (${booking.id})\n` +
-    `${t("Date", "तिथि")}: ${booking.date} · ${booking.guests} ${t("guests", "मेहमान")}\n` +
+    `${t("Date", "तिथि")}: ${booking.date} · ${booking.guests} ${t(unit.count.en.toLowerCase(), unit.count.hi)}\n` +
     (booking.guests > 0
-      ? `${t("Per plate", "प्रति प्लेट")}: ≈ ${money(perPlateCost(booking.amount, booking.guests))} · ${t("Total", "कुल")}: ${money(booking.amount)}`
+      ? `${t(unit.per.en, unit.per.hi)}: ≈ ${money(perPlateCost(booking.amount, booking.guests))} · ${t("Total", "कुल")}: ${money(booking.amount)}`
       : `${t("Total", "कुल")}: ${money(booking.amount)}`) +
     (balance > 0 ? ` · ${t("Balance", "बकाया")}: ${money(balance)}` : "") +
     `\n${t("View & download", "देखें और डाउनलोड करें")}: ${shareUrl}`;
@@ -1567,7 +1570,7 @@ function BookingDetailsModal({
 
         {/* Footer actions */}
         {!editing && (
-          <div className="sticky bottom-0 z-20 flex flex-nowrap items-center gap-3 overflow-x-auto no-scrollbar rounded-b-card border-t border-cream-3 bg-white px-5 py-4 sm:px-7 md:flex-wrap md:overflow-visible">
+          <div className="sticky bottom-0 z-20 flex flex-wrap items-center gap-3 rounded-b-card border-t border-cream-3 bg-white px-5 py-4 sm:px-7">
             <DownloadMenu booking={booking} variant="solid" />
             <Button
               variant="secondary"
@@ -1582,7 +1585,7 @@ function BookingDetailsModal({
             <Button variant="secondary" onClick={copyLink} className="shrink-0">
               {copied ? t("Link copied ✓", "लिंक कॉपी ✓") : t("Copy link", "लिंक कॉपी करें")}
             </Button>
-            <div className="ml-auto flex flex-nowrap items-center gap-3 md:flex-wrap">
+            <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
               {editable && (
                 <Button variant="secondary" onClick={() => setEditing(true)} className="shrink-0">
                   {t("Edit Booking", "बुकिंग संपादित करें")}
@@ -1679,7 +1682,7 @@ function EditBookingForm({
 
       {error && <p className="mt-2 text-sm font-medium text-maroon">{error}</p>}
 
-      <div className="mt-5 flex flex-nowrap gap-3 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
+      <div className="mt-5 flex flex-wrap gap-3">
         <Button variant="primary" onClick={() => void save()} disabled={saving} className="shrink-0">
           {saving ? t("Saving…", "सहेज रहे हैं…") : t("Save Changes", "बदलाव सहेजें")}
         </Button>
@@ -1948,7 +1951,7 @@ function ReviewModal({
             <p className="mt-3 text-sm font-medium text-maroon">{error}</p>
           )}
 
-          <div className="mt-5 flex flex-nowrap gap-3 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
+          <div className="mt-5 flex flex-wrap gap-3">
             <Button
               variant="primary"
               onClick={submit}

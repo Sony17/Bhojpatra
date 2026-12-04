@@ -197,17 +197,6 @@ export default function ReferralManagement() {
     );
   }, [partners, orders]);
 
-  const summary = useMemo(() => {
-    const referred = rows.reduce((s, r) => s + r.total, 0);
-    return {
-      referrers: rows.length,
-      planners: rows.filter((r) => r.type === "planner").length,
-      individuals: rows.filter((r) => r.type === "individual").length,
-      referred,
-      confirmed: rows.reduce((s, r) => s + r.confirmed, 0),
-      referredValue: rows.reduce((s, r) => s + r.referredValue, 0),
-    };
-  }, [rows]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -222,6 +211,22 @@ export default function ReferralManagement() {
       return matchesQ && matchesType;
     });
   }, [rows, q, type]);
+
+  const summary = useMemo(() => {
+    // KPIs are derived from exactly the rows the table shows (same search /
+    // type filter), so the tiles and the table can never disagree.
+    const referred = filtered.reduce((s, r) => s + r.total, 0);
+    return {
+      referrers: filtered.length,
+      planners: filtered.filter((r) => r.type === "planner").length,
+      individuals: filtered.filter((r) => r.type === "individual").length,
+      venues: filtered.filter((r) => r.type === "venue").length,
+      referred,
+      confirmed: filtered.reduce((s, r) => s + r.confirmed, 0),
+      referredValue: filtered.reduce((s, r) => s + r.referredValue, 0),
+      top: filtered[0],
+    };
+  }, [filtered]);
 
   // Referrer's estimated reward: the configured % for their partner type,
   // applied to confirmed referred value. Venue / unregistered types get 0.
@@ -349,30 +354,40 @@ export default function ReferralManagement() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard
           icon={Share}
           label="Referrers"
-          value={String(summary.referrers)}
-          sub={`${summary.planners} planners · ${summary.individuals} individual`}
+          value={loading ? "…" : String(summary.referrers)}
+          sub={
+            loading
+              ? "Loading…"
+              : `${summary.planners} planners · ${summary.individuals} individual · ${summary.venues} venue`
+          }
         />
         <StatCard
           icon={Trophy}
           label="Referred Bookings"
-          value={String(summary.referred)}
-          sub={rows[0] ? `Top: ${rows[0].name}` : "No referrals yet"}
+          value={loading ? "…" : String(summary.referred)}
+          sub={loading ? "Loading…" : summary.top ? `Top: ${summary.top.name}` : "No referrals yet"}
         />
         <StatCard
           icon={Calendar}
           label="Confirmed"
-          value={String(summary.confirmed)}
-          sub={`of ${summary.referred} referred`}
+          value={loading ? "…" : String(summary.confirmed)}
+          sub={loading ? "Loading…" : `of ${summary.referred} referred`}
         />
         <StatCard
           icon={Wallet}
           label="Referred Value"
-          value={money(summary.referredValue)}
-          sub="total booking value"
+          value={loading ? "…" : money(summary.referredValue)}
+          sub={
+            loading
+              ? "Loading…"
+              : q.trim() || type !== "All"
+                ? "for the filtered referrers"
+                : "total booking value"
+          }
         />
       </div>
 

@@ -126,9 +126,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       title: "Terms & Privacy",
       titleHi: "नियम और गोपनीयता",
       intro:
-        "Please read these terms carefully. By using Bhojpatra you agree to the policies below. This is sample placeholder content — replace it with your finalised legal copy.",
+        "Please read these terms carefully. By using Bhojpatra you agree to the policies below.",
       introHi:
-        "कृपया इन नियमों को ध्यान से पढ़ें। Bhojpatra का उपयोग करके आप नीचे दी गई नीतियों से सहमत होते हैं। यह नमूना सामग्री है — इसे अपनी अंतिम कानूनी सामग्री से बदलें।",
+        "कृपया इन नियमों को ध्यान से पढ़ें। Bhojpatra का उपयोग करके आप नीचे दी गई नीतियों से सहमत होते हैं।",
       sections: [
         {
           id: "terms-use",
@@ -172,9 +172,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       title: "Refund & Cancellation Policy",
       titleHi: "रिफंड और रद्दीकरण नीति",
       intro:
-        "We want every celebration to go smoothly. This policy explains how cancellations and refunds work for bookings made through Bhojpatra. This is sample placeholder content — replace it with your finalised policy.",
+        "We want every celebration to go smoothly. This policy explains how cancellations and refunds work for bookings made through Bhojpatra.",
       introHi:
-        "हम चाहते हैं कि हर आयोजन सहजता से हो। यह नीति बताती है कि Bhojpatra के माध्यम से की गई बुकिंग के लिए रद्दीकरण और रिफंड कैसे काम करते हैं। यह नमूना सामग्री है — इसे अपनी अंतिम नीति से बदलें।",
+        "हम चाहते हैं कि हर आयोजन सहजता से हो। यह नीति बताती है कि Bhojpatra के माध्यम से की गई बुकिंग के लिए रद्दीकरण और रिफंड कैसे काम करते हैं।",
       sections: [
         {
           id: "refund-cancellation",

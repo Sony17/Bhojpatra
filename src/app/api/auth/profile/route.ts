@@ -8,6 +8,7 @@
 import { getSessionUser } from "@/lib/auth";
 import { createStore } from "@/lib/store";
 import { getUserById, saveUser, toPublicUser } from "@/lib/users";
+import { isValidPhone, normalizePhone } from "@/lib/validate";
 import type { StoredOrder } from "@/app/api/bookings/route";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ async function hasBookings(userId: string, email: string): Promise<boolean> {
   );
 }
 
-// PATCH /api/auth/profile { name } → save the display name.
+// PATCH /api/auth/profile { name?, phone? } → save the display name / phone.
 export async function PATCH(request: Request) {
   const publicUser = await getSessionUser();
   if (!publicUser) {
@@ -56,6 +57,25 @@ export async function PATCH(request: Request) {
     }
     const name = body.name.trim().slice(0, MAX_NAME_LEN);
     record.name = name || undefined;
+  }
+
+  // Optional contact phone (Indian mobile). "" clears it. Lives on the user's
+  // JSON record — `UserRecord.phone` — so no schema change is involved.
+  if (body.phone !== undefined) {
+    if (typeof body.phone !== "string") {
+      return Response.json({ error: "Invalid phone number." }, { status: 400 });
+    }
+    const raw = body.phone.trim();
+    if (!raw) {
+      record.phone = undefined;
+    } else if (!isValidPhone(raw)) {
+      return Response.json(
+        { error: "Enter a valid 10-digit Indian mobile number." },
+        { status: 400 },
+      );
+    } else {
+      record.phone = normalizePhone(raw);
+    }
   }
 
   // Converting a customer account into a vendor account. One email holds one

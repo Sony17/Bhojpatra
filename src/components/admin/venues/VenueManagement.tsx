@@ -198,14 +198,21 @@ export default function VenueManagement() {
             <Button size="sm" variant="secondary" onClick={stop(() => setVenueStatus(v.id, "Hidden"))}>
               Hide
             </Button>
+          ) : v.verified ? (
+            <Button size="sm" variant="primary" onClick={stop(() => setVenueStatus(v.id, "Approved"))}>
+              Publish
+            </Button>
           ) : (
+            // Not verified yet — publishing is gated on verification, so send
+            // the admin to the review queue (opens this venue's review) rather
+            // than showing a dead, faded "Unverified" button.
             <Button
               size="sm"
-              variant="primary"
-              disabled={!v.verified}
-              onClick={stop(() => setVenueStatus(v.id, "Approved"))}
+              variant="secondary"
+              href={`/admin/venue-approvals?venue=${encodeURIComponent(v.id)}`}
+              leftIcon={<ShieldCheck className="h-4 w-4" />}
             >
-              {v.verified ? "Publish" : "Unverified"}
+              Verify to publish
             </Button>
           )}
         </div>
@@ -221,11 +228,11 @@ export default function VenueManagement() {
         subtitle="The full venue catalogue — seed and owner-listed, any status. Publish or hide venues at a glance."
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Building} label="Total Venues" value={String(counts.total)} />
-        <StatCard icon={Rocket} label="Live" value={String(counts.live)} />
-        <StatCard icon={ShieldCheck} label="Pending" value={String(counts.pending)} />
-        <StatCard icon={Close} label="Hidden" value={String(counts.hidden)} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <StatCard icon={Building} label="Total Venues" value={loading ? "…" : String(counts.total)} />
+        <StatCard icon={Rocket} label="Live" value={loading ? "…" : String(counts.live)} />
+        <StatCard icon={ShieldCheck} label="Pending" value={loading ? "…" : String(counts.pending)} />
+        <StatCard icon={Close} label="Hidden" value={loading ? "…" : String(counts.hidden)} />
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

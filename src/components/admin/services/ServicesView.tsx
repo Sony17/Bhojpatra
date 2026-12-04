@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/admin/shared/PageHeader";
-import WidgetCard from "@/components/admin/shared/WidgetCard";
+import { ChevronRight } from "@/components/admin/shared/icons";
 import ImageField from "@/components/admin/shared/ImageField";
 import { Field, Toggle, inputClass } from "@/components/admin/shared/FormControls";
 import { Button } from "@/components/ui";
@@ -135,6 +135,16 @@ export default function ServicesView() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  // Accordion: which package cards are expanded (by list position). All start
+  // collapsed so the page reads as a short list of packages.
+  const [open, setOpen] = useState<Set<number>>(() => new Set());
+  const toggle = (i: number) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
 
   useEffect(() => {
     let active = true;
@@ -158,7 +168,9 @@ export default function ServicesView() {
     setError("");
   };
   const addRow = () => {
+    const at = rows.length;
     setRows((rs) => [...rs, { ...BLANK, badge: `Package ${rs.length + 1}` }]);
+    setOpen((prev) => new Set(prev).add(at));
     setSaved(false);
   };
   const updateTier = (i: number, ti: number, key: keyof TierDraft, value: string) =>
@@ -183,6 +195,11 @@ export default function ServicesView() {
 
   const removeRow = (i: number) => {
     setRows((rs) => rs.filter((_, idx) => idx !== i));
+    // Shift expanded positions after the removed row up by one.
+    setOpen(
+      (prev) =>
+        new Set([...prev].filter((x) => x !== i).map((x) => (x > i ? x - 1 : x))),
+    );
     setSaved(false);
   };
   const moveRow = (i: number, dir: -1 | 1) => {
@@ -192,6 +209,18 @@ export default function ServicesView() {
       const next = [...rs];
       const [row] = next.splice(i, 1);
       next.splice(j, 0, row);
+      return next;
+    });
+    // Keep each card's expanded state with the card as it moves.
+    const j = i + dir;
+    setOpen((prev) => {
+      const next = new Set(prev);
+      const a = prev.has(i);
+      const b = prev.has(j);
+      if (a) next.add(j);
+      else next.delete(j);
+      if (b) next.add(i);
+      else next.delete(i);
       return next;
     });
     setSaved(false);
@@ -249,13 +278,63 @@ export default function ServicesView() {
       {loading ? (
         <p className="text-sm text-ink-soft">Loading&hellip;</p>
       ) : (
-        <div className="space-y-5">
-          {rows.map((row, i) => (
-            <WidgetCard
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setOpen(new Set(rows.map((_, i) => i)))}
+            >
+              Expand all
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setOpen(new Set())}>
+              Collapse all
+            </Button>
+          </div>
+          {rows.map((row, i) => {
+            const isOpen = open.has(i);
+            const bodyId = `service-pkg-${i}`;
+            return (
+            <section
               key={i}
-              title={row.name.trim() || `Package ${i + 1}`}
-              action={
-                <div className="flex flex-wrap items-center gap-2">
+              className="rounded-2xl border border-cream-3 bg-white shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={() => toggle(i)}
+                aria-expanded={isOpen}
+                aria-controls={bodyId}
+                className="focus-ring flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left sm:px-5"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-lg" aria-hidden="true">
+                  {row.icon || "🍽️"}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-base font-semibold text-ink sm:text-lg">
+                    {row.name.trim() || `Package ${i + 1}`}
+                  </span>
+                  <span className="block truncate text-xs text-ink-soft">
+                    {[
+                      row.badge.trim(),
+                      row.tiers.length
+                        ? `${row.tiers.length} guest band${row.tiers.length === 1 ? "" : "s"}`
+                        : `from ₹${num(row.priceMin)}${row.perPlate ? " / guest" : ""}`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className={
+                    "h-5 w-5 shrink-0 text-maroon transition-transform " +
+                    (isOpen ? "rotate-90" : "")
+                  }
+                />
+              </button>
+              {isOpen && (
+              <div id={bodyId} className="border-t border-cream-3 px-4 pb-5 pt-4 sm:px-5">
+                <div className="mb-4 flex flex-wrap items-center gap-2">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -276,8 +355,6 @@ export default function ServicesView() {
                     Remove
                   </Button>
                 </div>
-              }
-            >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Badge">
                   <input
@@ -386,7 +463,7 @@ export default function ServicesView() {
                 </p>
                 {row.tiers.length > 0 && (
                   <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[26rem] text-left text-sm">
+                    <table className="w-full text-left text-sm">
                       <thead>
                         <tr className="text-xs uppercase tracking-wider text-ink-soft">
                           <th className="pb-2 pr-3 font-semibold">From (guests)</th>
@@ -482,8 +559,11 @@ export default function ServicesView() {
                   />
                 </Field>
               </div>
-            </WidgetCard>
-          ))}
+              </div>
+              )}
+            </section>
+            );
+          })}
 
           <Button variant="secondary" size="sm" onClick={addRow}>
             + Add service package

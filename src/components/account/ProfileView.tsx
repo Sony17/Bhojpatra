@@ -15,6 +15,7 @@ export default function ProfileView() {
   const session = useSession();
 
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [initialised, setInitialised] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -25,12 +26,14 @@ export default function ProfileView() {
   useEffect(() => {
     if (session && !initialised) {
       setName(session.name ?? "");
+      setPhone(session.phone ?? "");
       setInitialised(true);
     }
   }, [session, initialised]);
 
   const savedName = (session?.name ?? "").trim();
-  const dirty = name.trim() !== savedName;
+  const savedPhone = (session?.phone ?? "").trim();
+  const dirty = name.trim() !== savedName || phone.trim() !== savedPhone;
 
   const displayName =
     name.trim() ||
@@ -49,13 +52,20 @@ export default function ProfileView() {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: name.trim(), phone: phone.trim() }),
       });
-      const d = (await res.json().catch(() => ({}))) as { error?: string };
+      const d = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        user?: { phone?: string };
+      };
       if (!res.ok) {
         throw new Error(d.error || t("We couldn't save that — please try again.", "सेव नहीं हो पाया — कृपया फिर कोशिश करें।"));
       }
       await refreshSession();
+      // The server normalises the phone (drops +91 / spaces) — mirror it so the
+      // form isn't left "dirty" against the refreshed session.
+      const fresh = (d as { user?: { phone?: string } }).user;
+      setPhone(fresh?.phone ?? "");
       setSaved(true);
     } catch (e) {
       setError(
@@ -97,6 +107,27 @@ export default function ProfileView() {
           />
         </Field>
         <Field
+          label={t("Phone", "फ़ोन")}
+          hint={t(
+            "10-digit mobile — used to reach you about your bookings.",
+            "10 अंकों का मोबाइल — आपकी बुकिंग के बारे में संपर्क के लिए।",
+          )}
+        >
+          <Input
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            maxLength={16}
+            placeholder={t("e.g. 98765 43210", "जैसे 98765 43210")}
+            autoComplete="tel"
+            onChange={(e) => {
+              setPhone(e.target.value);
+              setSaved(false);
+              setError("");
+            }}
+          />
+        </Field>
+        <Field
           label={t("Email", "ईमेल")}
           hint={t("Your login email can't be changed.", "आपका लॉगिन ईमेल बदला नहीं जा सकता।")}
         >
@@ -123,15 +154,26 @@ export default function ProfileView() {
         </p>
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* Enabled only once something changed; while the form is clean a
+            plain hint says why there's nothing to save. */}
         <Button type="button" onClick={save} loading={saving} disabled={saving || !dirty}>
           {t("Save changes", "बदलाव सेव करें")}
         </Button>
-        {saved && !dirty && (
+        {saved && !dirty ? (
           <span role="status" className="text-sm font-medium text-ink">
             <span aria-hidden className="text-maroon">✓</span>{" "}
             {t("Saved", "सेव हो गया")}
           </span>
+        ) : (
+          !dirty && (
+            <span className="text-sm text-ink-soft">
+              {t(
+                "No changes yet — edit your name or phone to save.",
+                "अभी कोई बदलाव नहीं — सेव करने के लिए नाम या फ़ोन बदलें।",
+              )}
+            </span>
+          )
         )}
       </div>
     </Card>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui";
 import CateringFinder from "@/components/landing/CateringFinder";
 import { Icon, Lotus, SectionTitle, cardBase, type FeatureIcon } from "@/components/landing/LandingParts";
 import { packages } from "@/lib/data";
+import CmsTierPrice from "@/components/landing/CmsTierPrice";
 
 /**
  * /landing/catering — the full catering landing page: hero, caterer finder,
@@ -262,7 +263,7 @@ export default function CateringLanding() {
                   </ul>
                   <p className="mt-3 text-[11px]">{p.id === "custom" ? "Priced per stall" : "Starting from"}</p>
                   <p className="text-[17px] font-bold leading-tight text-maroon">
-                    {p.id === "custom" ? "Stall rate" : p.price}
+                    {p.id === "custom" ? "Stall rate" : <CmsTierPrice id={p.id} fallback={p.price} />}
                     <span className="text-[11.5px] font-semibold"> {p.unit}</span>
                   </p>
                 </div>

@@ -13,7 +13,8 @@ import {
   type VendorRatings,
 } from "@/lib/vendorRatings";
 import { ctaLabel, listingCta, type ListingCta } from "@/lib/vendorStorefront";
-import { Button, EmptyState } from "@/components/ui";
+import { AppBar, Button, EmptyState } from "@/components/ui";
+import { COMPARE_MAX } from "@/lib/compare";
 
 /** Localise the small fixed vocabularies (diet / tier / meal) for display. */
 function useLocalize() {
@@ -90,9 +91,20 @@ export default function CompareView({
     .map((id) => allVendors.find((v) => v.id === id))
     .filter((v): v is VendorListing => Boolean(v));
 
+  // /compare is a detail-style screen: the site header drops its mobile bar
+  // there, so the page carries its own AppBar on phones / tablets.
+  const mobileBar = embedded ? null : (
+    <AppBar
+      title={t("Compare caterers", "कैटरर की तुलना")}
+      backHref="/vendors"
+      className="lg:hidden"
+    />
+  );
+
   if (vendors.length === 0) {
     return (
       <>
+        {mobileBar}
         <section
           className={
             embedded
@@ -103,13 +115,38 @@ export default function CompareView({
           <EmptyState
             title={t("Nothing to compare yet", "तुलना के लिए कुछ नहीं")}
             message={t(
-              "Add caterers to compare them side-by-side.",
-              "कैटरर को साथ-साथ तुलना करने के लिए जोड़ें।",
+              `Pick 2 to ${COMPARE_MAX} caterers and see price, rating, cuisines and diet side-by-side.`,
+              `2 से ${COMPARE_MAX} कैटरर चुनें और कीमत, रेटिंग, व्यंजन और आहार साथ-साथ देखें।`,
             )}
             action={
-              <Button href="/vendors" variant="primary" size="lg" onClick={onClose}>
-                {t("Browse caterers", "कैटरर ब्राउज़ करें")}
-              </Button>
+              <div className="flex flex-col items-center gap-5">
+                <ol className="max-w-sm space-y-2 text-left text-sm text-ink">
+                  {[
+                    t("Open the caterers catalogue.", "कैटरर कैटलॉग खोलें।"),
+                    t(
+                      "Tap the + on a caterer's photo to add it to compare.",
+                      "किसी कैटरर की फ़ोटो पर + दबाकर उसे तुलना में जोड़ें।",
+                    ),
+                    t(
+                      "Once two are picked, tap Compare in the tray at the bottom.",
+                      "दो चुनने के बाद नीचे ट्रे में ‘तुलना करें’ दबाएँ।",
+                    ),
+                  ].map((step, i) => (
+                    <li key={i} className="flex items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-maroon text-xs font-semibold text-cream"
+                      >
+                        {i + 1}
+                      </span>
+                      <span className="pt-0.5">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <Button href="/vendors" variant="primary" size="lg" onClick={onClose}>
+                  {t("Browse caterers", "कैटरर ब्राउज़ करें")}
+                </Button>
+              </div>
             }
           />
         </section>
@@ -119,6 +156,7 @@ export default function CompareView({
 
   return (
     <>
+      {mobileBar}
       <section
         className={
           embedded

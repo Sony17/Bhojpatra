@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTierPrice } from "@/lib/tierPrice";
 import { useState } from "react";
 import Link from "next/link";
 import { packages } from "@/lib/data";
@@ -37,7 +38,7 @@ export default function Packages({
   const applyMeta = (p: (typeof packages)[number]) => {
     const meta = homePackages.tiers.find((x) => x.id === p.id);
     return meta
-      ? { ...p, name: meta.name, nameHi: meta.nameHi, price: meta.price }
+      ? { ...p, name: meta.name, nameHi: meta.nameHi, price: formatTierPrice(meta.price) }
       : p;
   };
   const tiers = packages.filter((p) => p.id !== "custom").map(applyMeta);

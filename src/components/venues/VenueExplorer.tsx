@@ -594,9 +594,15 @@ export default function VenueExplorer({
               </div>
             </div>
           ) : (
-            <ul className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-6 lg:mt-3 lg:grid-cols-3 lg:gap-4">
+            // Flex-wrap (not grid) with fixed column widths, centred: a short
+            // last row sits in the middle instead of leaving an orphan card
+            // hugging the left edge.
+            <ul className="mt-3 flex flex-wrap justify-center gap-3 sm:mt-4 sm:gap-6 lg:mt-3 lg:gap-4">
               {results.map((venue, i) => (
-                <li key={venue.id}>
+                <li
+                  key={venue.id}
+                  className="w-full sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-2rem)/3)]"
+                >
                   <VenueCard
                     venue={venue}
                     {...ratingOf(venue)}
@@ -732,7 +738,9 @@ function VenueCard({
           subtitle={place}
           className="absolute right-2.5 top-2.5 h-8! w-8! sm:right-4 sm:top-4 sm:h-10! sm:w-10!"
         />
-        {photos > 0 && (
+        {/* A gallery count only means something with 2+ photos — "1 / 1"
+            just advertised that there was nothing more to see. */}
+        {photos > 1 && (
           <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-black/55 px-2 py-1 text-[11px] font-medium text-white sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1.5 sm:bottom-4 sm:left-4 sm:right-auto sm:text-sm">
             <PhotoIcon />
             <span className="sm:hidden">1 / {photos}</span>

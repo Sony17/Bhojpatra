@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTierPrice } from "@/lib/tierPrice";
 import { useState } from "react";
 import { occasions, packages, guestPresets } from "@/lib/data";
 import Reveal from "@/components/Reveal";
@@ -219,7 +220,7 @@ export default function BookingForm() {
                       ? "सिंगल स्टॉल"
                       : "Single Stall"
                     : rawName;
-                const price = meta?.price ?? tier.price;
+                const price = formatTierPrice(meta?.price ?? tier.price);
                 return (
                   <label
                     key={tier.id}

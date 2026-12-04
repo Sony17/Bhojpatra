@@ -36,14 +36,14 @@ export default function StatCard({
   trend,
 }: StatCardProps) {
   const surface =
-    "block rounded-2xl border border-cream-3 bg-white p-5 shadow-sm";
+    "block min-w-0 rounded-2xl border border-cream-3 bg-white p-4 shadow-sm sm:p-5";
 
   const inner = (
     <>
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-cream text-maroon">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-maroon sm:h-11 sm:w-11">
         <Icon className="h-5 w-5" />
       </span>
-      <p className="mt-4 font-display text-3xl font-bold text-ink">
+      <p className="mt-3 break-words font-display text-2xl font-bold text-ink sm:mt-4 sm:text-3xl">
         <CountUp value={value} />
       </p>
       <p className="mt-1 text-sm font-medium text-ink">{label}</p>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PublicShell from "@/components/app/PublicShell";
-import SitePageView from "@/components/SitePageView";
+import CareersView from "@/components/about/CareersView";
 
 export const metadata: Metadata = {
   title: "Careers — Bhojpatra",
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function CareersPage() {
   return (
-    <PublicShell>
-      <SitePageView slug="careers" hideBar />
+    <PublicShell mainClassName="lg:pt-6!">
+      <CareersView />
     </PublicShell>
   );
 }

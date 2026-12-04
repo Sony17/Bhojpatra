@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+/** Design/QA scratch pages that must not be reachable on the live site. */
+const INTERNAL_PAGES = ["/test-links", "/ideate", "/home-recreate", "/ui-backup"];
+
 const nextConfig: NextConfig = {
   // Standalone output is opt-in via NEXT_OUTPUT=standalone so the Docker/AWS
   // image can self-host with `node server.js`; Vercel builds (env unset)
@@ -47,6 +50,15 @@ const nextConfig: NextConfig = {
       // The curated Baina Box brand storefronts were seed data and are gone;
       // old brand links land on the marketplace of live Baina Box vendors.
       { source: "/baina-box/:slug", destination: "/baina-box", permanent: false },
+      // Internal design/QA pages are for local work only — in production they
+      // forward to the home page. (Redirects here, not `redirect()`-only
+      // pages, which crash the React 19.2 dev overlay.)
+      ...(process.env.NODE_ENV === "production"
+        ? INTERNAL_PAGES.flatMap((p) => [
+            { source: p, destination: "/", permanent: false },
+            { source: `${p}/:path*`, destination: "/", permanent: false },
+          ])
+        : []),
     ];
   },
 };

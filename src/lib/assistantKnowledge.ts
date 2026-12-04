@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/i18n";
+import { siteStats } from "@/lib/siteStats";
 
 /* ── Knowledge base ───────────────────────────────────────────────────
    Self-contained, scripted answers (EN + HI). Each entry matches on
@@ -14,16 +15,16 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["price", "cost", "plate", "package", "budget", "rate", "charge", "fee", "कीमत", "पैकेज", "रेट", "प्लेट"],
     answer:
-      "Our per-plate packages:\n• Silver — ₹799\n• Gold — ₹1199 (most popular)\n• Platinum — ₹1599+\n\nEvery package is fully customizable to your menu and guest count.",
+      "Our per-plate packages:\n• Silver — ₹799\n• Gold — ₹1299 (most popular)\n• Platinum — ₹1999\n\nEvery package is fully customizable to your menu and guest count.",
     answerHi:
-      "हमारे प्रति-प्लेट पैकेज:\n• सिल्वर — ₹799\n• गोल्ड — ₹1199 (सबसे लोकप्रिय)\n• प्लैटिनम — ₹1599+\n\nहर पैकेज आपके मेन्यू और मेहमानों की संख्या के अनुसार पूरी तरह कस्टमाइज़ किया जा सकता है।",
+      "हमारे प्रति-प्लेट पैकेज:\n• सिल्वर — ₹799\n• गोल्ड — ₹1299 (सबसे लोकप्रिय)\n• प्लैटिनम — ₹1999\n\nहर पैकेज आपके मेन्यू और मेहमानों की संख्या के अनुसार पूरी तरह कस्टमाइज़ किया जा सकता है।",
   },
   {
     keywords: ["city", "cities", "location", "where", "area", "serve", "available", "near", "शहर", "लोकेशन", "कहाँ", "कहां"],
     answer:
-      "We cover 500+ cities across India — including Lucknow, Delhi, Mumbai, Bengaluru, Kolkata, Hyderabad, Jaipur and Pune. Tell us your city and we'll match you with trusted local caterers.",
+      `We cover ${siteStats.cities.value} cities across India — including Lucknow, Delhi, Mumbai, Bengaluru, Kolkata, Hyderabad, Jaipur and Pune. Tell us your city and we'll match you with trusted local caterers.`,
     answerHi:
-      "हम पूरे भारत में 500+ शहरों में सेवा देते हैं — लखनऊ, दिल्ली, मुंबई, बेंगलुरु, कोलकाता, हैदराबाद, जयपुर और पुणे सहित। अपना शहर बताएं और हम आपको भरोसेमंद स्थानीय कैटरर से जोड़ देंगे।",
+      `हम पूरे भारत में ${siteStats.cities.value} शहरों में सेवा देते हैं — लखनऊ, दिल्ली, मुंबई, बेंगलुरु, कोलकाता, हैदराबाद, जयपुर और पुणे सहित। अपना शहर बताएं और हम आपको भरोसेमंद स्थानीय कैटरर से जोड़ देंगे।`,
   },
   {
     keywords: ["occasion", "wedding", "haldi", "mehndi", "tilak", "engagement", "reception", "birthday", "corporate", "event", "party", "अवसर", "शादी", "हल्दी", "मेहंदी", "बर्थडे", "पार्टी"],
@@ -42,9 +43,9 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["vendor", "specialist", "caterer", "verified", "trust", "safe", "quality", "review", "वेंडर", "स्पेशलिस्ट", "वेरिफाइड", "समीक्षा", "भरोसा"],
     answer:
-      "Every one of our 10,000+ caterers is verified and rated by real customers (we average 4.8/5 across 1 Lakh+ happy customers). You can compare menus and reviews before you choose.",
+      `Every one of our ${siteStats.caterers.value} caterers and stalls is verified, and you can see ratings from real customers. You can compare menus and reviews before you choose.`,
     answerHi:
-      "हमारे 10,000+ कैटरर में से हर एक वेरिफाइड है और असली ग्राहकों द्वारा रेट किया गया है (1 लाख+ खुश ग्राहकों में औसत 4.8/5)। चुनने से पहले आप मेन्यू और समीक्षाओं की तुलना कर सकते हैं।",
+      `हमारे ${siteStats.caterers.value} कैटरर और स्टॉल में से हर एक वेरिफाइड है, और आप असली ग्राहकों की रेटिंग देख सकते हैं। चुनने से पहले आप मेन्यू और समीक्षाओं की तुलना कर सकते हैं।`,
   },
   {
     keywords: ["contact", "call", "phone", "human", "talk", "agent", "support", "whatsapp", "help", "संपर्क", "कॉल", "बात", "मदद", "सहायता"],

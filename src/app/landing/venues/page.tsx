@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PublicShell from "@/components/app/PublicShell";
 import ServiceLanding, { type ServiceLandingConfig } from "@/components/landing/ServiceLanding";
+import { VenuePicks } from "@/components/landing/LandingPicks";
 
 export const metadata: Metadata = {
   title: "Find the Perfect Venue — Bhojpatra",
@@ -47,12 +48,24 @@ const config: ServiceLandingConfig = {
       { label: "Destination", image: img("ven_ty4"), href: "/venues" },
     ],
   },
+  steps: [
+    { title: "Browse venues", body: "Filter by venue type, city and number of guests." },
+    { title: "Check dates & spaces", body: "See booked dates and the price of each space." },
+    { title: "Book or visit", body: "Book online, or ask us to arrange a site visit first." },
+  ],
+  lead: {
+    title: "Want help finding a venue?",
+    subtitle: "Share your date and guest count and we'll call you with options.",
+    subject: "Venue enquiry (landing page)",
+    context: "Venues landing page: wants help finding a venue",
+    notePlaceholder: "Event date, area, number of guests…",
+  },
 };
 
 export default function VenuesLandingPage() {
   return (
-    <PublicShell>
-      <ServiceLanding c={config} />
+    <PublicShell mainClassName="lg:pt-6!">
+      <ServiceLanding c={config} picks={<VenuePicks />} />
     </PublicShell>
   );
 }

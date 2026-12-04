@@ -24,14 +24,19 @@ export default function AccountShell({ children }: { children: ReactNode }) {
   const items = NAV;
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
-      <h1 className="font-display text-2xl leading-tight text-ink sm:text-3xl">
+    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-5 sm:py-12">
+      {/* Same header treatment as My Bookings: an eyebrow + an Open Sans title,
+          inset from the screen edge on phones. */}
+      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-maroon">
+        {t("Your account", "आपका अकाउंट")}
+      </p>
+      <h1 className="mt-1.5 font-sans text-2xl font-bold tracking-tight text-ink sm:text-3xl">
         {t("My Account", "मेरा अकाउंट")}
       </h1>
 
       <nav
         aria-label={t("Account sections", "अकाउंट सेक्शन")}
-        className="mt-4 flex flex-wrap items-center gap-2"
+        className="mt-5 flex flex-wrap items-center gap-2"
       >
         {items.map((item) => {
           const active = pathname === item.href;

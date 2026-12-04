@@ -15,6 +15,7 @@ import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 import { useLang } from "@/lib/i18n";
 import { useBookingBarDock } from "@/lib/bookingBar";
 import { useHomeContent } from "@/lib/homeContent";
+import { formatTierPrice } from "@/lib/tierPrice";
 import {
   useSessionStatus,
   partnerMemberships,
@@ -3054,14 +3055,14 @@ export default function BookingWizard() {
               {orderHasItems ? (
                 <div className="mb-2 flex items-end justify-between gap-3">
                   <span className="min-w-0">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+                    <span className="block text-xs font-semibold uppercase tracking-wide text-ink-soft">
                       {t("Total (Est.)", "कुल (अनुमानित)")}
                     </span>
                     <span className="block truncate font-sans text-base font-bold leading-tight text-maroon">
                       {money(grandTotal)}
                     </span>
                   </span>
-                  <span className="shrink-0 text-right text-[11px] leading-tight text-ink-soft">
+                  <span className="shrink-0 text-right text-xs leading-tight text-ink-soft">
                     {t(
                       `For ${inr.format(guests)} guests`,
                       `${inr.format(guests)} मेहमानों के लिए`,
@@ -3069,7 +3070,7 @@ export default function BookingWizard() {
                   </span>
                 </div>
               ) : (
-                <div className="mb-2 text-[11px] leading-tight text-ink-soft">
+                <div className="mb-2 text-xs leading-tight text-ink-soft">
                   {step === 1
                     ? t(
                         "Pick a package to start — nothing is booked yet.",
@@ -3147,7 +3148,7 @@ export default function BookingWizard() {
                 <span className="block text-xs font-semibold leading-tight text-ink">
                   {b.title}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-tight text-ink-soft">
+                <span className="mt-0.5 block text-xs leading-tight text-ink-soft">
                   {b.sub}
                 </span>
               </span>
@@ -3355,14 +3356,14 @@ function MenuStepNav({
       {typeof estTotal === "number" && estTotal > 0 && (
         <div className="flex items-end justify-between gap-3 rounded-2xl border border-cream-3 bg-white px-3.5 py-2.5 shadow-sm sm:hidden">
           <span className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-wide text-ink-soft">
+            <span className="block text-xs font-semibold uppercase tracking-wide text-ink-soft">
               {t("Total (Est.)", "कुल (अनुमानित)")}
             </span>
             <span className="block truncate font-sans text-base font-bold leading-tight text-maroon">
               {money(estTotal)}
             </span>
           </span>
-          <span className="shrink-0 text-right text-[11px] leading-tight text-ink-soft">
+          <span className="shrink-0 text-right text-xs leading-tight text-ink-soft">
             {t(
               `For ${inr.format(guestCount ?? 0)} guests`,
               `${inr.format(guestCount ?? 0)} मेहमानों के लिए`,
@@ -3506,7 +3507,7 @@ function StepPackage({
           ...tier,
           name: tier.id === "custom" ? "Single Stall" : meta.name,
           nameHi: tier.id === "custom" ? "सिंगल स्टॉल" : meta.nameHi,
-          price: meta.price,
+          price: formatTierPrice(meta.price),
         }
       : tier;
     const lead = packageLeadDays[tier.id] ?? 0;
@@ -3576,7 +3577,7 @@ function StepPackage({
               aria-selected={active}
               onClick={() => setPhoneTier(tier.id)}
               className={
-                "relative flex h-[18px] flex-1 items-center justify-center gap-0.5 rounded-full px-2 text-[11px] font-bold leading-none transition " +
+                "relative flex h-7 flex-1 items-center justify-center gap-0.5 rounded-full px-2 text-xs font-bold leading-none transition " +
                 (active ? "bg-maroon text-white shadow-card" : "text-ink") +
                 (tooSoon && !active ? " opacity-50" : "")
               }
@@ -3673,7 +3674,7 @@ function StepPackage({
                   />
                 </div>
                 <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-4">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-cream shadow-card">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-cream shadow-card">
                     <span aria-hidden="true">🔒</span>
                     {t("Locked", "लॉक")}
                   </span>
@@ -3687,7 +3688,7 @@ function StepPackage({
                         `${tierName} के लिए ${lead} दिन का अग्रिम समय चाहिए`,
                       )}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-ink-soft">
+                    <p className="mt-0.5 text-xs text-ink-soft">
                       {t(`Available from ${unlock}`, `${unlock} से उपलब्ध`)}
                     </p>
                   </div>
@@ -3728,7 +3729,7 @@ function StepPackage({
           standard. A caterer may serve more or fewer from a course — the next
           step shows each brand's exact count on their card, and bills their
           rate. Said here so the card and the wizard never appear to disagree. */}
-      <p className="mx-auto mt-4 max-w-2xl text-center text-[11px] leading-snug text-ink-soft sm:text-xs">
+      <p className="mx-auto mt-4 max-w-2xl text-center text-xs leading-snug text-ink-soft sm:text-xs">
         {t(
           "Dish counts above are our standard for each tier. Some brands serve more (or fewer) from a course — you'll see each brand's own count on their card in the next step.",
           "ऊपर दी गई डिश संख्या हर टियर के लिए हमारा मानक है। कुछ ब्रांड किसी कोर्स से इससे ज़्यादा (या कम) परोसते हैं — अगले चरण में हर ब्रांड के कार्ड पर उनकी अपनी संख्या दिखेगी।",
@@ -3999,7 +4000,7 @@ function StepMenu({
       )}
 
       {/* Category tabs */}
-      <div className="-mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-3 no-scrollbar sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="flex flex-wrap items-center gap-2">
         {categories.map((c, i) => {
           const active = i === activeCat;
           const complete = categoryComplete(c);
@@ -4026,7 +4027,7 @@ function StepMenu({
                 </span>
                 <span
                   className={
-                    "text-[11px] font-semibold leading-tight " +
+                    "text-xs font-semibold leading-tight " +
                     (active
                       ? "text-maroon"
                       : skipped
@@ -4042,7 +4043,7 @@ function StepMenu({
                   )}
                 </span>
                 {skipped && (
-                  <span className="text-[9px] font-semibold uppercase tracking-wide text-ink-soft/60">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft/60">
                     {t("Skipped", "छोड़ा")}
                   </span>
                 )}
@@ -4075,7 +4076,7 @@ function StepMenu({
                 ) : skipped ? (
                   <span
                     className={
-                      "eyebrow text-[10px] font-semibold " +
+                      "eyebrow text-xs font-semibold " +
                       (active ? "text-cream" : "text-ink-soft/60")
                     }
                   >
@@ -4128,7 +4129,7 @@ function StepMenu({
             </h4>
             <span
               className={
-                "text-[11px] font-bold uppercase tracking-wide text-maroon sm:text-base sm:normal-case sm:tracking-normal " +
+                "text-xs font-bold uppercase tracking-wide text-maroon sm:text-base sm:normal-case sm:tracking-normal " +
                 (picks.length >= allowance ? "sm:text-maroon" : "sm:text-ink-soft")
               }
             >
@@ -4214,11 +4215,11 @@ function StepMenu({
                       <span className="truncate font-sans text-sm font-semibold text-maroon sm:text-base">
                         {vendor.name}
                       </span>
-                      <span className="shrink-0 rounded-full border border-maroon/30 bg-cream px-2 py-0.5 text-[10px] font-semibold text-maroon">
+                      <span className="shrink-0 rounded-full border border-maroon/30 bg-cream px-2 py-0.5 text-xs font-semibold text-maroon">
                         {t("Your pick", "आपकी पसंद")}
                       </span>
                       {fixed && (
-                        <span className="shrink-0 rounded-full border border-maroon bg-maroon px-2 py-0.5 text-[10px] font-semibold text-cream">
+                        <span className="shrink-0 rounded-full border border-maroon bg-maroon px-2 py-0.5 text-xs font-semibold text-cream">
                           {t("Set menu", "तय मेन्यू")}
                         </span>
                       )}
@@ -4245,7 +4246,7 @@ function StepMenu({
                   {multiVendor && !fixed && (
                     <span
                       className={
-                        "eyebrow shrink-0 text-[10px] font-semibold " +
+                        "eyebrow shrink-0 text-xs font-semibold " +
                         (vendorFull ? "text-maroon" : "text-ink-soft")
                       }
                     >
@@ -4255,7 +4256,7 @@ function StepMenu({
                   <button
                     type="button"
                     onClick={() => pickVendor(cat.id, vendor.id)}
-                    className="shrink-0 rounded-full border border-maroon px-3 py-1.5 text-[11px] font-semibold text-maroon transition hover:bg-maroon hover:text-cream sm:text-xs"
+                    className="shrink-0 rounded-full border border-maroon px-3 py-1.5 text-xs font-semibold text-maroon transition hover:bg-maroon hover:text-cream sm:text-xs"
                   >
                     {multiVendor ? t("Remove", "हटाएं") : t("Change", "बदलें")}
                   </button>
@@ -4343,7 +4344,7 @@ function StepMenu({
                             static "Included" mark, not a control. */}
                         <span
                           className={
-                            "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition sm:px-5 sm:py-2 sm:text-xs " +
+                            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition sm:px-5 sm:py-2 sm:text-xs " +
                             dietBorder +
                             " " +
                             (fixed || active
@@ -4697,7 +4698,7 @@ function StepMenu({
               </div>
               <span
                 className={
-                  "block py-1.5 text-center text-[10px] font-semibold uppercase tracking-wide transition sm:py-2 sm:text-xs " +
+                  "block py-1.5 text-center text-xs font-semibold uppercase tracking-wide transition sm:py-2 sm:text-xs " +
                   (selected
                     ? "bg-maroon text-cream"
                     : "bg-cream-2 text-ink-soft group-hover:bg-cream-3")
@@ -5036,7 +5037,7 @@ function StepConfirm({
                             className="flex items-start justify-between gap-3"
                           >
                             <div className="min-w-0">
-                              <p className="eyebrow text-[11px] font-semibold text-gold">
+                              <p className="eyebrow text-xs font-semibold text-gold">
                                 {r.vendor.name}
                               </p>
                               <p className="mt-0.5 text-sm text-ink">
@@ -5286,7 +5287,7 @@ function SelectedPackageRail({
                 className={
                   "eyebrow shrink-0 " +
                   (embedded
-                    ? "text-[10px] font-bold text-maroon"
+                    ? "text-xs font-bold text-maroon"
                     : "text-xs font-semibold text-gold")
                 }
               >
@@ -5355,13 +5356,13 @@ function SelectedPackageRail({
             {lang === "hi" ? tier.nameHi : tier.name}
           </h3>
           {tier.popular && (
-            <span className="rounded-full bg-gold-soft/50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-maroon">
+            <span className="rounded-full bg-gold-soft/50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-maroon">
               {t("Popular", "लोकप्रिय")}
             </span>
           )}
         </div>
         <p className="mt-1 text-lg font-semibold text-maroon">
-          {tier.price}
+          {formatTierPrice(tier.price)}
           <span className="text-xs font-normal text-ink-soft">
             {" "}
             {lang === "hi" ? tier.unitHi : tier.unit}
@@ -5485,7 +5486,7 @@ function SummaryPanel({
     <aside className="xl:sticky xl:top-28 xl:self-start">
       <div className="overflow-hidden rounded-[1.5rem] border border-cream bg-white shadow-pop">
         <div className="bg-maroon px-5 py-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cream">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-cream">
             {t("Live estimate", "लाइव अनुमान")}
           </p>
           <h3 className="mt-1 font-display text-xl font-normal text-white">
@@ -5509,7 +5510,7 @@ function SummaryPanel({
             to the smaller line below; it still multiplies back exactly. */}
         <div className="mt-4 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
               {guests > 0 && grandTotal > 0
                 ? t("Per Plate", "प्रति प्लेट")
                 : t("Total", "कुल")}
@@ -5529,7 +5530,7 @@ function SummaryPanel({
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink-soft">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
               {t("Advance (10%)", "एडवांस (10%)")}
             </p>
             <p className="font-display text-lg font-semibold text-ink">

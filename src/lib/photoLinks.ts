@@ -23,6 +23,13 @@ const NO_PHOTO_PLACEHOLDER = "/placeholders/no-photo.svg";
 export const DISH_PLACEHOLDER = NO_PHOTO_PLACEHOLDER;
 export const STALL_PLACEHOLDER = NO_PHOTO_PLACEHOLDER;
 
+/** A catalogue card's photo: the vendor's own cover, or the logo placeholder
+ *  when the roster filled in the stock image — that stock shot is a meat
+ *  platter, which mislabels a Pure Veg kitchen. */
+export function vendorCardPhoto(src: string | undefined | null): string {
+  return !src || isStockVendorImage(src) ? NO_PHOTO_PLACEHOLDER : src;
+}
+
 /**
  * A stall's cover photo: the brand's own upload or pasted link. Stock Unsplash
  * art (the seed set, which the tile defaults share) and any photo the admin

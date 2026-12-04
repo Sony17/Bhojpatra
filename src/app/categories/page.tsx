@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function CategoriesPage() {
   return (
-    <PublicShell>
+    <PublicShell mainClassName="lg:pt-6!">
       <CategoriesExplorer />
     </PublicShell>
   );

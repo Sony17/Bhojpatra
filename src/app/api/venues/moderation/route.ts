@@ -25,9 +25,11 @@ export async function GET() {
         ...v,
         image: sanitizeVenueImage(v.image),
         status: (v.status ?? "Approved") as VenueStatus,
-        // Legacy records predate verification; treat them as already verified so
-        // nothing already live is retroactively gated behind a review.
-        verified: v.verified ?? v.status === undefined,
+        // Legacy records predate verification, and a venue already live
+        // ("Approved") could only have been published once verified — treat
+        // both as verified unless an admin explicitly un-verified it, so a live
+        // venue never shows an "Unverified" chip.
+        verified: v.verified ?? (v.status === undefined || v.status === "Approved"),
       }))
       .reverse();
     return Response.json({ venues });
