@@ -88,7 +88,9 @@ export default function ApprovalsConsole() {
     () => ({
       pending: apps.filter((a) => a.status === "Pending").length,
       reReview: apps.filter(needsReReview).length,
-      verified: apps.filter((a) => a.status === "Verified").length,
+      // Re-review apps are also status "Verified" — count each application in
+      // exactly one bucket so the four tiles add up to the total.
+      verified: apps.filter((a) => a.status === "Verified" && !needsReReview(a)).length,
       rejected: apps.filter((a) => a.status === "Rejected").length,
     }),
     [apps],
@@ -272,12 +274,17 @@ export default function ApprovalsConsole() {
     { key: "city", header: "City", cell: (a) => <span className="text-ink-soft">{a.city}</span> },
     {
       key: "tier",
-      header: "Requested",
+      header: "Feast tiers requested",
       cell: (a) =>
         offersFeast(a.cateringCategories) ? (
           <TierBadges tiers={a.requestedTiers} />
         ) : (
-          <span className="text-xs text-ink-soft">No Feast</span>
+          <span
+            className="text-xs text-ink-soft"
+            title="This vendor didn't choose Feast (Full Catering), so Feast tiers don't apply."
+          >
+            Feast not offered
+          </span>
         ),
     },
     { key: "submitted", header: "Submitted", cell: (a) => <span className="text-ink-soft">{a.submitted}</span> },
@@ -299,10 +306,16 @@ export default function ApprovalsConsole() {
       />
 
       {/* Summary */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {!loading && (
+        <p className="text-sm text-ink-soft">
+          <span className="font-semibold text-ink">{apps.length}</span>{" "}
+          application{apps.length === 1 ? "" : "s"} in total — each counted once below.
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         <StatCard icon={Calendar} label="Pending Review" value={String(counts.pending)} />
-        <StatCard icon={ShieldCheck} label="Re-review (KYC changed)" value={String(counts.reReview)} />
-        <StatCard icon={ShieldCheck} label="Verified" value={String(counts.verified)} />
+        <StatCard icon={ShieldCheck} label="Re-review (KYC changed)" value={String(counts.reReview)} sub="Live, documents to re-check" />
+        <StatCard icon={ShieldCheck} label="Verified" value={String(counts.verified)} sub="Live, all documents checked" />
         <StatCard icon={Close} label="Rejected" value={String(counts.rejected)} />
       </div>
 

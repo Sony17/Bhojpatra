@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAdminSession, loginAdmin } from "@/lib/adminAuth";
 import BrandIcon from "@/components/BrandIcon";
+import CreamLogo from "@/components/CreamLogo";
 import { Button, controlClass } from "@/components/ui";
 
 const inputClass = controlClass;
@@ -37,12 +38,19 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface-beige px-4 py-12 text-ink">
-      <div className="w-full max-w-sm rounded-card border border-cream-3 bg-white p-5 shadow-card sm:p-8">
+    // Brand surface: the same maroon + cream-logo treatment as the admin rail,
+    // so the sign-in screen reads as Bhojpatra before the panel loads.
+    <div className="flex min-h-screen flex-col items-center justify-center bg-maroon px-4 py-12 text-ink">
+      <div className="mb-8 flex flex-col items-center text-center">
+        <CreamLogo className="h-14 w-[222px]" />
+        <p className="mt-3 text-xs font-semibold uppercase tracking-[0.25em] text-cream">
+          Platform Control
+        </p>
+      </div>
+      <div className="w-full max-w-sm rounded-card border border-cream bg-white p-7 shadow-card sm:p-8">
         <header className="mb-7 text-center">
-          <BrandIcon className="mx-auto mb-3 h-14 w-14 bg-maroon" />
-          <span className="font-display text-2xl text-maroon">bhojpatra</span>
-          <h1 className="mt-3 text-xl font-semibold text-ink">Admin Login</h1>
+          <BrandIcon className="mx-auto mb-3 h-12 w-12 bg-maroon" />
+          <h1 className="font-display text-2xl text-maroon">Admin Login</h1>
           <p className="mt-1.5 text-sm text-ink-soft">
             Sign in to access the control panel.
           </p>
@@ -109,6 +117,9 @@ export default function AdminLoginPage() {
           </Button>
         </form>
       </div>
+      <p className="mt-6 text-xs text-cream">
+        Authorised Bhojpatra staff only.
+      </p>
     </div>
   );
 }

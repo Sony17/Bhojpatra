@@ -1,15 +1,16 @@
-import type { KeyboardEvent, ReactNode } from "react";
+import type React from "react";
+import type { ReactNode } from "react";
 
 /**
  * Generic, reusable data table for admin list pages (vendors now; customers,
  * bookings, coupons, payments later). Column config drives rendering; cells
  * return ReactNode so callers compose badges/links/money freely.
  *
- * From `md` up it is a real table. Below `md` the same column config renders
- * as a stack of cards (the dashboard's Pending Approvals pattern) so nothing is
- * cut off on phones: the first column is the card title, labelled columns
- * become label → value lines, and header-less columns (row actions) sit in a
- * footer. Tune per column with `mobile`.
+ * Below `md` each row renders as a stacked card instead of a cut-off table:
+ * the first column (or the one marked `mobile: "title"`) becomes the card
+ * title, the rest render as label/value pairs, and action columns (key
+ * `action(s)`/`go`, header "Actions", or `mobile: "actions"`) sit at the
+ * bottom. Desktop keeps the table (horizontal scroll if it is still wider).
  */
 export interface Column<T> {
   key: string;
@@ -20,11 +21,27 @@ export interface Column<T> {
   /** Extra classes for the header cell. */
   headerClassName?: string;
   /**
-   * Phone (card) placement. Default: first column → "title", header-less
-   * columns → "footer", everything else → a labelled line. "hide" drops it
-   * (e.g. a decorative chevron or a checkbox column).
+   * Role in the stacked mobile card. Defaults: first column = title, action
+   * columns = actions, everything else = labelled field.
    */
-  mobile?: "title" | "footer" | "hide";
+  mobile?: "title" | "field" | "actions" | "hidden";
+}
+
+type MobileRole = NonNullable<Column<unknown>["mobile"]>;
+
+function mobileRoles<T>(columns: Column<T>[]): MobileRole[] {
+  const explicitTitle = columns.some((c) => c.mobile === "title");
+  return columns.map((c, i) => {
+    if (c.mobile) return c.mobile;
+    if (c.key === "go") return "hidden";
+    if (
+      /^actions?$/i.test(c.key) ||
+      c.header.trim().toLowerCase() === "actions"
+    )
+      return "actions";
+    if (!explicitTitle && i === 0) return "title";
+    return "field";
+  });
 }
 
 interface DataTableProps<T> {
@@ -54,99 +71,74 @@ export default function DataTable<T>({
   }
 
   const wrapperClass = bare
-    ? "overflow-x-auto"
-    : "overflow-x-auto rounded-2xl border border-cream-3 bg-white shadow-sm";
+    ? "hidden overflow-x-auto md:block"
+    : "hidden overflow-x-auto rounded-2xl border border-cream-3 bg-white shadow-sm md:block";
 
-  const titleCols = columns.filter(
-    (c, i) => c.mobile === "title" || (c.mobile === undefined && i === 0),
-  );
-  const footerCols = columns.filter(
-    (c, i) =>
-      c.mobile === "footer" || (c.mobile === undefined && i > 0 && !c.header),
-  );
-  const lineCols = columns.filter(
-    (c) =>
-      c.mobile === undefined &&
-      !titleCols.includes(c) &&
-      !footerCols.includes(c),
-  );
-
-  const activate = (row: T) => (onRowClick ? () => onRowClick(row) : undefined);
-  const activateKey = (row: T) =>
+  const roles = mobileRoles(columns);
+  const clickProps = (row: T) =>
     onRowClick
-      ? (e: KeyboardEvent<HTMLElement>) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onRowClick(row);
-          }
+      ? {
+          onClick: () => onRowClick(row),
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onRowClick(row);
+            }
+          },
+          tabIndex: 0,
+          role: "button" as const,
         }
-      : undefined;
+      : {};
 
   return (
     <>
-      {/* Phone: one card per row. */}
-      <ul className="space-y-3 md:hidden">
-        {rows.map((row) => (
+    {/* Mobile: one stacked card per row. */}
+    <ul className="space-y-3 md:hidden">
+      {rows.map((row) => {
+        const title = columns.filter((_, i) => roles[i] === "title");
+        const fields = columns.filter((_, i) => roles[i] === "field");
+        const actions = columns.filter((_, i) => roles[i] === "actions");
+        return (
           <li
             key={getRowKey(row)}
-            onClick={activate(row)}
-            onKeyDown={activateKey(row)}
-            tabIndex={onRowClick ? 0 : undefined}
-            role={onRowClick ? "button" : undefined}
+            {...clickProps(row)}
             className={
-              "rounded-card border border-cream-3 bg-white p-4 shadow-sm transition-colors " +
+              "rounded-2xl border border-cream-3 bg-white p-4 shadow-sm " +
               (onRowClick
-                ? "cursor-pointer active:bg-cream-2/50 focus:outline-none focus-visible:border-maroon"
+                ? "cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-maroon"
                 : "")
             }
           >
-            {titleCols.length > 0 && (
-              <div className="flex items-start gap-3 text-sm">
-                {titleCols.map((c) => (
-                  <div key={c.key} className="min-w-0 break-words last:flex-1">
-                    {c.cell(row)}
-                  </div>
-                ))}
+            {title.map((c) => (
+              <div key={c.key} className="min-w-0 text-sm font-semibold text-ink">
+                {c.cell(row)}
               </div>
-            )}
-            {lineCols.length > 0 && (
-              <dl
-                className={
-                  "space-y-2 text-sm " +
-                  (titleCols.length > 0 ? "mt-3 border-t border-cream-3 pt-3" : "")
-                }
-              >
-                {lineCols.map((c) => (
-                  <div
-                    key={c.key}
-                    className="flex items-start justify-between gap-4"
-                  >
-                    <dt className="shrink-0 pt-0.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                      {c.header}
+            ))}
+            {fields.length > 0 && (
+              <dl className={"grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm" + (title.length ? " mt-3" : "")}>
+                {fields.map((c) => (
+                  <div key={c.key} className="contents">
+                    <dt className="pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-ink-soft/70">
+                      {c.header || "\u2014"}
                     </dt>
-                    <dd className="min-w-0 break-words text-right">
-                      {c.cell(row)}
-                    </dd>
+                    <dd className="min-w-0 break-words text-right">{c.cell(row)}</dd>
                   </div>
                 ))}
               </dl>
             )}
-            {footerCols.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-cream-3 pt-3 text-sm">
-                {footerCols.map((c) => (
-                  <div key={c.key} className="min-w-0">
-                    {c.cell(row)}
-                  </div>
+            {actions.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-cream-3 pt-3">
+                {actions.map((c) => (
+                  <div key={c.key}>{c.cell(row)}</div>
                 ))}
               </div>
             )}
           </li>
-        ))}
-      </ul>
-
-      {/* Tablet & desktop: the real table. */}
-      <div className={"hidden md:block " + wrapperClass}>
+        );
+      })}
+    </ul>
+    <div className={wrapperClass}>
       <table className={"w-full border-collapse text-left " + minWidthClass}>
         <thead>
           <tr className="border-b border-cream-3 bg-cream-2">
@@ -199,7 +191,7 @@ export default function DataTable<T>({
           ))}
         </tbody>
       </table>
-      </div>
+    </div>
     </>
   );
 }

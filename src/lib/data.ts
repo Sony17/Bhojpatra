@@ -5,6 +5,7 @@
 
 import type { StallBrief } from "@/lib/vendorStorefront";
 import { DISH_PLACEHOLDER } from "@/lib/photoLinks";
+import { siteStats } from "@/lib/siteStats";
 
 export interface Stat {
   value: string;
@@ -139,11 +140,10 @@ export interface ValueProp {
   icon: string;
 }
 
+// Trust figures come from the single source in lib/siteStats.
 export const stats: { value: string; label: string; iconKey: string }[] = [
-  { value: "500+", label: "Trusted Caterers", iconKey: "users" },
-  { value: "20+", label: "Cities Served", iconKey: "pin" },
-  { value: "10,000+", label: "Happy Celebrations", iconKey: "userHeart" },
-  { value: "4.8/5", label: "Customer Rating", iconKey: "star" },
+  { value: siteStats.caterers.value, label: siteStats.caterers.label, iconKey: "users" },
+  { value: siteStats.cities.value, label: siteStats.cities.label, iconKey: "pin" },
 ];
 
 export const heroHighlights: { title: string; iconKey: string }[] = [
@@ -426,7 +426,7 @@ export const packages: PackageTier[] = [
     id: "gold",
     name: "Gold",
     nameHi: "गोल्ड",
-    price: "₹1199",
+    price: "₹1299",
     unit: "/ Plate",
     unitHi: "/ प्लेट",
     popular: true,
@@ -469,7 +469,7 @@ export const packages: PackageTier[] = [
     id: "platinum",
     name: "Platinum",
     nameHi: "प्लैटिनम",
-    price: "₹1599+",
+    price: "₹1999",
     unit: "/ Plate",
     unitHi: "/ प्लेट",
     tagline: "Premium Experience",
@@ -624,7 +624,7 @@ export const venues: Venue[] = [
     priceFrom: "₹2,40,000",
     rating: 4.9,
     reviews: 254,
-    image: img("photo-1505686994434-e3cc5abf1330", 600),
+    image: img("photo-1469371670807-013ccf25f16a", 600),
   },
   {
     id: "imperial-grand",
@@ -732,7 +732,7 @@ export const venues: Venue[] = [
     priceFrom: "₹2,80,000",
     rating: 4.9,
     reviews: 233,
-    image: img("photo-1561912774-79769a0a0a3a", 600),
+    image: img("photo-1511795409834-ef04bbd61622", 600),
   },
   {
     id: "amer-fort-lawns",
@@ -948,7 +948,7 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Catering",
     labelHi: "कैटरिंग",
-    href: "/catering",
+    href: "/landing/catering",
     hasDropdown: true,
     items: [
       { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse, compare and book", subtitleHi: "देखें, तुलना करें और बुक करें", href: "/vendors", iconKey: "caterers" },
@@ -2394,7 +2394,7 @@ export interface PartnerBenefit {
 }
 
 export const partnerBenefits: PartnerBenefit[] = [
-  { title: "More Bookings", description: "Reach lakhs of customers planning feasts across India.", icon: "📈" },
+  { title: "More Bookings", description: "Reach customers planning feasts and celebrations near you.", icon: "📈" },
   { title: "Zero Upfront Cost", description: "List your menu free. Pay nothing to join the marketplace.", icon: "🏷️" },
   { title: "Verified-Vendor Badge", description: "Earn trust with a Bhojpatra verification badge on your profile.", icon: "🛡️" },
   { title: "Marketing Exposure", description: "Get featured across our homepage, search & social channels.", icon: "📣" },

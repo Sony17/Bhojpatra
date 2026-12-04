@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+/** Design/QA scratch pages that must not be reachable on the live site. */
+const INTERNAL_PAGES = ["/test-links", "/ideate", "/home-recreate", "/ui-backup"];
+
 const nextConfig: NextConfig = {
   // Standalone output is opt-in via NEXT_OUTPUT=standalone so the Docker/AWS
   // image can self-host with `node server.js`; Vercel builds (env unset)
@@ -50,8 +53,15 @@ const nextConfig: NextConfig = {
       // Catering has one page: /catering. The old landing URL forwards there
       // so existing links keep working.
       { source: "/landing/catering", destination: "/catering", permanent: true },
-      // The redesigned home was built at /home-recreate and now lives at /.
-      { source: "/home-recreate", destination: "/", permanent: true },
+      // Internal design/QA pages are for local work only — in production they
+      // forward to the home page. (Redirects here, not `redirect()`-only
+      // pages, which crash the React 19.2 dev overlay.)
+      ...(process.env.NODE_ENV === "production"
+        ? INTERNAL_PAGES.flatMap((p) => [
+            { source: p, destination: "/", permanent: false },
+            { source: `${p}/:path*`, destination: "/", permanent: false },
+          ])
+        : []),
     ];
   },
 };

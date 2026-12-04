@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import PublicShell from "@/components/app/PublicShell";
-import SitePageView from "@/components/SitePageView";
+import AboutStory from "@/components/about/AboutStory";
 import AboutHighlights from "@/components/about/AboutHighlights";
 
 export const metadata: Metadata = {
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <PublicShell>
-      <SitePageView slug="about" hideBar />
+    <PublicShell mainClassName="lg:pt-6!">
+      <AboutStory />
       <AboutHighlights />
     </PublicShell>
   );

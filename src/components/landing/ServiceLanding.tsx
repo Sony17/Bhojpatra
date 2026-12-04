@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "@/components/icons";
+import LandingLeadForm from "@/components/landing/LandingLeadForm";
 import {
   FeatureStrip,
   LandingHero,
@@ -35,7 +36,32 @@ export type ServiceLandingConfig = {
   features: Feature[];
   first: { title: string; tiles: Tile[]; cols: 4 | 5; ratio: string };
   second: { title: string; tiles: Tile[]; cols: 4 | 5; ratio: string };
+  /** Optional short "how it works" strip under the tile grids. */
+  steps?: { title: string; body: string }[];
+  /** Optional call-back form at the foot of the page. */
+  lead?: { title: string; subtitle: string; subject: string; context: string; notePlaceholder?: string };
 };
+
+function Steps({ steps }: { steps: NonNullable<ServiceLandingConfig["steps"]> }) {
+  return (
+    <section className="pt-7 sm:pt-11">
+      <SectionTitle>How it works</SectionTitle>
+      <ol className="grid gap-3 sm:grid-cols-3 sm:gap-[18px]">
+        {steps.map((s, i) => (
+          <li key={s.title} className={`flex gap-3 p-4 sm:flex-col sm:p-5 ${cardBase}`}>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-maroon text-sm font-bold text-white">
+              {i + 1}
+            </span>
+            <span>
+              <span className="block text-[15px] font-semibold text-ink">{s.title}</span>
+              <span className="mt-0.5 block text-[13.5px] leading-relaxed text-ink-soft">{s.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
 
 function TileGrid({ title, tiles, cols, ratio }: ServiceLandingConfig["first"]) {
   return (
@@ -72,7 +98,7 @@ function TileGrid({ title, tiles, cols, ratio }: ServiceLandingConfig["first"]) 
   );
 }
 
-export default function ServiceLanding({ c }: { c: ServiceLandingConfig }) {
+export default function ServiceLanding({ c, picks }: { c: ServiceLandingConfig; picks?: ReactNode }) {
   return (
     <div className="bg-white pb-12 text-ink sm:pb-16">
       <LandingHero
@@ -89,6 +115,13 @@ export default function ServiceLanding({ c }: { c: ServiceLandingConfig }) {
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <TileGrid {...c.first} />
         <TileGrid {...c.second} />
+        {picks}
+        {c.steps && <Steps steps={c.steps} />}
+        {c.lead && (
+          <div className="pt-7 sm:pt-11">
+            <LandingLeadForm {...c.lead} />
+          </div>
+        )}
       </div>
     </div>
   );

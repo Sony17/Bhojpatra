@@ -388,6 +388,13 @@ export default function StallBookingWizard({
     () => parseStallQuery(new URLSearchParams(initialSearch)),
     [initialSearch],
   );
+  // `?pick=1` ("See all stall types") — read once from the server-passed query,
+  // not from window.location: the URL effect strips the param, and React's
+  // dev double-run of mount effects would otherwise re-read a draft with no
+  // `pick` left in the URL and resume the saved stall over the grid.
+  const forcePick = useRef(
+    new URLSearchParams(initialSearch).get("pick") === "1",
+  );
   // Per-browser booking salt — see lib/bookingSalt.ts. Re-keyed to the account
   // once the session is known (below), so two people on one browser never
   // share a booking id.
@@ -579,9 +586,9 @@ export default function StallBookingWizard({
     const d = readStallDraft();
     if (d) {
       // Clamped: drafts saved under the old four-step flow may say step 4.
-      if (typeof d.step === "number")
+      if (typeof d.step === "number" && !forcePick.current)
         setStep(Math.min(TOTAL_STEPS, Math.max(1, d.step)));
-      if (d.stallId) setStallId(d.stallId);
+      if (d.stallId && !forcePick.current) setStallId(d.stallId);
       if (typeof d.activeCat === "number") setActiveCat(d.activeCat);
       if (d.categoryItems) setCategoryItems(d.categoryItems);
       if (d.occasionId) setOccasionId(d.occasionId);
@@ -636,10 +643,12 @@ export default function StallBookingWizard({
     // `?pick=1` ("See all stall types") lands on the stall-type grid even when
     // a saved draft already holds a stall — the rest of the draft is kept.
     const sp = new URLSearchParams(window.location.search);
-    if (sp.get("pick") === "1") {
+    if (forcePick.current) {
       setStallId("");
       setPendingVendorId("");
       setStep(1);
+    }
+    if (sp.get("pick") === "1") {
       sp.delete("pick");
       const qs = sp.toString();
       window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);

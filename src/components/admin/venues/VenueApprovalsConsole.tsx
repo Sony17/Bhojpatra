@@ -99,7 +99,12 @@ export default function VenueApprovalsConsole() {
     fetch("/api/venues/moderation", { cache: "no-store" })
       .then((res) => res.json())
       .then((data: { venues?: ModerationVenue[] }) => {
-        if (active) setVenues(data.venues ?? []);
+        if (!active) return;
+        const list = data.venues ?? [];
+        setVenues(list);
+        // Deep link from Venues ("Verify to publish") opens that venue's review.
+        const wanted = new URLSearchParams(window.location.search).get("venue");
+        if (wanted && list.some((v) => v.id === wanted)) setSelectedId(wanted);
       })
       .catch(() => {
         if (active) setToast("Couldn't load venues. Please refresh.");
@@ -261,7 +266,7 @@ export default function VenueApprovalsConsole() {
     {
       key: "actions",
       header: "Actions",
-      mobile: "footer",
+      mobile: "actions",
       className: "text-right",
       headerClassName: "text-right",
       cell: (v) => (
@@ -312,11 +317,11 @@ export default function VenueApprovalsConsole() {
         subtitle="Review venue applications, verify their details, then publish the approved ones. A venue stays off /venues until you verify and approve it."
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard icon={Calendar} label="Pending Review" value={String(counts.pending)} />
-        <StatCard icon={ShieldCheck} label="Awaiting Verification" value={String(counts.unverified)} />
-        <StatCard icon={Rocket} label="Approved" value={String(counts.approved)} />
-        <StatCard icon={Close} label="Hidden" value={String(counts.hidden)} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <StatCard icon={Calendar} label="Pending Review" value={loading ? "…" : String(counts.pending)} />
+        <StatCard icon={ShieldCheck} label="Awaiting Verification" value={loading ? "…" : String(counts.unverified)} />
+        <StatCard icon={Rocket} label="Approved" value={loading ? "…" : String(counts.approved)} />
+        <StatCard icon={Close} label="Hidden" value={loading ? "…" : String(counts.hidden)} />
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -393,6 +398,14 @@ export default function VenueApprovalsConsole() {
                 variant="secondary"
                 leftIcon={<ShieldCheck className="h-4 w-4" />}
                 onClick={() => setVenueVerified(selected.id, !selected.verified)}
+                // A live venue is verified by definition — hide it before
+                // removing verification, so "Approved + Unverified" can't occur.
+                disabled={selected.verified && selected.status === "Approved"}
+                title={
+                  selected.verified && selected.status === "Approved"
+                    ? "Hide the venue before removing verification"
+                    : undefined
+                }
               >
                 {selected.verified ? "Mark Unverified" : "Mark Verified"}
               </Button>

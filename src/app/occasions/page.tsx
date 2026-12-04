@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function OccasionsPage() {
   return (
-    <PublicShell>
+    <PublicShell mainClassName="lg:pt-6!">
       <OccasionsExplorer />
     </PublicShell>
   );

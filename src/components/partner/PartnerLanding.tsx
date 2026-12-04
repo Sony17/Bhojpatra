@@ -5,7 +5,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import Reveal from "@/components/Reveal";
+import type { ComponentType, SVGProps } from "react";
 import { Button, Card, Input, Textarea, Select } from "@/components/ui";
+import {
+  Briefcase,
+  Calendar,
+  ChefHat,
+  ClipboardCheck,
+  HomeIcon,
+  PriceTag,
+  ShieldCheck,
+  Sparkle,
+  UserHeart,
+  UserStar,
+} from "@/components/icons";
+import { siteStats } from "@/lib/siteStats";
 import {
   partnerBenefits,
   partnerFaqs,
@@ -41,6 +55,36 @@ const emptyForm: EnquiryForm = {
   message: "",
 };
 
+type IconCmp = ComponentType<SVGProps<SVGSVGElement>>;
+
+/** Line icons for the partner paths and benefits (replacing the emoji in
+ *  lib/data so they render in brand red at a readable size everywhere). */
+const TYPE_ICONS: Record<string, IconCmp> = {
+  vendor: ChefHat,
+  planner: Briefcase,
+  individual: UserHeart,
+  venue: HomeIcon,
+};
+const BENEFIT_ICONS: Record<string, IconCmp> = {
+  "More Bookings": Calendar,
+  "Zero Upfront Cost": PriceTag,
+  "Verified-Vendor Badge": ShieldCheck,
+  "Marketing Exposure": Sparkle,
+  "Quality Leads": UserStar,
+  "Easy Dashboard": ClipboardCheck,
+};
+
+function IconBadge({ icon: I }: { icon?: IconCmp }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cream/50 text-maroon"
+    >
+      {I ? <I className="h-6 w-6" /> : <Sparkle className="h-6 w-6" />}
+    </span>
+  );
+}
+
 /** Shared section heading — quiet eyebrow, display title, single lede line.
  *  One consistent rhythm keeps the page minimal instead of six variations. */
 function SectionHead({
@@ -55,10 +99,10 @@ function SectionHead({
   return (
     <div className="mx-auto max-w-2xl text-center">
       <p className="eyebrow text-[0.7rem] font-semibold text-maroon">{eyebrow}</p>
-      <h2 className="font-display mt-3 text-[1.75rem] leading-tight text-ink sm:text-4xl">
+      <h2 className="mt-2 font-sans text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
         {title}
       </h2>
-      <p className="mx-auto mt-4 max-w-xl text-sm text-ink-soft sm:text-base">
+      <p className="mx-auto mt-2 max-w-xl text-sm text-ink-soft sm:text-base">
         {lede}
       </p>
     </div>
@@ -70,11 +114,11 @@ export default function PartnerLanding() {
   const [form, setForm] = useState<EnquiryForm>(emptyForm);
   const [submitted, setSubmitted] = useState(false);
 
+  // Single source for trust figures: lib/siteStats.
   const stats: { value: string; label: string }[] = [
-    { value: "500+", label: t("Caterers", "कैटरर") },
-    { value: "20+", label: t("Cities", "शहर") },
-    { value: t("Zero", "शून्य"), label: t("Joining Fee", "जॉइनिंग फीस") },
-    { value: "10,000+", label: t("Celebrations", "आयोजन") },
+    { value: siteStats.caterers.value, label: t(siteStats.caterers.label, siteStats.caterers.labelHi) },
+    { value: siteStats.cities.value, label: t(siteStats.cities.label, siteStats.cities.labelHi) },
+    { value: t(siteStats.joiningFee.value, siteStats.joiningFee.valueHi), label: t(siteStats.joiningFee.label, siteStats.joiningFee.labelHi) },
   ];
 
   function update<K extends keyof EnquiryForm>(key: K, value: EnquiryForm[K]) {
@@ -89,9 +133,47 @@ export default function PartnerLanding() {
       : `/signup?type=partner&role=${id}`;
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+
+  /** Sends the enquiry to the admin Enquiries inbox (same as /contact). */
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    if (sending) return;
+    setSending(true);
+    setSendError("");
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.fullName,
+          phone: form.mobile,
+          email: form.email,
+          subject: "Partner enquiry",
+          message:
+            [
+              form.partnerType && `Partner as: ${form.partnerType}`,
+              form.businessName && `Business: ${form.businessName}`,
+              form.city && `City: ${form.city}`,
+              form.speciality && `Speciality: ${form.speciality}`,
+              form.message,
+            ]
+              .filter(Boolean)
+              .join("\n") || "Partner enquiry",
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        setSendError(data.error ?? t("Something went wrong. Please try again.", "कुछ गलत हो गया। कृपया फिर से कोशिश करें।"));
+        return;
+      }
+      setSubmitted(true);
+    } catch {
+      setSendError(t("We couldn't connect — please try again.", "कनेक्ट नहीं हो पाया — कृपया फिर कोशिश करें।"));
+    } finally {
+      setSending(false);
+    }
   }
 
   const waParts = [
@@ -109,7 +191,7 @@ export default function PartnerLanding() {
       {/* ─── 1. HERO ──────────────────────────────────────────────────── */}
       {/* Full-bleed feast photo with a slow ken-burns drift and a soft white
           wash for legibility — ink headline + maroon accent, no red flood. */}
-      <section className="relative isolate flex min-h-[86vh] flex-col overflow-hidden bg-surface-beige text-ink">
+      <section className="relative isolate flex flex-col overflow-hidden bg-surface-beige text-ink lg:min-h-[560px]">
         <div aria-hidden="true" className="absolute inset-0 -z-10">
           <Image
             src="/bhoj_Hero_1.png"
@@ -125,25 +207,25 @@ export default function PartnerLanding() {
           className="absolute inset-0 -z-10 bg-gradient-to-r from-white/85 via-white/50 to-white/5"
         />
 
-        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 pb-20 pt-32 sm:pt-36 lg:pb-24 lg:pt-44">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-5 pb-10 pt-8 sm:pt-10 lg:pb-14 lg:pt-12">
           <div className="max-w-2xl">
             <p className="eyebrow text-[0.7rem] font-semibold text-maroon">
               {t("Partner With Bhojpatra", "Bhojpatra के साथ जुड़ें")}
             </p>
-            <h1 className="font-display mt-5 text-[1.3rem] font-bold leading-[1.04] tracking-tight text-ink sm:text-3xl lg:text-4xl">
+            <h1 className="mt-3 font-sans text-[1.75rem] font-bold leading-[1.1] tracking-tight text-ink sm:text-4xl lg:text-5xl">
               {t(
                 "Grow your business with India's feast platform",
                 "भारत के फीस्ट प्लेटफ़ॉर्म के साथ अपना व्यवसाय बढ़ाएँ"
               )}
             </h1>
-            <p className="mt-5 max-w-lg text-base text-ink-soft sm:text-lg">
+            <p className="mt-3 max-w-lg text-base text-ink-soft sm:text-lg">
               {t(
-                "Reach lakhs of customers planning celebrations across India — quality leads matched to your cuisine and city, with zero upfront cost.",
-                "पूरे भारत में आयोजन की योजना बना रहे लाखों ग्राहकों तक पहुँचें — अपने व्यंजन और शहर के अनुसार क्वालिटी लीड, बिना किसी अग्रिम शुल्क के।"
+                "Reach customers planning celebrations near you — quality leads matched to your cuisine and city, with zero upfront cost.",
+                "अपने आस-पास आयोजन की योजना बना रहे ग्राहकों तक पहुँचें — अपने व्यंजन और शहर के अनुसार क्वालिटी लीड, बिना किसी अग्रिम शुल्क के।"
               )}
             </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
                 href="/signup?type=partner"
                 variant="primary"
@@ -162,22 +244,11 @@ export default function PartnerLanding() {
               </Button>
             </div>
 
-            {/* Trust line — rating only, so the numbers below feel earned. */}
-            <p className="mt-7 text-xs text-ink-soft sm:text-sm">
-              <span aria-hidden="true" className="text-maroon">
-                ★★★★★
-              </span>{" "}
-              {t(
-                "Rated 4.9 by partners across India",
-                "पूरे भारत के पार्टनर से 4.9 रेटिंग"
-              )}
-            </p>
-
             {/* Stat strip — quiet, premium numbers instead of pill clutter. */}
-            <dl className="mt-12 grid grid-cols-2 items-end gap-x-6 gap-y-4 min-[420px]:flex min-[420px]:flex-wrap min-[420px]:gap-x-8 sm:gap-x-10">
+            <dl className="mt-8 flex flex-nowrap items-end gap-x-8 gap-y-4 overflow-x-auto no-scrollbar sm:flex-wrap sm:gap-x-10">
               {stats.map((s) => (
                 <div key={s.label} className="shrink-0">
-                  <dt className="font-display text-2xl font-bold leading-none text-ink sm:text-3xl">
+                  <dt className="font-sans text-2xl font-bold leading-none text-ink sm:text-3xl">
                     {s.value}
                   </dt>
                   <dd className="mt-1.5 text-xs uppercase tracking-wide text-ink-soft">
@@ -191,7 +262,7 @@ export default function PartnerLanding() {
       </section>
 
       {/* ─── 2. PARTNER TYPES ─────────────────────────────────────────── */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+      <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <Reveal>
           <SectionHead
             eyebrow={t("Who Can Partner", "कौन जुड़ सकता है")}
@@ -206,7 +277,7 @@ export default function PartnerLanding() {
         <Reveal
           as="ul"
           stagger
-          className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           {partnerTypes.map((type: PartnerType) => (
             <li key={type.id}>
@@ -214,13 +285,8 @@ export default function PartnerLanding() {
                 href={signupHref(type.id)}
                 className="flex h-full w-full flex-col rounded-hero border border-maroon/10 bg-white p-5 text-left transition duration-200 hover:-translate-y-1 hover:border-maroon/25 hover:shadow-pop sm:p-6"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-maroon/10 bg-cream/40 text-xl"
-                >
-                  {type.icon}
-                </span>
-                <h3 className="font-display mt-5 text-base font-semibold text-ink">
+                <IconBadge icon={TYPE_ICONS[type.id]} />
+                <h3 className="mt-3 font-sans text-base font-bold text-ink">
                   {type.title}
                 </h3>
                 <p className="mt-1 text-xs font-medium uppercase tracking-wide text-maroon">
@@ -237,7 +303,7 @@ export default function PartnerLanding() {
 
       {/* ─── 3. BENEFITS ──────────────────────────────────────────────── */}
       <div className="border-y border-maroon/10 bg-surface-beige-2">
-        <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+        <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
           <Reveal>
             <SectionHead
               eyebrow={t("The Bhojpatra Advantage", "Bhojpatra की खूबियाँ")}
@@ -252,20 +318,15 @@ export default function PartnerLanding() {
           <Reveal
             as="ul"
             stagger
-            className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             {partnerBenefits.map((benefit: PartnerBenefit) => (
               <li
                 key={benefit.title}
                 className="group flex flex-col rounded-hero border border-maroon/10 bg-white p-6 transition duration-200 hover:-translate-y-1 hover:shadow-pop"
               >
-                <span
-                  aria-hidden="true"
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-maroon/10 bg-cream/40 text-xl"
-                >
-                  {benefit.icon}
-                </span>
-                <h3 className="font-display mt-5 text-base font-semibold text-ink">
+                <IconBadge icon={BENEFIT_ICONS[benefit.title]} />
+                <h3 className="mt-3 font-sans text-base font-bold text-ink">
                   {benefit.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-ink-soft">
@@ -280,14 +341,14 @@ export default function PartnerLanding() {
       {/* ─── 3.5 INSTANT PAYOUTS ──────────────────────────────────────── */}
       {/* The payout promise, made concrete: the pitch on the left, a preview of
           the partner payout dashboard on the right so the benefit is tangible. */}
-      <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+      <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2 lg:gap-16">
           {/* Pitch */}
           <Reveal variant="left">
             <p className="eyebrow text-[0.7rem] font-semibold text-maroon">
               {t("Instant Payouts", "तुरंत भुगतान")}
             </p>
-            <h2 className="font-display mt-3 text-[1.75rem] leading-tight text-ink sm:text-4xl">
+            <h2 className="mt-2 font-sans text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl">
               {t(
                 "Pass your client bookings, get paid instantly",
                 "अपनी क्लाइंट बुकिंग भेजें, तुरंत भुगतान पाएं"
@@ -353,7 +414,7 @@ export default function PartnerLanding() {
                   </p>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-xs font-semibold text-cream">
-                  <span aria-hidden="true">📋</span>{" "}
+                  <Briefcase aria-hidden="true" className="h-3.5 w-3.5" />
                   {t("Event Planner", "इवेंट प्लानर")}
                 </span>
               </div>
@@ -418,7 +479,7 @@ export default function PartnerLanding() {
       </section>
 
       {/* ─── 4. HOW IT WORKS ──────────────────────────────────────────── */}
-      <section className="mx-auto max-w-5xl px-5 py-20 sm:py-28">
+      <section className="mx-auto max-w-5xl px-5 py-10 sm:py-14">
         <Reveal>
           <SectionHead
             eyebrow={t("Simple Onboarding", "आसान ऑनबोर्डिंग")}
@@ -431,7 +492,7 @@ export default function PartnerLanding() {
         </Reveal>
 
         <Reveal variant="up">
-          <ol className="relative mt-14 grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-8">
+          <ol className="relative mt-8 grid grid-cols-1 gap-10 sm:grid-cols-3 sm:gap-8">
             {/* Connecting hairline on desktop */}
             <span
               aria-hidden="true"
@@ -445,7 +506,7 @@ export default function PartnerLanding() {
                 <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-full bg-maroon text-lg font-bold text-cream ring-8 ring-surface-beige">
                   {step.n}
                 </span>
-                <h3 className="font-display mt-6 text-lg font-semibold text-ink">
+                <h3 className="mt-4 font-sans text-lg font-bold text-ink">
                   {step.title}
                 </h3>
                 <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
@@ -461,7 +522,7 @@ export default function PartnerLanding() {
       {/* Social proof from the partner side — one voice per partner path so
           every visitor sees someone like themselves already winning here. */}
       <div className="home-band-cream border-t border-maroon/10">
-        <section className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+        <section className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
           <Reveal>
             <SectionHead
               eyebrow={t("Partner Voices", "पार्टनर की ज़ुबानी")}
@@ -476,7 +537,7 @@ export default function PartnerLanding() {
           <Reveal
             as="ul"
             stagger
-            className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             {partnerVoices.map((voice: PartnerVoice) => (
               <li
@@ -531,7 +592,7 @@ export default function PartnerLanding() {
       </div>
 
       {/* ─── 4.75 FAQ ─────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-3xl px-5 py-20 sm:py-28">
+      <section className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         <Reveal>
           <SectionHead
             eyebrow={t("Good To Know", "जानने योग्य बातें")}
@@ -543,7 +604,7 @@ export default function PartnerLanding() {
           />
         </Reveal>
 
-        <Reveal as="ul" stagger className="mt-12 flex flex-col gap-3">
+        <Reveal as="ul" stagger className="mt-6 flex flex-col gap-3">
           {partnerFaqs.map((faq: PartnerFaq) => (
             <li key={faq.q}>
               <details className="group rounded-hero border border-maroon/10 bg-white transition hover:border-maroon/25 open:border-maroon/25 open:shadow-pop">
@@ -569,7 +630,7 @@ export default function PartnerLanding() {
       <div className="border-t border-maroon/10 bg-surface-beige-2">
         <section
           id="partner-enquiry"
-          className="mx-auto max-w-3xl px-5 py-20 sm:py-28"
+          className="mx-auto max-w-3xl px-5 py-10 sm:py-14"
         >
           <Reveal>
             <SectionHead
@@ -582,14 +643,27 @@ export default function PartnerLanding() {
             />
           </Reveal>
 
-          <Card padding="none" className="mt-12 p-5 sm:p-8">
+          <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs font-semibold text-maroon sm:text-sm">
+            {[
+              t("No joining fee", "कोई जॉइनिंग फीस नहीं"),
+              t("KYC verified in 24–48 hrs", "24–48 घंटे में KYC वेरिफिकेशन"),
+              t("Instant payouts", "तुरंत भुगतान"),
+            ].map((line) => (
+              <li key={line} className="flex items-center gap-1.5">
+                <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+                {line}
+              </li>
+            ))}
+          </ul>
+
+          <Card padding="none" className="mt-6 p-5 sm:p-8">
             {submitted ? (
               <div className="flex flex-col items-center py-10 text-center">
                 <span
                   aria-hidden="true"
-                  className="flex h-16 w-16 items-center justify-center rounded-full bg-cream/50 text-3xl"
+                  className="flex h-16 w-16 items-center justify-center rounded-full bg-cream/50 text-maroon"
                 >
-                  🎉
+                  <Sparkle className="h-8 w-8" />
                 </span>
                 <h3 className="font-display mt-5 text-2xl font-semibold text-ink">
                   {t("Thank you!", "धन्यवाद!")}
@@ -762,10 +836,16 @@ export default function PartnerLanding() {
                   )}
                 </p>
 
+                {sendError && (
+                  <p role="alert" className="text-sm font-medium text-maroon">
+                    {sendError}
+                  </p>
+                )}
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Button
                     type="submit"
                     variant="primary"
+                    loading={sending}
                     className="w-full sm:w-auto"
                   >
                     {t("Submit Enquiry", "पूछताछ भेजें")}
@@ -786,62 +866,6 @@ export default function PartnerLanding() {
         </section>
       </div>
 
-      {/* ─── 6. CLOSING CTA BAND ──────────────────────────────────────── */}
-      <section className="home-band-maroon relative overflow-hidden text-cream">
-        {/* Brand pot watermark — quiet depth on the closing band. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-10 top-1/2 hidden -translate-y-1/2 opacity-[0.08] select-none sm:block"
-        >
-          <Image
-            src="/watermark-pot.png"
-            alt=""
-            width={280}
-            height={355}
-          />
-        </div>
-
-        <div className="relative mx-auto flex max-w-5xl flex-col items-center gap-5 px-5 py-20 text-center sm:py-24">
-          <h2 className="font-display text-3xl font-bold sm:text-4xl">
-            {t("Start with zero upfront cost", "बिना किसी अग्रिम शुल्क के शुरू करें")}
-          </h2>
-          <p className="max-w-xl text-base text-cream/90 sm:text-lg">
-            {t(
-              "List free today and let the bookings come to you.",
-              "आज ही मुफ़्त में लिस्ट करें और बुकिंग आपके पास आने दें।"
-            )}
-          </p>
-          <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Button
-              href="/signup?type=partner"
-              variant="inverse"
-              size="lg"
-              className="w-full sm:w-auto"
-            >
-              {t("Become a Partner", "अभी जुड़ें")}
-            </Button>
-            <Link
-              href="/signup?type=vendor"
-              className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-control border border-cream px-7 text-sm font-semibold text-cream transition hover:bg-cream/10 sm:w-auto"
-            >
-              {t("List as a Vendor", "वेंडर के रूप में लिस्ट करें")}
-            </Link>
-          </div>
-
-          <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-cream/80 sm:text-sm">
-            {[
-              t("No joining fee", "कोई जॉइनिंग फीस नहीं"),
-              t("KYC verified in 24–48 hrs", "24–48 घंटे में KYC वेरिफिकेशन"),
-              t("Instant payouts", "तुरंत भुगतान"),
-            ].map((line) => (
-              <li key={line} className="flex items-center gap-1.5">
-                <span aria-hidden="true">✓</span>
-                {line}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
     </>
   );
 }

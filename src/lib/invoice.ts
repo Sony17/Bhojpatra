@@ -10,6 +10,8 @@
  * fonts only cover Latin-1, so glyphs like ₹ are transliterated (₹ → "Rs ").
  */
 
+import { orderUnit } from "@/lib/orderUnit";
+
 /** One billable row in the invoice table. */
 export interface InvoiceLine {
   label: string;
@@ -466,7 +468,7 @@ export function buildInvoicePdf(
   field(COL2, "PACKAGE", data.packageName);
   p.y -= 27;
   field(MX, "EVENT DATE", data.eventDate);
-  field(COL2, "GUESTS", nf.format(data.guests));
+  field(COL2, orderUnit(data.occasion).count.en.toUpperCase(), nf.format(data.guests));
   p.y -= 27;
   field(MX, "CITY", data.city);
   field(COL2, "VENUE", data.venue);
@@ -540,7 +542,9 @@ export function buildInvoicePdf(
   p.text(
     MX + 20,
     bandTop - 22,
-    data.guests > 0 ? "PER PLATE (ALL-IN)" : "GRAND TOTAL",
+    data.guests > 0
+      ? `${orderUnit(data.occasion).per.en.toUpperCase()} (ALL-IN)`
+      : "GRAND TOTAL",
     12,
     F_BOLD,
     CREAM,
@@ -550,7 +554,7 @@ export function buildInvoicePdf(
     MX + 20,
     bandTop - 38,
     data.guests > 0
-      ? `Grand total ${money(data.grandTotal)} for ${nf.format(data.guests)} guests`
+      ? `Grand total ${money(data.grandTotal)} for ${nf.format(data.guests)} ${orderUnit(data.occasion).count.en.toLowerCase()}`
       : "Total amount for your event",
     8,
     F_REG,
@@ -560,7 +564,7 @@ export function buildInvoicePdf(
     RIGHT - 20,
     bandTop - 35,
     data.guests > 0
-      ? `~ ${money(data.grandTotal / data.guests)} / plate`
+      ? `~ ${money(data.grandTotal / data.guests)} / ${orderUnit(data.occasion).unit.en}`
       : money(data.grandTotal),
     data.guests > 0 ? 22 : 27,
     F_BOLD,

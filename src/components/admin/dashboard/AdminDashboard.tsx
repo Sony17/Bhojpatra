@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatCard from "@/components/admin/shared/StatCard";
 import PeriodPicker from "@/components/admin/shared/PeriodPicker";
-import { Calendar, ShieldCheck, Wallet } from "@/components/admin/shared/icons";
+import { Calendar, ShieldCheck, TrendingUp, Wallet } from "@/components/admin/shared/icons";
 import { money } from "@/components/admin/shared/money";
 import {
   computeTrend,
@@ -166,8 +166,8 @@ export default function AdminDashboard() {
         <PeriodPicker value={effectivePeriod} onChange={setPeriod} today={today} />
       </div>
 
-      {/* Live headline figures */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+      {/* Live headline figures — 2×2 on phones, one row of four on desktop. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         <StatCard
           icon={Calendar}
           label="Total Bookings"
@@ -185,6 +185,16 @@ export default function AdminDashboard() {
           value={String(pending.length)}
         />
         <StatCard icon={Wallet} label="Advance Collected" value={money(collected)} />
+        <StatCard
+          icon={TrendingUp}
+          label="Booking Value"
+          value={money(periodBookings.reduce((s, b) => s + (b.amount || 0), 0))}
+          sub={
+            effectivePeriod.kind === "all"
+              ? "All time"
+              : periodLabel(effectivePeriod)
+          }
+        />
       </div>
 
       <RecentBookingsTable

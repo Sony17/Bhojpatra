@@ -216,7 +216,7 @@ export default function RefundManagement() {
     {
       key: "actions",
       header: "Actions",
-      mobile: "footer",
+      mobile: "actions",
       className: "text-right",
       headerClassName: "text-right",
       cell: (r) => (

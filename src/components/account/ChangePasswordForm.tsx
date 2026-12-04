@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLang } from "@/lib/i18n";
-import { Button, Card, Field, Input } from "@/components/ui";
+import { Button, Card, Field, PasswordInput } from "@/components/ui";
 
 /**
  * "Change Password" for the signed-in booking account. Same contract as the
@@ -79,8 +79,9 @@ export default function ChangePasswordForm() {
 
       <div className="grid max-w-md grid-cols-1 gap-4">
         <Field label={t("Current password", "मौजूदा पासवर्ड")}>
-          <Input
-            type="password"
+          <PasswordInput
+            showLabel={t("Show password", "पासवर्ड दिखाएं")}
+            hideLabel={t("Hide password", "पासवर्ड छिपाएं")}
             autoComplete="current-password"
             value={current}
             onChange={(e) => edit(setCurrent)(e.target.value)}
@@ -90,16 +91,18 @@ export default function ChangePasswordForm() {
           label={t("New password", "नया पासवर्ड")}
           hint={t("At least 8 characters.", "कम से कम 8 अक्षर।")}
         >
-          <Input
-            type="password"
+          <PasswordInput
+            showLabel={t("Show password", "पासवर्ड दिखाएं")}
+            hideLabel={t("Hide password", "पासवर्ड छिपाएं")}
             autoComplete="new-password"
             value={next}
             onChange={(e) => edit(setNext)(e.target.value)}
           />
         </Field>
         <Field label={t("Confirm new password", "नए पासवर्ड की पुष्टि करें")}>
-          <Input
-            type="password"
+          <PasswordInput
+            showLabel={t("Show password", "पासवर्ड दिखाएं")}
+            hideLabel={t("Hide password", "पासवर्ड छिपाएं")}
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => edit(setConfirm)(e.target.value)}

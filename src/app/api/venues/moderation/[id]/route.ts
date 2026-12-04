@@ -54,7 +54,11 @@ export async function PATCH(
 
     // Legacy records (no prior status) predate verification and are treated as
     // already verified so nothing already live is gated.
-    const currentlyVerified = record.verified ?? record.status === undefined;
+    // Same rule as the list endpoint: a live ("Approved") venue without an
+    // explicit flag was published, so it counts as verified.
+    const currentlyVerified =
+      record.verified ??
+      (record.status === undefined || record.status === "Approved");
     const nextVerified = hasVerified
       ? (body.verified as boolean)
       : currentlyVerified;
@@ -73,7 +77,9 @@ export async function PATCH(
     await store.upsert({
       ...record,
       ...(hasStatus ? { status: body.status as VenueStatus } : null),
-      ...(hasVerified ? { verified: body.verified as boolean } : null),
+      // Persist the effective flag so an implicitly-verified live venue stays
+      // verified after being hidden (and can be re-published).
+      verified: nextVerified,
     });
     return Response.json({ ok: true });
   } catch (err) {

@@ -264,7 +264,7 @@ export default function EventBar({
   const labelRowClass =
     "flex h-4 items-center justify-between gap-2" + (mini ? " lg:h-3" : "");
   const labelClass =
-    "truncate text-[11px] font-bold uppercase tracking-[0.08em] text-ink/60" +
+    "truncate text-xs font-bold uppercase tracking-[0.08em] text-ink/60" +
     (mini ? " lg:text-[9.5px]" : "");
   // Gap between a label line and its control.
   const ctrlGap = mini ? "mt-1.5 lg:mt-1" : "mt-1.5";
@@ -701,7 +701,7 @@ export default function EventBar({
                     key={f.value}
                     type="button"
                     onClick={() => setFoodPreference(f.value)}
-                    className={"min-w-0 flex-1 truncate rounded-full border border-cream bg-white px-2 py-1.5 text-[11px] font-bold text-maroon transition hover:bg-cream/40 active:scale-95" + (mini ? " lg:px-1 lg:py-0.5 lg:text-[10px]" : "")}
+                    className={"min-w-0 flex-1 whitespace-nowrap rounded-full border border-cream bg-white px-1.5 py-1.5 text-xs font-bold text-maroon transition hover:bg-cream/40 active:scale-95" + (mini ? " lg:px-1 lg:py-0.5 lg:text-[10px]" : "")}
                   >
                     {lang === "hi" ? f.nameHi : f.value}
                   </button>
@@ -1000,12 +1000,11 @@ export default function EventBar({
       {renderFields(
           "mt-4 grid gap-3 sm:grid-cols-2 sm:gap-4 xl:gap-3 " +
           (mini ? "sm:mt-3 sm:gap-3 lg:mt-0 lg:gap-2 xl:gap-1.5 " : dense ? "lg:mt-0 lg:gap-2.5 xl:gap-2 " : "") +
-          // One aligned row on wide screens: every field is a label line over a
-          // 48px control, so the boxes share a baseline and a height. Guests is
-          // a compact inline stepper (no slider) so it fits a single column.
-          (showGuests
-            ? "lg:grid-cols-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.95fr)_minmax(0,1fr)_minmax(0,0.95fr)_minmax(0,1.4fr)_minmax(0,0.85fr)_minmax(0,0.85fr)_minmax(0,0.85fr)] "
-            : "lg:grid-cols-[1fr_1fr_1fr_0.85fr_0.85fr_0.85fr] ") +
+          // Wide screens: every field is a label line over a 48px control, so
+          // the boxes share a baseline and a height. With guests that's eight
+          // fields — two rows of four, because one row of eight cut values to
+          // "Pure V…" / "Choose …" / "After m…". Without guests, two rows of 3.
+          (showGuests ? "lg:grid-cols-4 " : "lg:grid-cols-3 ") +
           (embedded
             ? open
               ? ""

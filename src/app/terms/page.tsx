@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <PublicShell>
+    <PublicShell mainClassName="lg:pt-6!">
       <SitePageView slug="terms" hideBar />
     </PublicShell>
   );

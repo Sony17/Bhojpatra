@@ -47,6 +47,8 @@ export interface MockSession {
   /** The account's login email — lets authenticated flows (e.g. the vendor
    *  registration wizard) bind to the signed-in account instead of re-asking. */
   email?: string;
+  /** Contact phone saved on the account (My Profile), when set. */
+  phone?: string;
   /** Set for partner accounts — the partner lane (planner/individual/venue). */
   partnerType?: PartnerRole;
   /** Set for partner accounts — the referral code. */
@@ -62,6 +64,7 @@ interface SessionUser {
   id: string;
   email: string;
   name?: string;
+  phone?: string;
   role: AccountType | "admin";
   accounts?: AccountType[];
   partnerRoles?: PartnerMembership[];
@@ -102,6 +105,7 @@ function toSession(user: SessionUser | null): MockSession | null {
     accounts: [user.role],
     name: user.name,
     email: user.email,
+    phone: user.phone,
     partnerType: membership?.type,
     referralCode: membership?.referralCode,
     partnerRoles: membership ? [membership] : undefined,

@@ -320,11 +320,7 @@ export default function Header({ links }: { links?: NavLink[] }) {
     /^\/(vendors|venues|baina-box)\/[^/]+/.test(pathname) ||
     pathname.startsWith("/bookings/invoice") ||
     pathname === "/compare" ||
-    pathname === "/about" ||
     pathname === "/contact" ||
-    pathname === "/careers" ||
-    pathname === "/terms" ||
-    pathname === "/refund" ||
     pathname === "/dashboard" ||
     pathname.startsWith("/partner/dashboard");
 
@@ -340,7 +336,14 @@ export default function Header({ links }: { links?: NavLink[] }) {
     isNavActive(link.href) ||
     (link.items ?? []).some((item) => {
       const path = item.href.split("?")[0];
-      return path !== "/" && path !== "/contact" && isNavActive(path);
+      // /services is the all-services hub (catering, venues, baina,
+      // essentials), so it must not light up the Catering heading it sits under.
+      return (
+        path !== "/" &&
+        path !== "/contact" &&
+        path !== "/services" &&
+        isNavActive(path)
+      );
     });
 
   return (

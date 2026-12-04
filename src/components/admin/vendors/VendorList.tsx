@@ -178,7 +178,7 @@ export default function VendorList() {
     {
       key: "go",
       header: "",
-      mobile: "hide",
+      mobile: "hidden",
       cell: () => <ChevronRight className="h-4 w-4 text-ink-soft" />,
       className: "w-10 text-right",
     },

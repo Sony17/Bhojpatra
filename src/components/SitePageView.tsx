@@ -1,8 +1,15 @@
 "use client";
 
-import { useSitePage } from "@/lib/sitePages";
+import { useSiteContent, useSitePage } from "@/lib/sitePages";
 import { useLang } from "@/lib/i18n";
 import { AppBar, Card, EmptyState } from "@/components/ui";
+
+const EMAIL_RE = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+
+/** Seed copy once carried a "sample placeholder content" disclaimer; never
+ *  show it, whether it comes from the seed or an older stored row. */
+const PLACEHOLDER_RE =
+  /\s*(This is sample placeholder content|यह नमूना सामग्री है)[^.।]*[.।]/g;
 
 /**
  * Public renderer for the editable "Company" pages (About Us, Careers,
@@ -17,7 +24,12 @@ export default function SitePageView({
   hideBar?: boolean;
 }) {
   const page = useSitePage(slug);
+  const { contact } = useSiteContent();
   const { lang, t } = useLang();
+  // One contact address site-wide: any address in the page copy is shown as
+  // the footer's email (Admin → Content Control → Contact).
+  const clean = (text: string) =>
+    text.replace(PLACEHOLDER_RE, "").replace(EMAIL_RE, contact.email);
 
   if (!page) {
     return (
@@ -38,7 +50,7 @@ export default function SitePageView({
 
   const eyebrow = lang === "hi" ? page.eyebrowHi : page.eyebrow;
   const title = lang === "hi" ? page.titleHi : page.title;
-  const intro = lang === "hi" ? page.introHi : page.intro;
+  const intro = clean(lang === "hi" ? page.introHi : page.intro);
 
   return (
     <>
@@ -57,7 +69,7 @@ export default function SitePageView({
         <div className="mt-8 space-y-4 sm:space-y-6">
           {page.sections.map((section) => {
             const heading = lang === "hi" ? section.headingHi : section.heading;
-            const body = lang === "hi" ? section.bodyHi : section.body;
+            const body = clean(lang === "hi" ? section.bodyHi : section.body);
             return (
               <Card key={section.id} padding="lg">
                 <h2 className="font-display text-lg font-semibold text-ink sm:text-xl">

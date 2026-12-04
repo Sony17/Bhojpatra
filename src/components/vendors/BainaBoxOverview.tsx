@@ -47,7 +47,9 @@ export default function BainaBoxOverview({
   return (
     // `hero`: the banner runs under the floating header (no shell spacer).
     <PublicShell hero>
-      <div className="app-bottom-safe">
+      {/* Phones: the footer below already clears the tab bar, so the extra
+          bottom-safe pad + spacer only left a blank band above it. */}
+      <div className="app-bottom-safe max-sm:pb-0!">
         {/* ── Hero (tablet/desktop) ─────────────────────────────
             The client's banner art is only 1199px wide, so its baked-in copy
             went soft when stretched across big screens. The copy is coded
@@ -211,7 +213,7 @@ export default function BainaBoxOverview({
           </section>
         </div>
 
-        <div className="h-12" />
+        <div className="hidden h-12 sm:block" />
         <CompareTray />
       </div>
     </PublicShell>

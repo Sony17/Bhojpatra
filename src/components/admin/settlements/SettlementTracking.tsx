@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Settlement Tracking — vendor payouts. Each row is a period's worth of a
+ * Settlement Tracking — vendor payouts, one row per vendor (expand for each
+ * period entry). Each entry is a period's worth of a
  * vendor's completed bookings that Bhojpatra owes out, net of any advance
  * already released. Distinct from Payments (money coming IN from customers):
  * this is money going OUT to vendors. Admins send the transfer (Razorpay
@@ -21,8 +22,9 @@ import Tabs from "@/components/admin/shared/Tabs";
 import EmptyState from "@/components/admin/shared/EmptyState";
 import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { money } from "@/components/admin/shared/money";
-import { Banknote, Wallet, Store } from "@/components/admin/shared/icons";
+import { Banknote, Wallet, Store, ChevronRight } from "@/components/admin/shared/icons";
 import { Button } from "@/components/ui";
+import LoadingSkeleton from "@/components/admin/shared/LoadingSkeleton";
 import type { VendorSettlement } from "@/lib/admin/types";
 import PayoutModal, { type PayoutDetails } from "./PayoutModal";
 import VendorAdvances from "./VendorAdvances";
@@ -56,11 +58,23 @@ export default function SettlementTracking() {
   );
 }
 
+/** All of one vendor's period entries, rolled up — one row in the list. */
+interface VendorGroup {
+  vendor: string;
+  entries: VendorSettlement[];
+  due: number;
+  settled: number;
+  bookings: number;
+  pendingCount: number;
+}
+
 function PeriodPayouts() {
-  const [rows, setRows] = useState<VendorSettlement[]>([]);
-  // Ids of rows derived from real bookings (fetched live) — only these get
-  // PATCHed.
-  const [liveIds, setLiveIds] = useState<Set<string>>(new Set());
+  // Real settlement rows only (derived server-side from completed bookings) —
+  // no demo seed. Null until the first fetch settles.
+  const [rows, setRows] = useState<VendorSettlement[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  /** Vendors whose individual period entries are expanded. */
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
   const [page, setPage] = useState(1);
@@ -70,29 +84,25 @@ function PeriodPayouts() {
   // Bumped to refetch — e.g. after a RazorpayX send failed server-side.
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Pull the real settlement rows (derived server-side from completed bookings)
-  // and surface them ahead of the demo seed. Same live-merge pattern the refund
-  // console uses.
+  // Pull the real settlement rows (derived server-side from completed bookings).
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch("/api/settlements", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(String(res.status));
         const { settlements, payoutsEnabled: enabled } = (await res.json()) as {
           settlements?: VendorSettlement[];
           payoutsEnabled?: boolean;
         };
         if (cancelled) return;
         setPayoutsEnabled(Boolean(enabled));
-        if (!Array.isArray(settlements) || settlements.length === 0) return;
-        setLiveIds(new Set(settlements.map((s) => s.id)));
-        setRows((prev) => {
-          const ids = new Set(settlements.map((s) => s.id));
-          return [...settlements, ...prev.filter((r) => !ids.has(r.id))];
-        });
+        setLoadError(false);
+        setRows(Array.isArray(settlements) ? settlements : []);
       } catch {
-        // Network/parse failure — keep the existing rows.
+        if (cancelled) return;
+        setLoadError(true);
+        setRows((prev) => prev ?? []);
       }
     })();
     return () => {
@@ -106,18 +116,19 @@ function PeriodPayouts() {
   };
 
   const stats = useMemo(() => {
-    const pending = rows.filter((r) => r.status === "Pending");
-    const settled = rows.filter((r) => r.status === "Settled");
+    const all = rows ?? [];
+    const pending = all.filter((r) => r.status === "Pending");
+    const settled = all.filter((r) => r.status === "Settled");
     return {
       due: pending.reduce((s, r) => s + r.amount, 0),
       settled: settled.reduce((s, r) => s + r.amount, 0),
-      vendors: new Set(rows.map((r) => r.vendor)).size,
+      vendors: new Set(all.map((r) => r.vendor)).size,
     };
   }, [rows]);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return rows.filter((r) => {
+    return (rows ?? []).filter((r) => {
       const matchesQ =
         !needle ||
         r.id.toLowerCase().includes(needle) ||
@@ -128,19 +139,41 @@ function PeriodPayouts() {
     });
   }, [rows, q, status]);
 
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // One group per vendor (entries keep the server's newest-period-first
+  // order); vendors with money still due float to the top.
+  const groups = useMemo(() => {
+    const byVendor = new Map<string, VendorGroup>();
+    for (const r of filtered) {
+      let g = byVendor.get(r.vendor);
+      if (!g) {
+        g = { vendor: r.vendor, entries: [], due: 0, settled: 0, bookings: 0, pendingCount: 0 };
+        byVendor.set(r.vendor, g);
+      }
+      g.entries.push(r);
+      g.bookings += r.bookings;
+      if (r.status === "Settled") g.settled += r.amount;
+      else {
+        g.due += r.amount;
+        if (r.status === "Pending") g.pendingCount += 1;
+      }
+    }
+    return [...byVendor.values()].sort((a, b) => b.due - a.due || a.vendor.localeCompare(b.vendor));
+  }, [filtered]);
 
-  // Live (derived-from-bookings) rows are PATCHed with how the payout was
-  // sent; demo seed rows update locally only.
+  const pageGroups = groups.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const toggleVendor = (vendor: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(vendor)) next.delete(vendor);
+      else next.add(vendor);
+      return next;
+    });
+
+  // PATCH the row with how the payout was sent.
   const markSettled = async (
     id: string,
     { method, reference, send, target }: PayoutDetails,
   ): Promise<string | null> => {
-    if (!liveIds.has(id)) {
-      setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status: "Settled" } : r)));
-      setSettling(null);
-      return null;
-    }
     try {
       const res = await fetch(`/api/settlements/${encodeURIComponent(id)}`, {
         method: "PATCH",
@@ -157,7 +190,7 @@ function PeriodPayouts() {
       }
       // Adopt the server's canonical row.
       setRows((prev) =>
-        prev.map((r) => (r.id === id ? (data.settlement ?? { ...r, status: "Settled" }) : r)),
+        (prev ?? []).map((r) => (r.id === id ? (data.settlement ?? { ...r, status: "Settled" }) : r)),
       );
       setSettling(null);
       setToast(send ? "Payout sent via RazorpayX." : "Payout recorded.");
@@ -189,11 +222,11 @@ function PeriodPayouts() {
   const columns: Column<VendorSettlement>[] = [
     {
       key: "id",
-      header: "Settlement",
+      header: "Period",
       cell: (r) => (
         <div className="min-w-0">
-          <p className="font-medium text-ink">{r.vendor}</p>
-          <p className="text-xs text-ink-soft">{r.id} · {r.period}</p>
+          <p className="font-medium text-ink">{r.period}</p>
+          <p className="break-all text-xs text-ink-soft">{r.id}</p>
         </div>
       ),
     },
@@ -227,7 +260,6 @@ function PeriodPayouts() {
     {
       key: "actions",
       header: "Actions",
-      mobile: "footer",
       className: "text-right",
       headerClassName: "text-right",
       cell: (r) =>
@@ -241,10 +273,17 @@ function PeriodPayouts() {
     },
   ];
 
+  if (rows === null) return <LoadingSkeleton rows={6} />;
+
   return (
     <div className="space-y-6">
+      {loadError && (
+        <p role="alert" className="rounded-xl border border-maroon/30 bg-cream-2 px-4 py-3 text-sm text-maroon">
+          Couldn&apos;t load settlements. Please refresh the page.
+        </p>
+      )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
         <StatCard icon={Banknote} label="Due to Vendors" value={money(stats.due)} />
         <StatCard icon={Wallet} label="Settled" value={money(stats.settled)} />
         <StatCard icon={Store} label="Vendors" value={String(stats.vendors)} />
@@ -265,14 +304,70 @@ function PeriodPayouts() {
         </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={pageRows}
-        getRowKey={(r) => r.id}
-        empty={<EmptyState title="No settlements found" message="Try a different search term or filters." />}
-      />
+      {/* One row per vendor; expand to see and settle its individual period
+          entries. */}
+      {groups.length === 0 ? (
+        <EmptyState
+          title={rows.length ? "No settlements match" : "No settlements yet"}
+          message={
+            rows.length
+              ? "Try a different search term or filters."
+              : "Payouts appear here once a vendor's bookings are marked Completed."
+          }
+        />
+      ) : (
+        <ul className="space-y-3">
+          {pageGroups.map((g) => {
+            const isOpen = expanded.has(g.vendor);
+            const bodyId = `stl-${g.entries[0].id}`;
+            return (
+              <li key={g.vendor} className="rounded-2xl border border-cream-3 bg-white shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => toggleVendor(g.vendor)}
+                  aria-expanded={isOpen}
+                  aria-controls={bodyId}
+                  className="focus-ring flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3.5 text-left sm:flex-nowrap sm:px-5"
+                >
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={"h-5 w-5 shrink-0 text-maroon transition-transform " + (isOpen ? "rotate-90" : "")}
+                  />
+                  <span className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
+                    <span className="block font-semibold text-ink">{g.vendor}</span>
+                    <span className="block text-xs text-ink-soft">
+                      {g.entries.length} period{g.entries.length === 1 ? "" : "s"} · {g.bookings} booking
+                      {g.bookings === 1 ? "" : "s"}
+                      {g.pendingCount > 0 ? ` · ${g.pendingCount} to pay` : ""}
+                    </span>
+                  </span>
+                  <span className="ml-9 text-left sm:ml-0 sm:text-right">
+                    <span className="block font-display font-semibold text-ink">{money(g.due)}</span>
+                    <span className="block text-xs text-ink-soft">due</span>
+                  </span>
+                  <span className="text-left sm:text-right">
+                    <span className="block font-display font-semibold text-ink">{money(g.settled)}</span>
+                    <span className="block text-xs text-ink-soft">settled</span>
+                  </span>
+                </button>
+                {isOpen && (
+                  <div id={bodyId} className="border-t border-cream-3 p-3 sm:p-4">
+                    <DataTable
+                      columns={columns}
+                      rows={g.entries}
+                      getRowKey={(r) => r.id}
+                      minWidthClass="min-w-[640px]"
+                      bare
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
+      <Pagination page={page} pageSize={PAGE_SIZE} total={groups.length} onPageChange={setPage} />
 
       {settling && (
         <PayoutModal

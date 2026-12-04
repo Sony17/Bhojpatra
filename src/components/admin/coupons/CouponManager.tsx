@@ -189,10 +189,12 @@ export default function CouponManager() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={Ticket} label="Active" value={String(stats.active)} />
-        <StatCard icon={Ticket} label="Inactive" value={String(stats.inactive)} />
-        <StatCard icon={Ticket} label="Total Coupons" value={String(stats.total)} />
+      {/* KPIs come from the same `list` the table renders (one fetch) and
+          show a placeholder until it lands, never a misleading 0. */}
+      <div className="grid grid-cols-3 gap-3 sm:gap-5">
+        <StatCard icon={Ticket} label="Active" value={loading ? "…" : String(stats.active)} />
+        <StatCard icon={Ticket} label="Inactive" value={loading ? "…" : String(stats.inactive)} />
+        <StatCard icon={Ticket} label="Total Coupons" value={loading ? "…" : String(stats.total)} />
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

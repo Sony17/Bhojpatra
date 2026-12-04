@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function RefundPage() {
   return (
-    <PublicShell>
+    <PublicShell mainClassName="lg:pt-6!">
       <SitePageView slug="refund" hideBar />
     </PublicShell>
   );
