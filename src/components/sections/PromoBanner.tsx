@@ -2,6 +2,7 @@
 
 import { useLang } from "@/lib/i18n";
 import { useHomeContent } from "@/lib/homeContent";
+import { optimizedImg } from "@/lib/optimizedImg";
 
 /**
  * Promo offer banner (art only) — sits directly below the hero.
@@ -37,7 +38,7 @@ export default function PromoBanner() {
         {mobileImage && (
           /* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded art of unknown dimensions; intrinsic sizing avoids letterboxing */
           <img
-            src={mobileImage}
+            {...optimizedImg(mobileImage, "100vw")}
             alt={heading}
             className="mx-auto block h-auto w-full rounded-card shadow-pop ring-1 ring-maroon/10 lg:hidden"
             loading="lazy"
@@ -49,7 +50,7 @@ export default function PromoBanner() {
         {desktopImage && (
           /* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded art of unknown dimensions; intrinsic sizing avoids letterboxing */
           <img
-            src={desktopImage}
+            {...optimizedImg(desktopImage, hasDesktopBanner ? "(min-width: 1280px) 1232px, 100vw" : "(min-width: 1280px) 616px, 50vw")}
             alt={heading}
             className={`mx-auto hidden h-auto w-full rounded-card shadow-pop ring-1 ring-maroon/10 lg:block ${
               hasDesktopBanner ? "" : "lg:w-1/2"
