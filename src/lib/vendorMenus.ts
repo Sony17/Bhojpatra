@@ -17,6 +17,8 @@
  * that prefix to drop a de-selected vendor's items (multi-vendor tiers).
  */
 import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl } from "@/lib/photoLinks";
+import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
+export { cleanGooglePlaceUrl, impliedServiceCategories } from "@/lib/vendorListingRules";
 import { cleanPayoutAccount, type VendorPayoutAccount } from "@/lib/payoutAccount";
 import {
   PLATFORM_STALL_CATEGORIES,
@@ -176,8 +178,10 @@ export interface VendorBainaBox {
   name: string;
   /** What's inside, comma separated (shown on the box card). */
   contents: string;
-  /** Price per ½ kg box (₹) — the base booking size. */
+  /** Price of the base box size (₹) — ½ kg unless `sizeLabel` names another. */
   price: number;
+  /** Label of the base size `price` buys (e.g. "¼ kg", "500 g"). Absent = "½ kg". */
+  sizeLabel?: string;
   /** Price per 1 kg box (₹), when the vendor also offers the bigger size. */
   price1kg?: number;
   /** Extra vendor-defined sizes beyond ½ kg / 1 kg (e.g. 250 g, 2 kg). */
@@ -194,6 +198,9 @@ export interface VendorEssentialService {
   perGuest: number;
   /** What the vendor includes (checklist + their own additions). */
   includes: string[];
+  /** The vendor quotes this per event ("Rate on request") instead of a fixed
+   *  per-guest rate — set explicitly, so ₹0 is never an accidental default. */
+  onRequest?: boolean;
 }
 
 /** A live counter / service the vendor declares they run — one of the platform
@@ -371,6 +378,10 @@ export interface LiveVendorRecord {
   about?: string;
   /** Base per-plate rate shown on the catalog card (₹). */
   priceFrom: number;
+  /** The caterer's own Gold-tier per-plate rate (₹) from the feast builder.
+   *  `priceFrom` is their Silver rate. A feast booked entirely with this
+   *  caterer bills these rates as its base (see `caterer-feast` pricing). */
+  goldRate?: number;
   /** Max guests the caterer can serve at a single event. */
   maxCapacity?: number;
   /** Max events the caterer can cater in a single day. */
@@ -385,6 +396,12 @@ export interface LiveVendorRecord {
   /** Same-day order cut-off ("HH:MM" IST) when `stallNoticeDays` is 0. */
   sameDayCutoff?: string;
   image: string;
+  /** Brand logo (own upload, kind "logo", or an https link) — the storefront
+   *  hero mark. Absent = the hero falls back to `image`. */
+  logo?: string;
+  /** Google Maps / Business profile link backing `googleRating` — shown to
+   *  the admin reviewing the application so the rating can be checked. */
+  googlePlaceUrl?: string;
   /** Seed display rating; live vendors start at 0 = "New" until real reviews land. */
   rating: number;
   reviews: number;
@@ -1113,7 +1130,11 @@ export interface PublicVendorProfile {
   cuisines: string[];
   about?: string;
   priceFrom: number;
+  /** The caterer's own Gold-tier rate (₹/plate), when they set one. */
+  goldRate?: number;
   image: string;
+  /** Brand logo for the storefront hero (falls back to `image`). */
+  logo?: string;
   rating: number;
   reviews: number;
   googleRating?: number;
@@ -1307,7 +1328,9 @@ export function toPublicVendorProfile(
     cuisines: r.cuisines,
     about: r.about,
     priceFrom: r.priceFrom,
+    ...(r.goldRate ? { goldRate: r.goldRate } : {}),
     image: r.image,
+    ...(r.logo ? { logo: r.logo } : {}),
     rating: r.rating,
     reviews: r.reviews,
     ...(r.googleRating ? { googleRating: r.googleRating } : {}),
@@ -1448,6 +1471,9 @@ const OFFERING_IDS = new Set(vendorOfferingIds);
 /** Our own photo-serving route — the uploaded-photo half of a dish photo. */
 const PHOTO_URL_RE = /^\/api\/vendor\/photo\/[A-Za-z0-9-]{1,64}$/;
 
+/** The default base Baina box size label. */
+export const HALF_KG_LABEL = "½ kg";
+
 /** A valid dish / box photo: the vendor's own upload or a pasted https link. */
 function isDishPhotoUrl(v: unknown): v is string {
   return typeof v === "string" && (PHOTO_URL_RE.test(v) || isLinkedPhotoUrl(v));
@@ -1465,6 +1491,9 @@ export interface VendorMenuInput {
   cuisines: string[];
   about?: string;
   priceFrom: number;
+  goldRate?: number;
+  logo?: string;
+  googlePlaceUrl?: string;
   maxCapacity?: number;
   maxEventsPerDay?: number;
   googleRating?: number;
@@ -1530,7 +1559,7 @@ export function cleanBainaBoxes(v: unknown): BainaBoxesCheck {
     if (!name || price === null || price <= 0) {
       return {
         ok: false,
-        error: "Each Baina Box needs a name and a ½ kg box price.",
+        error: "Each Baina Box needs a name and a price for its base size.",
       };
     }
     const price1kg = cleanMoney(b.price1kg, 100000);
@@ -1556,10 +1585,12 @@ export function cleanBainaBoxes(v: unknown): BainaBoxesCheck {
       isDishPhotoUrl(b.photo)
         ? b.photo
         : undefined;
+    const sizeLabel = cleanString(b.sizeLabel, 24);
     boxes.push({
       name,
       contents,
       price,
+      ...(sizeLabel && sizeLabel !== HALF_KG_LABEL ? { sizeLabel } : {}),
       ...(price1kg !== null && price1kg > 0 ? { price1kg } : {}),
       ...(customSizes.length ? { customSizes } : {}),
       ...(photo ? { photo } : {}),
@@ -1586,8 +1617,9 @@ export function cleanEssentialService(
       return true;
     })
     .slice(0, MAX_ESSENTIAL_INCLUDES);
-  return perGuest > 0 || includes.length > 0
-    ? { perGuest, includes }
+  const onRequest = e.onRequest === true && perGuest === 0;
+  return perGuest > 0 || includes.length > 0 || onRequest
+    ? { perGuest, includes, ...(onRequest ? { onRequest } : {}) }
     : undefined;
 }
 
@@ -2015,6 +2047,12 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
     return { ok: false, error: "Base per-plate price must be a valid amount." };
   }
 
+  const goldRate = cleanMoney(body.goldRate, 100000);
+  // Logo: the vendor's own upload (ownership checked by the menu route) or a
+  // pasted https link. Google Maps link: https only, kept for the reviewer.
+  const logo = isDishPhotoUrl(body.logo) ? body.logo : undefined;
+  const googlePlaceUrl = cleanGooglePlaceUrl(body.googlePlaceUrl);
+
   // Capacity limits — optional; kept only when a positive value is supplied.
   const maxCapacity = cleanMoney(body.maxCapacity, 100000);
   const maxEventsPerDay = cleanMoney(body.maxEventsPerDay, 100);
@@ -2247,6 +2285,9 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
       cuisines,
       about,
       priceFrom,
+      ...(goldRate ? { goldRate } : {}),
+      ...(logo ? { logo } : {}),
+      ...(googlePlaceUrl ? { googlePlaceUrl } : {}),
       ...(maxCapacity ? { maxCapacity } : {}),
       ...(maxEventsPerDay ? { maxEventsPerDay } : {}),
       ...(googleRating ? { googleRating } : {}),
@@ -2693,4 +2734,60 @@ export function applyContentDecision(
   if (!Object.keys(next.stalls ?? {}).length) delete next.stalls;
   if (!Object.keys(next.dishes ?? {}).length) delete next.dishes;
   return Object.keys(next).length ? next : undefined;
+}
+
+/* ── Save reconciliation (PUT /api/vendor/menu) ──────────────────────────── */
+
+/** Fields a save may clear by sending them empty. The validator omits empty
+ *  values, so without this a vendor deleting their LAST box / counter / crew
+ *  offer saw it come back (the save merges over the stored record). */
+const CLEARABLE_FIELDS = [
+  "counters",
+  "bainaBoxes",
+  "essentialService",
+  "featured",
+  "customOfferings",
+  "bestFor",
+  "logo",
+  "googlePlaceUrl",
+  "goldRate",
+] as const satisfies readonly (keyof LiveVendorRecord)[];
+
+/** Builder data owned by each service — dropped from an onboarding save when
+ *  the vendor deselects that service, so nothing filled in for a service they
+ *  no longer offer lingers on their listing. */
+function serviceOwnedFields(categories: string[]): (keyof LiveVendorRecord)[] {
+  const has = (id: string) => categories.includes(id);
+  const out: (keyof LiveVendorRecord)[] = [];
+  if (!has("baina-box")) out.push("bainaBoxes", "bainaDetails");
+  if (!has("single-stall")) out.push("stallConfig");
+  if (!has("full-catering") && !has("live-stall")) out.push("counters");
+  if (!has("full-catering") && !has("essential")) out.push("essentialService");
+  if (!has("full-catering")) out.push("goldRate");
+  return out;
+}
+
+/**
+ * Reconcile a saved record against what this save actually sent:
+ *  • a clearable field present in the body but empty after validation is
+ *    removed (the vendor cleared it);
+ *  • an onboarding-wizard save (it carries `onboarding`) with a declared
+ *    service selection drops the builder data of every service not selected.
+ * Pure — returns a new record.
+ */
+export function reconcileSavedFields(
+  record: LiveVendorRecord,
+  body: Record<string, unknown>,
+  value: Partial<VendorMenuInput>,
+): LiveVendorRecord {
+  const next: Record<string, unknown> = { ...record };
+  for (const key of CLEARABLE_FIELDS) {
+    if (key in body && !(key in value)) delete next[key];
+  }
+  const fromWizard = body.onboarding !== undefined && body.onboarding !== null;
+  const declared = value.serviceCategories ?? [];
+  if (fromWizard && declared.length) {
+    for (const key of serviceOwnedFields(declared)) delete next[key];
+  }
+  return next as unknown as LiveVendorRecord;
 }

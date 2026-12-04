@@ -540,7 +540,7 @@ export default function VendorFullMenu({
                         )}
                       </div>
                       <span className="shrink-0 font-display text-sm font-bold text-maroon">
-                        ₹{box.price.toLocaleString("en-IN")} / ½ kg
+                        ₹{box.price.toLocaleString("en-IN")} / {box.sizeLabel || "½ kg"}
                       </span>
                     </div>
                   </div>

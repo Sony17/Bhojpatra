@@ -249,6 +249,7 @@ export default function ReferralManagement() {
     {
       key: "rank",
       header: "#",
+      mobile: "title",
       cell: (r) => {
         const rank = filtered.indexOf(r) + 1;
         return (
@@ -267,6 +268,7 @@ export default function ReferralManagement() {
     {
       key: "referrer",
       header: "Referrer",
+      mobile: "title",
       cell: (r) => (
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-medium text-ink">

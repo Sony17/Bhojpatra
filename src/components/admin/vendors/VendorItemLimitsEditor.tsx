@@ -148,7 +148,44 @@ export default function VendorItemLimitsEditor({
         Numbers above the dishes the caterer serves are capped in the wizard.
       </p>
 
-      <div className="mt-4 overflow-x-auto">
+      {/* Phone: one card per course, a labelled input per tier. */}
+      <ul className="mt-4 space-y-3 md:hidden">
+        {limits.courses.map((c) => (
+          <li
+            key={c.categoryId}
+            className="rounded-card border border-cream-3 p-4"
+          >
+            <p className="text-sm font-medium text-ink">
+              {c.icon} {c.name}
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-cream-3 pt-3">
+              {limits.bands.map((band) => (
+                <label key={band} className="block min-w-0">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                    {band}
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={2}
+                    aria-label={`${c.name} — ${band} selection limit`}
+                    className={inputClass + " mt-1 w-full"}
+                    placeholder={String(defaultFor(c.categoryId, band))}
+                    value={draft[c.categoryId]?.[band] ?? ""}
+                    onChange={(e) => setCell(c.categoryId, band, e.target.value)}
+                  />
+                  <span className="mt-1 block text-xs text-ink-soft">
+                    default {defaultFor(c.categoryId, band)} ·{" "}
+                    {c.dishCount[band] ?? 0} dishes
+                  </span>
+                </label>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 hidden overflow-x-auto md:block">
         <table className="w-full min-w-[28rem] text-left text-sm">
           <thead>
             <tr className="border-b border-cream-3 text-xs font-semibold uppercase tracking-wide text-ink-soft">

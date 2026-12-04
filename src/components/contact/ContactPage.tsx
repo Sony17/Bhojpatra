@@ -306,7 +306,7 @@ export default function ContactPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:grid-cols-3">
                 <label className={labelCls}>
                   {t("Name", "नाम")}
                   <input
@@ -337,7 +337,7 @@ export default function ContactPage() {
                     />
                   </span>
                 </label>
-                <label className={cn(labelCls, "col-span-2 lg:col-span-1")}>
+                <label className={cn(labelCls, "min-[420px]:col-span-2 lg:col-span-1")}>
                   <span>
                     {t("Email", "ईमेल")}{" "}
                     <span className="font-normal text-ink/60">{t("(optional)", "(वैकल्पिक)")}</span>
@@ -431,7 +431,7 @@ export default function ContactPage() {
             />
             <div className="flex items-center gap-3 px-3 py-2.5 lg:px-4 lg:py-3">
               <div className="min-w-0 flex-1 text-[13px]">
-                <b className="block truncate text-sm text-ink lg:hidden">{ADDRESS}</b>
+                <b className="block text-sm leading-snug text-ink lg:hidden">{ADDRESS}</b>
                 <span className="text-ink/70 lg:hidden">
                   {t("Open all days", "हर दिन खुला")} ·{" "}
                   <a href={instagramHref} target="_blank" rel="noopener noreferrer" className="text-maroon">

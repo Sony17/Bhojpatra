@@ -11,6 +11,8 @@ interface Step5ELiveCountersProps {
   onContinue: () => void;
   onSaveDraft?: () => void;
   saving?: boolean;
+  /** Stand-alone Live Counters service (no feast) — its own heading. */
+  heading?: { eyebrow: string; heading: string; subtext: string; mEyebrow: string; mHeading: string };
 }
 
 /** Handover: "💡 Popular Station Ideas". */
@@ -23,13 +25,13 @@ const IDEAS: CatalogIdea[] = [
   { id: "dessert", icon: "🍨", name: "Dessert Studio", mName: "Dessert Studio", rate: 70, desc: "Live hot jalebi with rabri, malpua & seasonal halwas.", mDesc: "Hot jalebi with rabri, malpua, halwa", spread: ["Live Jalebi", "Kesar Rabri"] },
 ];
 
-export default function Step5ELiveCounters(props: Step5ELiveCountersProps) {
+export default function Step5ELiveCounters({ heading, ...props }: Step5ELiveCountersProps) {
   return (
     <CatalogBuilderStep
       {...props}
       mode="counter"
       belongs={isLiveCounterOffering}
-      heading={{
+      heading={heading ?? {
         eyebrow: "Feast Menu Builder · Live Food Counters",
         heading: "Configure live food & beverage counters",
         subtext: "Build and manage the live cooking stations and beverage counters you provide for feast bookings.",

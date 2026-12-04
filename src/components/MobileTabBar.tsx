@@ -35,8 +35,8 @@ const tabs: {
   {
     label: "Catering",
     labelHi: "कैटरिंग",
-    href: "/landing/catering",
-    section: "/landing/catering",
+    href: "/catering",
+    section: "/catering",
     also: ["/book", "/vendors", "/services"],
     icon: (
       <>

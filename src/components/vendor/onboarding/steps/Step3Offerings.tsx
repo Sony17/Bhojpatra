@@ -26,7 +26,7 @@ interface Step3OfferingsProps {
   saving?: boolean;
 }
 
-type ServiceId = "full-catering" | "single-stall" | "baina-box";
+type ServiceId = "full-catering" | "single-stall" | "baina-box" | "live-stall" | "essential";
 
 const SERVICES: {
   id: ServiceId;
@@ -77,9 +77,39 @@ const SERVICES: {
     mBlurb: "Artisanal sweet gift hampers & invitation boxes.",
     bullets: [
       "Box catalog with sweets contents",
-      "½ kg, 1 kg & custom sizes",
+      "¼ kg, ½ kg, 1 kg & custom sizes",
       "Luxury packaging finishes",
       "Bulk minimum order rules",
+    ],
+  },
+  {
+    id: "live-stall",
+    icon: "🍳",
+    title: "Live Counters",
+    mTitle: "Live Counters",
+    blurb:
+      "Live cooking & beverage stations (Chaat, Paan, Tandoor, Wok, Desserts) that customers add to any event — with or without a feast.",
+    mBlurb: "Live cooking & beverage stations for any event.",
+    bullets: [
+      "Your own counter catalog",
+      "Your price per plate or per event",
+      "Items served at each counter",
+      "Bookable beside your Single Stall",
+    ],
+  },
+  {
+    id: "essential",
+    icon: "🧑‍🍳",
+    title: "Event Essentials",
+    mTitle: "Event Essentials",
+    blurb:
+      "Serving crew, buffet tables & linens, food labels, handwash and waste management — the service layer for any celebration.",
+    mBlurb: "Serving crew, buffet setup & hygiene for any event.",
+    bullets: [
+      "Pick what's included",
+      "Your rate per guest, or on request",
+      "Shown on your storefront's Services tab",
+      "Bookable beside your Single Stall",
     ],
   },
 ];

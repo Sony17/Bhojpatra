@@ -140,9 +140,9 @@ export interface ValueProp {
 }
 
 export const stats: { value: string; label: string; iconKey: string }[] = [
-  { value: "10,000+", label: "Verified Specialists", iconKey: "users" },
-  { value: "500+", label: "Cities Covered", iconKey: "pin" },
-  { value: "1 Lakh+", label: "Happy Customers", iconKey: "userHeart" },
+  { value: "500+", label: "Trusted Caterers", iconKey: "users" },
+  { value: "20+", label: "Cities Served", iconKey: "pin" },
+  { value: "10,000+", label: "Happy Celebrations", iconKey: "userHeart" },
   { value: "4.8/5", label: "Customer Rating", iconKey: "star" },
 ];
 
@@ -948,7 +948,7 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Catering",
     labelHi: "कैटरिंग",
-    href: "/landing/catering",
+    href: "/catering",
     hasDropdown: true,
     items: [
       { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse, compare and book", subtitleHi: "देखें, तुलना करें और बुक करें", href: "/vendors", iconKey: "caterers" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Textarea } from "@/components/ui";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatCard from "@/components/admin/shared/StatCard";
@@ -612,7 +612,7 @@ export default function ApprovalsConsole() {
   );
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
       <dt className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
@@ -683,7 +683,47 @@ function OfferSummary({ app }: { app: VendorApplication }) {
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
         <Detail label="Services" value={s.services.join(", ") || "—"} />
         <Detail label="Dietary" value={s.dietaryOffering ?? "—"} />
-        <Detail label="Feast from" value={s.priceFrom ? `₹${s.priceFrom} / plate` : "—"} />
+        <Detail
+          label="Feast rates"
+          value={
+            s.priceFrom
+              ? `Silver ₹${s.priceFrom} / plate${s.goldRate ? ` · Gold ₹${s.goldRate} / plate` : ""}`
+              : "—"
+          }
+        />
+        <Detail
+          label="Google rating"
+          value={
+            s.googleRating ? (
+              <>
+                {s.googleRating}★{s.googleReviews ? ` (${s.googleReviews} reviews)` : ""}{" "}
+                {s.googlePlaceUrl ? (
+                  <a
+                    href={s.googlePlaceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-maroon hover:underline"
+                  >
+                    Check on Google Maps →
+                  </a>
+                ) : (
+                  <span className="font-semibold text-maroon">No Maps link — unverifiable</span>
+                )}
+              </>
+            ) : (
+              "—"
+            )
+          }
+        />
+        <Detail label="Logo" value={s.logo ? <a href={s.logo} target="_blank" rel="noopener noreferrer" className="font-semibold text-maroon hover:underline">View logo →</a> : "—"} />
+        <Detail
+          label="Event Essentials"
+          value={s.essentials ? `${s.essentials.pricing} · ${s.essentials.includes.join(", ") || "nothing listed"}` : "—"}
+        />
+        <Detail
+          label="Stall booking notice"
+          value={s.stallNoticeDays == null ? "Platform default" : s.stallNoticeDays === 0 ? "Same day" : `${s.stallNoticeDays} day(s)`}
+        />
         <Detail label="Serves" value={s.serviceCities.join(", ") || "—"} />
         <Detail
           label="Feast menu"

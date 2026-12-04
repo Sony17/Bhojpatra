@@ -90,7 +90,7 @@ export default function Step7BBainaCatalog({
       <StepHeading
         eyebrow="Baina Builder · Box Catalog"
         heading="Artisanal gifting box hampers"
-        subtext="Manage signature gift boxes with itemized sweet contents, ½ kg base rates, 1 kg rates, and hamper photography."
+        subtext="Manage signature gift boxes with itemized sweet contents, base size rates (¼ kg, ½ kg or more), 1 kg rates, and hamper photography."
         mEyebrow="Gift Boxes"
         mHeading="Gift boxes"
         mSubtext={null}
@@ -127,7 +127,7 @@ export default function Step7BBainaCatalog({
                     <p className="dish-desc">{b.contents}</p>
                     <div className="dish-meta-row" style={{ marginTop: 5, flexWrap: "wrap" }}>
                       <span className="review-pill" style={{ fontWeight: 700, color: "var(--color-red)" }}>
-                        ½ kg: ₹{b.price}
+                        {b.sizeLabel || "½ kg"}: ₹{b.price}
                       </span>
                       {b.price1kg ? (
                         <span className="review-pill" style={{ fontWeight: 700 }}>

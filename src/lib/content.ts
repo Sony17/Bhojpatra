@@ -15,7 +15,6 @@ import type {
 } from "@/lib/admin/types";
 import {
   contentBanners as SEED_BANNERS,
-  contentTestimonials as SEED_TESTIMONIALS,
   contentFaqs as SEED_FAQS,
 } from "@/lib/admin/mockData";
 
@@ -65,7 +64,6 @@ export async function ensureSeededContent(): Promise<ContentRecord[]> {
   if (rows.length) return rows;
   const seeded: ContentRecord[] = [
     ...SEED_BANNERS.map((b) => ({ kind: "banner" as const, ...b })),
-    ...SEED_TESTIMONIALS.map((t) => ({ kind: "testimonial" as const, ...t })),
     ...SEED_FAQS.map((f) => ({ kind: "faq" as const, ...f })),
   ];
   await store.upsertMany(seeded);

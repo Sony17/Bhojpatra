@@ -101,6 +101,9 @@ import {
   type OccasionOption,
 } from "@/lib/occasions";
 import { useServices } from "@/lib/services";
+import { vendorEssentialPackage } from "@/lib/vendorListingRules";
+import type { VendorEssentialService } from "@/lib/vendorMenus";
+import type { ServicePackage } from "@/lib/data";
 import {
   serviceRate,
   serviceTotal as serviceChargeFor,
@@ -494,7 +497,7 @@ export default function StallBookingWizard({
   const [addOnVendor, setAddOnVendor] = useState<Record<string, string>>({});
   // Optional feast-wide service package (crew, buffet setup). Unlike the tiered
   // flow this is not mandatory — a single stall often needs nothing extra.
-  const services = useServices();
+  const platformServices = useServices();
   // Essentials open on Package A (pitched "For Single Stall & Small
   // Functions"); "" = the guest dropped the service.
   const [serviceId, setServiceId] = useState<string>(
@@ -1147,6 +1150,38 @@ export default function StallBookingWizard({
     [rawStall, dietView],
   );
 
+  // The stall vendor's own crew & setup offer (Event Essentials), when they
+  // price it per guest — offered first in "Serving & Essentials", beside the
+  // platform packages, and re-priced from their record on the server.
+  const [vendorEssential, setVendorEssential] = useState<{
+    id: string;
+    pkg: ServicePackage | null;
+  } | null>(null);
+  const stallVendorId = stall?.id ?? "";
+  const stallVendorName = stall?.name ?? "";
+  useEffect(() => {
+    if (!stallVendorId) return;
+    let live = true;
+    fetch(`/api/vendors/${encodeURIComponent(stallVendorId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { vendor?: { essentialService?: VendorEssentialService | null } } | null) => {
+        if (!live) return;
+        setVendorEssential({
+          id: stallVendorId,
+          pkg: vendorEssentialPackage(stallVendorName, d?.vendor?.essentialService),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [stallVendorId, stallVendorName]);
+  const ownCrew = vendorEssential?.id === stallVendorId ? vendorEssential.pkg : null;
+  const services = useMemo<ServicePackage[]>(
+    () => (ownCrew ? [ownCrew, ...platformServices] : platformServices),
+    [ownCrew, platformServices],
+  );
+
   // Resolve a `?vendor=` hand-off once the roster arrives. A catalogue id with
   // no booking-menu record under it (a curated caterer listing) is bridged to
   // its wizard counterpart by name-slug — tolerating the listing's trailing
@@ -1760,6 +1795,15 @@ export default function StallBookingWizard({
   const [blockersOpen, setBlockersOpen] = useState(false);
   const tryNext = () => (canNext ? goNext() : setBlockersOpen(true));
   const goBack = () => setStep((s) => Math.max(1, s - 1));
+  // Leaving the menu step (the flow's first real screen): back to wherever the
+  // guest came from on this site (a caterer's page, the catalogue), else the
+  // Brands page for this stall type.
+  const exitMenu = () => {
+    const fromSite =
+      typeof document !== "undefined" && document.referrer.startsWith(window.location.origin);
+    if (fromSite && window.history.length > 1) window.history.back();
+    else window.location.assign(brandsHref);
+  };
 
   // Start over drops every pick — including the stall — so it lands back where
   // the flow begins: the stall-type grid.
@@ -2501,6 +2545,8 @@ export default function StallBookingWizard({
               link skips the grid and shows live alternatives straight away. */}
           {step === 1 &&
             (stall ? (
+              <>
+              <BackLink onClick={exitMenu} label={t("Back", "पीछे")} className="mb-1 lg:-mb-1" />
               <StepStallMenu
                 t={t}
                 lang={lang}
@@ -2526,6 +2572,7 @@ export default function StallBookingWizard({
                 blockedCourses={dietView.blockedCourses}
                 stepTabs={stepTabs}
               />
+              </>
             ) : stallLoading ? (
               <p className="text-sm text-ink-soft">{t("Loading…", "लोड हो रहा है…")}</p>
             ) : showTypePicker ? (
@@ -2787,13 +2834,11 @@ export default function StallBookingWizard({
                 </p>
               )}
               <div className="flex items-center gap-2">
-                {step > 1 && (
-                  <BackLink
-                    iconOnly
-                    onClick={goBack}
-                    label={t("Back", "पीछे")}
-                  />
-                )}
+                <BackLink
+                  iconOnly
+                  onClick={step > 1 ? goBack : exitMenu}
+                  label={t("Back", "पीछे")}
+                />
                 <Button
                   onClick={tryNext}
                   aria-disabled={!canNext}

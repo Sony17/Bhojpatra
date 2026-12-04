@@ -17,6 +17,8 @@ import {
   DEFAULT_VENDOR_LEAD_DAYS,
 } from "@/lib/data";
 import FeastInterestPopup from "@/components/sections/FeastInterest";
+import { CuratedEnquiryPopup } from "@/components/sections/CuratedEnquiry";
+import { StallIcon, ClocheIcon, CrownIcon } from "@/components/sections/CateringOptions";
 import { FEAST_BOOKING_OPEN } from "@/lib/launchFlags";
 import { isoAfterDays } from "@/lib/bookingPricing";
 import { useLang } from "@/lib/i18n";
@@ -157,6 +159,11 @@ export default function Hero({
   const [guests, setGuests] = useState<string>(String(guestPresets[1]));
   const [feastInterestOpen, setFeastInterestOpen] = useState(false);
   const [service, setService] = useState<"catering" | "venue" | "baina" | "essentials">("catering");
+  // Catering tab: which of the three catering ways the visitor wants.
+  // The form stays the same; only where Explore takes them changes.
+  // Multi-Brand books on /book; Bhojpatra Special opens the enquiry form.
+  const [cateringKind, setCateringKind] = useState<"stall" | "multi" | "special">("stall");
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const feastInterestDefaultPackage =
     packages.find((p) => p.popular && p.id !== "custom")?.id ??
     packages.find((p) => p.id !== "custom")?.id ??
@@ -535,14 +542,25 @@ export default function Hero({
     id: l.id,
     name: lang === "hi" && l.nameHi ? l.nameHi : l.name,
   }));
-  const serviceCta =
+  const CATERING_KINDS = [
+    { id: "stall" as const, label: t("Single Brand Stall", "सिंगल ब्रांड स्टॉल"), short: t("Single Stall", "सिंगल स्टॉल"), Icon: StallIcon },
+    { id: "multi" as const, label: t("Multi-Brand Feast", "मल्टी-ब्रांड भोज"), short: t("Multi-Brand", "मल्टी-ब्रांड"), Icon: ClocheIcon },
+    { id: "special" as const, label: t("Bhojpatra Special", "भोजपत्र स्पेशल"), short: t("Bhojpatra Special", "भोजपत्र स्पेशल"), Icon: CrownIcon },
+  ];
+  const cateringCta: { label: string; href: string | null; onClick?: () => void } =
+    cateringKind === "stall"
+      ? { label: t("Book a Stall", "स्टॉल बुक करें"), href: `/book/stall?${bookParams.toString()}` }
+      : cateringKind === "multi"
+        ? { label: t("Plan Your Feast", "अपना भोज प्लान करें"), href: bookHref }
+        : { label: t("Get a Custom Plan", "कस्टम प्लान पाएं"), href: null, onClick: () => setEnquiryOpen(true) };
+  const serviceCta: { label: string; href: string | null; onClick?: () => void } =
     service === "venue"
       ? { label: t("Explore Venues", "वेन्यू देखें"), href: "/venues" }
       : service === "baina"
         ? { label: t("Explore Baina", "बैना देखें"), href: "/baina-box" }
         : service === "essentials"
           ? { label: t("Explore Essentials", "ज़रूरी सेवाएं देखें"), href: "/event-essentials" }
-          : { label: t("Explore Services", "सेवाएँ देखें"), href: FEAST_BOOKING_OPEN ? bookHref : null };
+          : cateringCta;
   // A tab picks the service and, with slides, crossfades the hero to that
   // service's photo (slides 0–3 follow tab order; see `slides`).
   const pickService = (id: (typeof SERVICE_TABS)[number]["id"]) => {
@@ -588,7 +606,7 @@ export default function Hero({
       </svg>
       <span className="relative z-[2] whitespace-nowrap sm:hidden">{t("Explore", "देखें")}</span>
       {/* Keyed so the label re-enters (fade + rise) when the tab changes. */}
-      <span key={service} className="hero-cta-swap relative z-[2] hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
+      <span key={`${service}-${cateringKind}`} className="hero-cta-swap relative z-[2] hidden whitespace-nowrap sm:inline">{serviceCta.label}</span>
     </>
   );
 
@@ -638,8 +656,35 @@ export default function Hero({
         id="hero-service-panel"
         role="tabpanel"
         aria-labelledby={`hero-tab-${service}`}
-        className="hero-intro-bar grid grid-cols-12 gap-1 overflow-visible rounded-xl border border-white/40 bg-white/95 p-1 sm:rounded-2xl shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
+        className="hero-intro-bar grid grid-cols-12 gap-1 overflow-visible rounded-xl border border-white/40 bg-white/95 p-1 sm:rounded-2xl shadow-[0_24px_64px_-28px_rgba(0,0,0,0.75)] sm:grid-cols-4 sm:gap-2 sm:p-2.5 lg:flex lg:max-w-[1180px] lg:flex-wrap lg:items-stretch lg:gap-2.5 lg:rounded-[1.25rem] lg:p-2"
       >
+        {service === "catering" && (
+          <div
+            role="radiogroup"
+            aria-label={t("Choose how you want catering", "कैटरिंग का तरीका चुनें")}
+            className="order-0 col-span-12 grid grid-cols-3 gap-1 sm:col-span-4 sm:gap-2 lg:basis-full"
+          >
+            {CATERING_KINDS.map(({ id, label, short, Icon }) => {
+              const on = cateringKind === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setCateringKind(id)}
+                  className={`flex min-w-0 items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-home-sm font-bold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 sm:[&>svg]:h-5 sm:[&>svg]:w-5 ${
+                    on ? "border-maroon bg-cream text-maroon" : "border-cream bg-white text-ink hover:border-maroon hover:text-maroon"
+                  }`}
+                >
+                  <Icon />
+                  <span className="break-words text-center leading-tight sm:hidden">{short}</span>
+                  <span className="hidden truncate sm:inline">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className={`${tile} order-1 col-span-5 sm:order-none sm:col-span-1`}>
           <Sparkle className={tileIcon} />
           <div className="min-w-0 flex-1">
@@ -691,7 +736,7 @@ export default function Hero({
             {ctaInner}
           </a>
         ) : (
-          <button type="button" onClick={() => setFeastInterestOpen(true)} className={ctaClass}>
+          <button type="button" onClick={serviceCta.onClick ?? (() => setFeastInterestOpen(true))} className={ctaClass}>
             {ctaInner}
           </button>
         )}
@@ -912,7 +957,7 @@ export default function Hero({
         </div>
 
         <motion.div
-          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-2.5 max-w-5xl sm:mt-9 lg:mt-12 lg:max-w-none`}
+          className={`${serviceTabs ? "" : "hero-intro-bar "}mt-2.5 max-w-5xl sm:mt-9 lg:mt-24 lg:max-w-none`}
           style={{ y: parallax ? barY : 0 }}
         >
           {serviceTabs ? tabbedBar : bookingBar}
@@ -967,6 +1012,20 @@ export default function Hero({
         )}
       </div>
     </section>
+    <CuratedEnquiryPopup
+      open={enquiryOpen}
+      onClose={() => setEnquiryOpen(false)}
+      context={{
+        occasion: isOtherOccasion
+          ? customOccasion.trim() || undefined
+          : occasionList.find((o) => o.id === occasionId)?.name,
+        city: isOtherCity
+          ? customCity.trim() || undefined
+          : locations.find((l) => l.id === cityId)?.name,
+        eventDate: date ? toYmd(date) : undefined,
+        guests,
+      }}
+    />
     {!FEAST_BOOKING_OPEN && (
       <FeastInterestPopup
         open={feastInterestOpen}
@@ -984,7 +1043,7 @@ const POPULAR: { en: string; hi: string; href: string; icon: ReactNode }[] = [
   {
     en: "Wedding Catering",
     hi: "शादी कैटरिंग",
-    href: "/landing/catering",
+    href: "/catering",
     icon: <path d="M3 17.5h18M4.5 17.5a7.5 7.5 0 0 1 15 0M12 10V8M10.5 8h3" />,
   },
   {

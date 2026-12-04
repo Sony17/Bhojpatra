@@ -293,6 +293,16 @@ export default function BookingWizard() {
   // held until the live menu loads, then pre-selected across the courses it
   // serves (see the resolve effect below). The guest can still switch vendors.
   const [pendingVendorId, setPendingVendorId] = useState<string>("");
+  // `/book?caterer=ID` — a feast booked from one caterer's own page: that
+  // caterer is pre-picked on every course they serve, and when the whole menu
+  // stays theirs the order bills their own Silver / Gold rate as its base.
+  const [pendingCatererId, setPendingCatererId] = useState<string>("");
+  const [caterer, setCaterer] = useState<{
+    id: string;
+    name: string;
+    rates: Partial<Record<VendorTier, number>>;
+  } | null>(null);
+  const catererPresetDone = useRef(false);
 
   // Step 2 — Menu (per-category vendor + items). `activeCat` walks the plated
   // courses; `liveCat` walks the Live Stall step's live-station courses (Step 3).
@@ -504,6 +514,10 @@ export default function BookingWizard() {
       const qs = fwd.toString();
       window.location.replace(`/book/stall${qs ? `?${qs}` : ""}`);
       return;
+    }
+    const catererParam = sp.get("caterer")?.trim();
+    if (catererParam && /^[A-Za-z0-9_-]{1,80}$/.test(catererParam)) {
+      setPendingCatererId(catererParam);
     }
     // Occasion may be a seed id, an admin-added id (resolved once the list
     // loads), or the "Other" sentinel carrying a typed name in `occName`.
@@ -917,6 +931,43 @@ export default function BookingWizard() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuNonce]);
+
+  // Load the `?caterer=` vendor's public profile for their name and rates.
+  useEffect(() => {
+    if (!pendingCatererId) return;
+    let live = true;
+    fetch(`/api/vendors/${encodeURIComponent(pendingCatererId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { vendor?: { id: string; business: string; priceFrom?: number; goldRate?: number } } | null) => {
+        if (!live || !d?.vendor) return;
+        setCaterer({
+          id: d.vendor.id,
+          name: d.vendor.business,
+          rates: {
+            ...(d.vendor.priceFrom ? { Silver: d.vendor.priceFrom } : {}),
+            ...(d.vendor.goldRate ? { Gold: d.vendor.goldRate } : {}),
+          },
+        });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [pendingCatererId]);
+
+  // Pre-pick the caterer on every course they publish, once the live menu is
+  // in. The link is an explicit choice, so it wins over a resumed draft.
+  useEffect(() => {
+    if (!caterer || catererPresetDone.current || !menuSettled) return;
+    const preset: VendorMap = {};
+    for (const cat of liveMenuCategories) {
+      if (cat.vendors.some((v) => v.id === caterer.id)) preset[cat.id] = [caterer.id];
+    }
+    catererPresetDone.current = true;
+    // One-shot sync from the loaded roster (guarded by catererPresetDone).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (Object.keys(preset).length) setCategoryVendor((m) => ({ ...m, ...preset }));
+  }, [caterer, liveMenuCategories, menuSettled]);
 
   // A `/book?vendor=ID` hand-off whose brand we could not resolve. Holds the
   // brand's display name (or the raw id) so the Menu step can say which one
@@ -1435,7 +1486,22 @@ export default function BookingWizard() {
   const selectedPackage: PackageTier | undefined = packages.find(
     (p) => p.id === packageId,
   );
-  const basePerPlate = packageBasePerPlate[packageId] ?? 0;
+  // The `?caterer=` vendor's own rate for this tier applies while every course
+  // the guest has filled is served by that caterer alone.
+  const catererRate =
+    caterer && effectiveTier ? (caterer.rates[effectiveTier] ?? 0) : 0;
+  const catererOnly =
+    Boolean(caterer) &&
+    !singleStall &&
+    catererRate > 0 &&
+    activeCategories.some((cat) => (categoryVendor[cat.id] ?? []).length > 0) &&
+    activeCategories.every((cat) => {
+      const chosen = categoryVendor[cat.id] ?? [];
+      return chosen.length === 0 || (chosen.length === 1 && chosen[0] === caterer!.id);
+    });
+  const basePerPlate = catererOnly
+    ? catererRate
+    : (packageBasePerPlate[packageId] ?? 0);
 
   // Guest bounds are per-package (Silver 50–300, Gold 150–10k, Platinum 50–50k);
   // Custom and any tier without explicit limits fall back to the global range.
@@ -1499,7 +1565,12 @@ export default function BookingWizard() {
 
   // The menu's per-plate contribution: per-dish for Single Stall, per-vendor for
   // the fixed tiers. Everything downstream (subtotal, invoice, summary) reads it.
-  const menuAddTotal = singleStall ? singleStallMenuTotal : categoryAddTotal;
+  // A caterer-only feast bills their own all-in rate — no per-course uplift.
+  const menuAddTotal = singleStall
+    ? singleStallMenuTotal
+    : catererOnly
+      ? 0
+      : categoryAddTotal;
 
   const perPlate = basePerPlate + menuAddTotal;
   const subtotal = perPlate * guests;
@@ -1962,7 +2033,9 @@ export default function BookingWizard() {
 
     const lines: InvoiceData["lines"] = [
       {
-        label: `${pkg?.name ?? "Package"} base (${money(basePerPlate)}/plate × ${guests})`,
+        label: catererOnly
+          ? `${pkg?.name ?? "Package"} by ${caterer!.name} (${money(basePerPlate)}/plate × ${guests})`
+          : `${pkg?.name ?? "Package"} base (${money(basePerPlate)}/plate × ${guests})`,
         amount: basePerPlate * guests,
       },
     ];
@@ -2589,6 +2662,31 @@ export default function BookingWizard() {
           </div>
           {/* Builder — below the combined card on mobile, right column on desktop. */}
           <div className="order-3 w-full min-w-0 lg:order-none lg:col-start-2 lg:row-start-2">
+            {caterer && !singleStall && (
+              <div
+                role="status"
+                className="mb-4 rounded-2xl border border-maroon/20 bg-cream-2/60 px-4 py-3 text-sm leading-relaxed text-ink"
+              >
+                <span className="font-semibold text-maroon">
+                  {t(`Booking with ${caterer.name}`, `${caterer.name} के साथ बुकिंग`)}
+                </span>{" "}
+                —{" "}
+                {catererOnly
+                  ? t(
+                      `their own ${effectiveTier} rate of ${money(catererRate)}/plate applies.`,
+                      `उनकी अपनी ${effectiveTier} दर ${money(catererRate)}/प्लेट लागू है।`,
+                    )
+                  : catererRate > 0
+                    ? t(
+                        `they're pre-picked on every course they serve. Keep every course with them to get their ${money(catererRate)}/plate rate.`,
+                        `वे अपने हर कोर्स पर पहले से चुने गए हैं। उनकी ${money(catererRate)}/प्लेट दर के लिए हर कोर्स उन्हीं से रखें।`,
+                      )
+                    : t(
+                        "they're pre-picked on every course they serve.",
+                        "वे अपने हर कोर्स पर पहले से चुने गए हैं।",
+                      )}
+              </div>
+            )}
             {step === 2 ? (
               <>
               {/* A `/book?vendor=` hand-off we couldn't honour (delisted brand,

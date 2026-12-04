@@ -12,6 +12,9 @@ interface BainaBoxModalProps {
   onSave: (box: VendorBainaBox, index?: number) => void;
 }
 
+/** Sizes a box's base price may be quoted for (the first size customers see). */
+const BASE_SIZES = ["¼ kg", "250 g", "500 g", "½ kg", "1 kg"] as const;
+
 export default function BainaBoxModal({
   isOpen,
   boxToEdit,
@@ -38,6 +41,7 @@ function BainaBoxModalInner({
   const [name, setName] = useState(boxToEdit?.box.name || "");
   const [contents, setContents] = useState(boxToEdit?.box.contents || "");
   const [price, setPrice] = useState<number | undefined>(boxToEdit?.box.price);
+  const [sizeLabel, setSizeLabel] = useState<string>(boxToEdit?.box.sizeLabel || "½ kg");
   const [price1kg, setPrice1kg] = useState<number | undefined>(boxToEdit?.box.price1kg);
   const [customSizes, setCustomSizes] = useState<VendorBoxSize[]>(boxToEdit?.box.customSizes || []);
   const [customLabel, setCustomLabel] = useState("");
@@ -75,7 +79,7 @@ function BainaBoxModalInner({
       return;
     }
     if (price === undefined || price <= 0) {
-      setError("Please enter a valid ½ kg box price.");
+      setError(`Please enter a valid ${sizeLabel} box price.`);
       return;
     }
 
@@ -83,7 +87,8 @@ function BainaBoxModalInner({
       name: name.trim(),
       contents: contents.trim(),
       price,
-      ...(price1kg !== undefined && price1kg > 0 ? { price1kg } : {}),
+      ...(sizeLabel !== "½ kg" ? { sizeLabel } : {}),
+      ...(price1kg !== undefined && price1kg > 0 && sizeLabel !== "1 kg" ? { price1kg } : {}),
       ...(customSizes.length ? { customSizes } : {}),
       ...(photo ? { photo } : {}),
     };
@@ -133,8 +138,22 @@ function BainaBoxModalInner({
       <div className="form-grid-2">
         <div className="form-group">
           <FormLabel required htmlFor="box-input-halfkg">
-            ½ kg Box Price (₹)
+            Base Box Price (₹)
           </FormLabel>
+          <div style={{ display: "flex", gap: 8 }}>
+          <select
+            aria-label="Base box size"
+            value={sizeLabel}
+            onChange={(e) => setSizeLabel(e.target.value)}
+            className="form-input"
+            style={{ maxWidth: 104 }}
+          >
+            {BASE_SIZES.map((sz) => (
+              <option key={sz} value={sz}>
+                {sz}
+              </option>
+            ))}
+          </select>
           <input
             id="box-input-halfkg"
             type="number"
@@ -145,6 +164,7 @@ function BainaBoxModalInner({
             placeholder="650"
             className="form-input"
           />
+          </div>
         </div>
         <div className="form-group">
           <FormLabel htmlFor="box-input-onekg">1 kg Box Price (₹)</FormLabel>

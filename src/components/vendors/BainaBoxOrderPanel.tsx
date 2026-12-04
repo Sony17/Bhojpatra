@@ -69,6 +69,7 @@ export default function BainaBoxOrderPanel({
   heading,
   allHref,
   compact = false,
+  groupSizes = false,
 }: {
   data: BainaOrderVendor;
   /** Section heading over the box grid. Defaults to "Order Sweets & Boxes". */
@@ -79,6 +80,10 @@ export default function BainaBoxOrderPanel({
   /** Standalone listing page (/vendors/:id/baina): no profile-section
    *  divider / big top gap above the grid. */
   compact?: boolean;
+  /** With `compact`: one card per box with its sizes as pills (the caterer
+   *  storefront's Baina tab), instead of one card per size. Every size is
+   *  still its own order line. */
+  groupSizes?: boolean;
 }) {
   const { t } = useLang();
   // null = signed out, undefined = still resolving — the tri-state keeps the
@@ -130,6 +135,24 @@ export default function BainaBoxOrderPanel({
 
   const setCount = (id: string, next: number) =>
     setQty((m) => ({ ...m, [id]: next }));
+
+  // groupSizes: products are `b<box>-<size>` lines; fold each box's sizes
+  // into one card. Labels like "1 kg box box" (custom sizes) read "1 kg", and
+  // a size the vendor listed twice shows once.
+  const [pickedSize, setPickedSize] = useState<Record<string, string>>({});
+  const sizeGroups = useMemo(() => {
+    const out: { key: string; items: BainaOrderVendor["products"]; labels: string[] }[] = [];
+    for (const prod of data.products) {
+      const key = prod.id.split("-")[0];
+      const label = prod.unit.replace(/(\s*box)+$/i, "").trim() || prod.unit;
+      let g = out.find((x) => x.key === key);
+      if (!g) out.push((g = { key, items: [], labels: [] }));
+      if (g.labels.includes(label)) continue;
+      g.items.push(prod);
+      g.labels.push(label);
+    }
+    return out;
+  }, [data.products]);
 
   /** `online` pays the full total through Razorpay before the order is
    *  placed; `later` is the pay-later "Bhojpatra connects you" order. */
@@ -349,7 +372,93 @@ export default function BainaBoxOrderPanel({
               : "mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4"
           }
         >
-          {data.products.map((prod) => {
+          {compact && groupSizes ? sizeGroups.map((g) => {
+            const prod = g.items.find((p) => p.id === pickedSize[g.key]) ?? g.items[0];
+            const count = qty[prod.id] ?? 0;
+            const anyInOrder = g.items.some((p) => (qty[p.id] ?? 0) > 0);
+            return (
+              <div
+                key={g.key}
+                className={`flex gap-3 rounded-2xl border bg-white p-2.5 transition ${
+                  anyInOrder ? "border-maroon" : "border-cream-3"
+                }`}
+              >
+                <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-cream/40 sm:h-28 sm:w-28">
+                  {prod.image ? (
+                    <Image
+                      src={prod.image}
+                      alt={prod.name}
+                      unoptimized={photoNeedsUnoptimized(prod.image)}
+                      fill
+                      sizes="112px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl">🎁</span>
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <h3 className="line-clamp-2 text-sm font-bold capitalize leading-snug text-ink">
+                    {prod.name.toLowerCase()}
+                  </h3>
+                  {prod.desc && (
+                    <p className="mt-0.5 line-clamp-2 text-xs capitalize leading-snug text-ink-soft">
+                      {prod.desc.toLowerCase()}
+                    </p>
+                  )}
+                  {g.items.length > 1 && (
+                    <div role="radiogroup" aria-label={t("Box size", "बॉक्स साइज़")} className="mt-2 flex flex-wrap gap-1.5">
+                      {g.items.map((p, i) => {
+                        const on = p.id === prod.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setPickedSize((m) => ({ ...m, [g.key]: p.id }))}
+                            className={`h-7 rounded-full border px-2.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon ${
+                              on ? "border-maroon bg-cream text-maroon" : "border-cream-3 bg-white text-ink hover:border-maroon"
+                            }`}
+                          >
+                            {g.labels[i]}
+                            {(qty[p.id] ?? 0) > 0 && <span className="ml-1 text-maroon">×{qty[p.id]}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                    <p className="min-w-0 leading-tight">
+                      <span className="text-base font-bold text-ink">₹{prod.price.toLocaleString("en-IN")}</span>
+                      {g.items.length === 1 && (
+                        <span className="block truncate text-xs text-ink-soft">{g.labels[0]}</span>
+                      )}
+                    </p>
+                    {count === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => setCount(prod.id, 1)}
+                        className="h-9 shrink-0 rounded-lg border border-maroon bg-white px-4 text-sm font-extrabold text-maroon transition-colors hover:bg-cream active:bg-maroon active:text-white"
+                      >
+                        {t("ADD", "जोड़ें")}
+                      </button>
+                    ) : (
+                      <QuantitySelector
+                        value={count}
+                        onChange={(n) => setCount(prod.id, n)}
+                        min={0}
+                        max={200}
+                        size="sm"
+                        label={`${prod.name} ${g.labels[g.items.indexOf(prod)]}`}
+                        className="shrink-0"
+                      />
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          }) : data.products.map((prod) => {
             const count = qty[prod.id] ?? 0;
             if (compact) {
               // Standalone listing (/vendors/:id/baina): horizontal row —

@@ -73,7 +73,7 @@ export default function ServicesExplorer() {
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col px-3 py-3 sm:p-4">
                   <h2 className="font-sans text-[15px] font-bold leading-tight text-maroon sm:font-display sm:text-[18px]">{s.title}</h2>
-                  <p className="mt-0.5 truncate text-[11px] leading-snug text-ink sm:mt-1 sm:whitespace-normal sm:text-[13px]">{s.text}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-ink sm:mt-1 sm:text-[13px]">{s.text}</p>
                   <div className="mt-auto flex flex-row gap-1.5 pt-2.5 sm:flex-col sm:gap-2 sm:pt-4">
                     <Button href={book.href} size="sm" fullWidth className="flex-1 max-sm:min-h-8! max-sm:px-2! max-sm:py-1! max-sm:text-[11px]!">
                       {/* Phones: one short word so it never clips beside the

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import PageHeader from "@/components/admin/shared/PageHeader";
@@ -16,13 +16,55 @@ import PushToTopFiveButton from "@/components/admin/vendors/PushToTopFiveButton"
 import VendorItemLimitsEditor from "@/components/admin/vendors/VendorItemLimitsEditor";
 import type { AdminVendorItemLimits } from "@/lib/admin/vendors";
 import { Calendar, StarSolid, Users, Wallet } from "@/components/admin/shared/icons";
-import { getBookingsByVendor } from "@/lib/admin/mockData";
 import { useVendorRatings, statFor } from "@/lib/vendorRatings";
 import {
   sortTiers,
+  type AdminBooking,
   type AdminVendor,
   type VendorDocument,
 } from "@/lib/admin/types";
+
+/** This vendor's real bookings, matched by vendor id or business name. */
+function useVendorBookings(vendorId: string, business: string): AdminBooking[] {
+  const [rows, setRows] = useState<AdminBooking[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/bookings", { cache: "no-store" });
+        if (!res.ok) return;
+        const { orders } = (await res.json()) as { orders?: Record<string, unknown>[] };
+        if (cancelled || !Array.isArray(orders)) return;
+        setRows(
+          orders
+            .filter(
+              (o) =>
+                o.vendor === business ||
+                (Array.isArray(o.vendors) && o.vendors.includes(vendorId)),
+            )
+            .map((o) => ({
+              id: String(o.id),
+              customer: typeof o.customer === "string" ? o.customer : "Online Booking",
+              occasion: typeof o.occasion === "string" ? o.occasion : "Feast",
+              date: typeof o.date === "string" ? o.date : "",
+              guests: Number(o.guests) || 0,
+              vendor: typeof o.vendor === "string" ? o.vendor : business,
+              city: typeof o.city === "string" ? o.city : "—",
+              amount: Number(o.amount) || 0,
+              paid: Number(o.paid) || 0,
+              status: (o.status as AdminBooking["status"]) ?? "Confirmed",
+            })),
+        );
+      } catch {
+        // Network/parse failure — show the empty state.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [vendorId, business]);
+  return rows;
+}
 
 const TABS: TabItem[] = [
   { id: "overview", label: "Overview" },
@@ -75,6 +117,7 @@ function VendorDetailView({
   itemLimits: AdminVendorItemLimits | null;
 }) {
   const [tab, setTab] = useState("overview");
+  const bookings = useVendorBookings(vendor.id, vendor.business);
   const tiers = sortTiers(vendor.tiers);
 
   return (
@@ -117,7 +160,7 @@ function VendorDetailView({
         ))}
       {tab === "bookings" && (
         <BookingsMiniTable
-          rows={getBookingsByVendor(vendor.business)}
+          rows={bookings}
           party="customer"
           emptyMessage="This vendor has no bookings yet."
         />

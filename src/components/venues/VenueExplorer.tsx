@@ -398,7 +398,7 @@ export default function VenueExplorer({
               </div>
               <Skyline className="ml-auto h-7 w-16 shrink-0 text-maroon/50 sm:h-12 sm:w-28 lg:hidden" />
             </div>
-            <p className="mt-0.5 truncate text-[12px] text-ink sm:mt-1 sm:whitespace-normal sm:text-base">
+            <p className="mt-0.5 text-[12px] leading-snug text-ink sm:mt-1 sm:text-base">
               <span className="sm:hidden">
                 {t(
                   "Banquet halls, lawns, resorts and more for every celebration.",
@@ -445,15 +445,14 @@ export default function VenueExplorer({
               </Button>
             </div>
 
-            {/* Phone / tablet: two rows of pill filters, sized to the mockup
-                (3 + 4, every pill fully visible — no sideways scroll). */}
-            <div className="mt-2 flex flex-col gap-1 lg:hidden">
-              <div className="grid grid-cols-[1.15fr_1.12fr_1fr] gap-1">
+            {/* Phone / tablet: pill filters that size to their own label and
+                wrap to a new row when the screen is narrow — every label is
+                always fully visible (no fixed columns, no sideways scroll). */}
+            <div className="mt-2 lg:hidden">
+              <div className="flex flex-wrap gap-1 [&>*]:flex-auto">
                 {cityField(true)}
                 {dateField}
                 {guestsField(true)}
-              </div>
-              <div className="grid grid-cols-[1.45fr_1.22fr_1.18fr_0.95fr] gap-1">
                 {typeField(true)}
                 {cateringField(true)}
                 {budgetField(true)}
@@ -745,7 +744,7 @@ function VenueCard({
 
       <div className="flex flex-1 flex-col px-3 pb-2.5 pt-2 sm:px-5 sm:pb-4 sm:pt-4 lg:pb-3 lg:pt-3">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="line-clamp-1 font-sans text-[15px] font-bold leading-snug text-ink sm:text-lg">
+          <h2 className="break-words font-sans text-[15px] font-bold leading-snug text-ink sm:line-clamp-1 sm:text-lg">
             {venue.name}
           </h2>
           {rating > 0 && (
@@ -787,7 +786,7 @@ function VenueCard({
               <span className="text-maroon">
                 <CateringIcon />
               </span>
-              <span className="min-w-0 truncate">
+              <span className="min-w-0 break-words">
                 {cateringLines[0]}
                 <span className="max-sm:before:content-['_'] sm:block sm:text-[13px]">{cateringLines[1]}</span>
               </span>

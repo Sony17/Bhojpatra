@@ -135,6 +135,9 @@ interface DraftBox {
   customSizes: DraftBoxSize[];
   /** Same-origin box photo URL, set after an upload. */
   photo?: string;
+  /** Base size label set at onboarding (e.g. "¼ kg") — carried through so a
+   *  dashboard save never resets it to ½ kg. */
+  sizeLabel?: string;
 }
 
 /** Max extra custom sizes per box (matches the server-side cap). */
@@ -280,6 +283,9 @@ export default function MenuBuilder() {
   // Essential Service offer — per-guest rate + what's included.
   const [essentialRate, setEssentialRate] = useState("");
   const [essentialIncludes, setEssentialIncludes] = useState<string[]>([]);
+  // "Rate on request" chosen at onboarding — kept on save (the server drops
+  // it as soon as a per-guest rate is set).
+  const [essentialOnRequest, setEssentialOnRequest] = useState(false);
   const [essentialDraft, setEssentialDraft] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -406,6 +412,7 @@ export default function MenuBuilder() {
                   contents: b.contents,
                   price: String(b.price),
                   price1kg: b.price1kg != null ? String(b.price1kg) : "",
+                  ...(b.sizeLabel ? { sizeLabel: b.sizeLabel } : {}),
                   customSizes: (b.customSizes ?? []).map((s) => ({
                     label: s.label,
                     price: String(s.price),
@@ -418,6 +425,7 @@ export default function MenuBuilder() {
               if (src.essentialService.perGuest > 0)
                 setEssentialRate(String(src.essentialService.perGuest));
               setEssentialIncludes(src.essentialService.includes);
+              setEssentialOnRequest(Boolean(src.essentialService.onRequest));
             }
           }
           if (d.gallery) setGallery(d.gallery);
@@ -1133,6 +1141,7 @@ export default function MenuBuilder() {
               name: b.name.trim(),
               contents: b.contents.trim(),
               price: Number(b.price) || 0,
+              ...(b.sizeLabel ? { sizeLabel: b.sizeLabel } : {}),
               ...(Number(b.price1kg) > 0
                 ? { price1kg: Number(b.price1kg) }
                 : {}),
@@ -1143,6 +1152,7 @@ export default function MenuBuilder() {
         essentialService: {
           perGuest: Number(essentialRate) || 0,
           includes: essentialIncludes,
+          ...(essentialOnRequest ? { onRequest: true } : {}),
         },
       };
       const res = await fetch("/api/vendor/menu", {
@@ -1273,8 +1283,8 @@ export default function MenuBuilder() {
                   min={0}
                   value={b.price}
                   onChange={(e) => updateBox(i, { price: e.target.value })}
-                  placeholder={t("½ kg box price (₹)", "½ किलो बॉक्स मूल्य (₹)")}
-                  aria-label={t("½ kg box price", "½ किलो बॉक्स मूल्य")}
+                  placeholder={t(`${b.sizeLabel || "½ kg"} box price (₹)`, `${b.sizeLabel || "½ किलो"} बॉक्स मूल्य (₹)`)}
+                  aria-label={t(`${b.sizeLabel || "½ kg"} box price`, `${b.sizeLabel || "½ किलो"} बॉक्स मूल्य`)}
                   className={inputClass}
                 />
                 <input

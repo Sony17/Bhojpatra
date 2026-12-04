@@ -23,7 +23,6 @@ import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { money } from "@/components/admin/shared/money";
 import { Banknote, Wallet, Store } from "@/components/admin/shared/icons";
 import { Button } from "@/components/ui";
-import { vendorSettlements } from "@/lib/admin/mockData";
 import type { VendorSettlement } from "@/lib/admin/types";
 import PayoutModal, { type PayoutDetails } from "./PayoutModal";
 import VendorAdvances from "./VendorAdvances";
@@ -58,10 +57,9 @@ export default function SettlementTracking() {
 }
 
 function PeriodPayouts() {
-  const [rows, setRows] = useState<VendorSettlement[]>(vendorSettlements);
+  const [rows, setRows] = useState<VendorSettlement[]>([]);
   // Ids of rows derived from real bookings (fetched live) — only these get
-  // PATCHed; the demo seed rows are updated locally so the console still works
-  // with no DB.
+  // PATCHed.
   const [liveIds, setLiveIds] = useState<Set<string>>(new Set());
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
@@ -94,7 +92,7 @@ function PeriodPayouts() {
           return [...settlements, ...prev.filter((r) => !ids.has(r.id))];
         });
       } catch {
-        // Network/parse failure — keep the seed rows.
+        // Network/parse failure — keep the existing rows.
       }
     })();
     return () => {
@@ -229,6 +227,7 @@ function PeriodPayouts() {
     {
       key: "actions",
       header: "Actions",
+      mobile: "footer",
       className: "text-right",
       headerClassName: "text-right",
       cell: (r) =>

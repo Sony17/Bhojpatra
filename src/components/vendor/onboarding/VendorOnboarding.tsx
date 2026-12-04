@@ -26,6 +26,7 @@ import Step3Offerings from "./steps/Step3Offerings";
 import CateringBuilder from "./builders/catering/CateringBuilder";
 import SingleStallBuilder from "./builders/stall/SingleStallBuilder";
 import BainaBuilder from "./builders/baina/BainaBuilder";
+import ServiceAddonsBuilder from "./builders/services/ServiceAddonsBuilder";
 import type { CourseQuotas } from "./builders/catering/Step5BPricingQuotas";
 import { activeCateringSections } from "./builders/catering/CateringBuilder";
 import Step8MasterReview, { type ReviewJump } from "./steps/Step8MasterReview";
@@ -36,6 +37,7 @@ import { ShellSlots } from "./ui";
 import { readDraft } from "./draft";
 import { isStockVendorImage } from "@/lib/photoLinks";
 import { FIXED_PRIMARY_KITCHEN_CITY } from "@/lib/vendorDashboardFlags";
+import { impliedServiceCategories } from "@/lib/vendorListingRules";
 import "./onboarding.css";
 
 export interface OnboardingState {
@@ -51,6 +53,10 @@ export interface OnboardingState {
   dietaryOffering?: VendorDietaryOffering;
   googleRating?: number;
   googleReviews?: number;
+  /** Google Maps link backing the rating (checked by the admin reviewer). */
+  googlePlaceUrl?: string;
+  /** Brand logo for the storefront hero (own upload or https link). */
+  logo?: string;
 
   // Step 2: KYC & Compliance
   gstNumber: string;
@@ -97,9 +103,16 @@ export interface OnboardingState {
   bainaDetails: VendorBainaDetails;
   bainaBoxes: VendorBainaBox[];
 
+  /** Single Stall booking notice in days (0 = same day). Saved through the
+   *  availability route; undefined = the platform default. */
+  stallNoticeDays?: number;
+
   // Existing vendor ID if editing
   existingVendorId?: string;
 }
+
+/** One service builder in the Service Setup phase, in the order they run. */
+type Branch = "catering" | "stall" | "counters" | "essentials" | "baina";
 
 /** The vendor's own application, as GET/POST /api/vendor/application report it. */
 interface ApplicationInfo {
@@ -145,6 +158,8 @@ export default function VendorOnboarding() {
   const [isLive, setIsLive] = useState(false);
   const [editingLive, setEditingLive] = useState(false);
   const loadedRef = useRef(false);
+  /** The Single Stall notice last stored on the server (saved separately). */
+  const savedNoticeRef = useRef<number | undefined>(undefined);
 
   const [formData, setFormData] = useState<OnboardingState>({
     ownerName: session?.name || "",
@@ -201,16 +216,23 @@ export default function VendorOnboarding() {
     existingVendorId: undefined,
   });
 
-  // Calculate active builder branches
-  const getActiveBranches = useCallback((categories: string[]): ("catering" | "stall" | "baina")[] => {
-    const branches: ("catering" | "stall" | "baina")[] = [];
-    if (categories.includes("full-catering")) branches.push("catering");
-    if (categories.includes("single-stall")) branches.push("stall");
-    if (categories.includes("baina-box")) branches.push("baina");
-    return branches;
-  }, []);
+  // Calculate active builder branches. Live Counters / Event Essentials get
+  // their own builder only when the Feast builder isn't already covering them.
+  const getActiveBranches = useCallback(
+    (categories: string[], comps: CateringComponentsSelection = {}): Branch[] => {
+      const feast = categories.includes("full-catering");
+      const branches: Branch[] = [];
+      if (feast) branches.push("catering");
+      if (categories.includes("single-stall")) branches.push("stall");
+      if (categories.includes("live-stall") && !(feast && comps.counters !== false)) branches.push("counters");
+      if (categories.includes("essential") && !(feast && comps.essentials !== false)) branches.push("essentials");
+      if (categories.includes("baina-box")) branches.push("baina");
+      return branches;
+    },
+    [],
+  );
 
-  const activeBranches = getActiveBranches(formData.serviceCategories);
+  const activeBranches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
   const currentBranch = activeBranches[branchIndex] || activeBranches[0] || "catering";
 
   // Load the saved draft (or application prefill) ONCE. A later session
@@ -233,6 +255,7 @@ export default function VendorOnboarding() {
         const record = data.vendor as LiveVendorRecord | null;
         const prefill = data.prefill || {};
         const draft: VendorOnboardingDraft = record?.onboarding ?? {};
+        savedNoticeRef.current = record?.stallNoticeDays;
 
         // Live vendors are offered their dashboard before re-entering the wizard.
         setIsLive(
@@ -285,7 +308,7 @@ export default function VendorOnboarding() {
                 { fileName: d!.fileName, status: "done" as const, id: d!.id },
               ]),
             ),
-            goldRate: draft.goldRate || prev.goldRate,
+            goldRate: record?.goldRate || draft.goldRate || prev.goldRate,
             city: FIXED_PRIMARY_KITCHEN_CITY,
             state: record?.state || prefill.state || prev.state,
             serviceCities: record?.serviceCities?.length
@@ -295,9 +318,15 @@ export default function VendorOnboarding() {
             dietaryOffering: record?.dietaryOffering || prefill.dietaryOffering || prev.dietaryOffering,
             googleRating: record?.googleRating || prefill.googleRating || prev.googleRating,
             googleReviews: record?.googleReviews || prefill.googleReviews || prev.googleReviews,
+            googlePlaceUrl: record?.googlePlaceUrl || prev.googlePlaceUrl,
+            logo: record?.logo || prev.logo,
+            stallNoticeDays: record?.stallNoticeDays ?? prev.stallNoticeDays,
             badges: record?.badges || prev.badges,
+            // Data a vendor already has for a service they never declared on
+            // its own (counters / crew from before those could be picked)
+            // shows up as that service, so a save never drops it.
             serviceCategories: record?.serviceCategories?.length
-              ? record.serviceCategories
+              ? impliedServiceCategories(record)
               : (prefill.serviceCategories?.length ? prefill.serviceCategories : prev.serviceCategories),
             customOfferings: record?.customOfferings?.length
               ? record.customOfferings
@@ -388,6 +417,8 @@ export default function VendorOnboarding() {
         // for a service the vendor later dropped never reaches their listing.
         const has = (id: string) => target.serviceCategories.includes(id);
         const catering = has("full-catering");
+        const sellsCounters = catering || has("live-stall");
+        const sellsEssentials = catering || has("essential");
         const docs = Object.fromEntries(
           Object.entries(target.documents)
             .filter(([, d]) => d.status === "done" && d.id)
@@ -400,6 +431,10 @@ export default function VendorOnboarding() {
           cuisines: target.cuisines,
           about: target.about,
           priceFrom: catering ? target.priceFrom || 0 : 0,
+          ...(catering ? { goldRate: target.goldRate || 0 } : {}),
+          // Sent even when empty so clearing a logo / link sticks.
+          logo: target.logo ?? null,
+          googlePlaceUrl: target.googlePlaceUrl ?? "",
           maxCapacity: target.maxCapacity,
           leadHours: target.leadHours,
           minPax: target.minPax,
@@ -425,10 +460,10 @@ export default function VendorOnboarding() {
                 goldSpecialization: target.goldSpecialization,
                 cutleryTier: target.cutleryTier,
                 featured: validFeatured,
-                counters: target.counters,
-                essentialService: target.essentialService,
               }
             : {}),
+          ...(sellsCounters ? { counters: target.counters } : {}),
+          ...(sellsEssentials ? { essentialService: target.essentialService } : {}),
           ...(has("single-stall") ? { stallConfig: target.stallConfig } : {}),
           ...(has("baina-box")
             ? { bainaDetails: target.bainaDetails, bainaBoxes: target.bainaBoxes }
@@ -465,6 +500,25 @@ export default function VendorOnboarding() {
         const saved = await res.json().catch(() => null);
         if (saved?.vendor?.id) {
           setFormData((prev) => (prev.existingVendorId ? prev : { ...prev, existingVendorId: saved.vendor.id }));
+        }
+        // The stall's booking notice lives on the operational calendar
+        // settings (same route as Vendor Portal → Calendar), saved only when
+        // it changed.
+        if (
+          has("single-stall") &&
+          target.stallNoticeDays !== undefined &&
+          target.stallNoticeDays !== savedNoticeRef.current
+        ) {
+          const nr = await fetch("/api/vendor/availability", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notice: { days: target.stallNoticeDays } }),
+          }).catch(() => null);
+          if (!nr?.ok) {
+            setSaveError("Saved, but your stall's booking notice didn't save. Please try again.");
+            return false;
+          }
+          savedNoticeRef.current = target.stallNoticeDays;
         }
         setLastSavedAt(new Date().toLocaleTimeString());
         return true;
@@ -504,13 +558,13 @@ export default function VendorOnboarding() {
 
   const handleStep3Finish = () =>
     saveThen(() => {
-      const branches = getActiveBranches(formData.serviceCategories);
+      const branches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
       setBranchIndex(0);
       setCatSection("5A");
       setStallSection("6A");
       setBainaSection("7A");
       goStep(branches.length > 0 ? 4 : 5);
-    }, getActiveBranches(formData.serviceCategories).length > 0 ? 4 : 5);
+    }, getActiveBranches(formData.serviceCategories, formData.cateringComponents).length > 0 ? 4 : 5);
 
   const handleFinishBranch = () =>
     saveThen(() => {
@@ -532,6 +586,7 @@ export default function VendorOnboarding() {
         setCatSection(secs[secs.length - 1].id);
       } else if (prevBranch === "stall") setStallSection("6B");
       else if (prevBranch === "baina") setBainaSection("7C");
+      // counters / essentials are single-screen builders — nothing to set.
       setBranchIndex(prevIdx);
       top();
     } else {
@@ -547,7 +602,7 @@ export default function VendorOnboarding() {
       const secs = activeCateringSections(formData.cateringComponents);
       setCatSection(secs[secs.length - 1].id);
     } else if (b === "stall") setStallSection("6B");
-    else setBainaSection("7C");
+    else if (b === "baina") setBainaSection("7C");
     setBranchIndex(last);
     goStep(4);
   };
@@ -560,6 +615,7 @@ export default function VendorOnboarding() {
     if (to.step === "catering") setCatSection(to.section);
     if (to.step === "stall") setStallSection(to.section);
     if (to.step === "baina") setBainaSection(to.section);
+    // counters / essentials: single screen, the branch index is enough.
     setBranchIndex(idx);
     goStep(4);
   };
@@ -665,12 +721,16 @@ export default function VendorOnboarding() {
     if (currentStep !== 4) return "Onboarding";
     if (currentBranch === "catering") return ["5E", "5F", "5G", "5H"].includes(catSection) ? "Feast Extras" : "Feast Builder";
     if (currentBranch === "stall") return "Stall Builder";
+    if (currentBranch === "counters") return "Live Counters";
+    if (currentBranch === "essentials") return "Event Essentials";
     return "Baina Builder";
   })();
 
   const servicePills = [
     ...(formData.serviceCategories.includes("full-catering") ? ["Feast Booking"] : []),
     ...(formData.serviceCategories.includes("single-stall") ? ["Stall"] : []),
+    ...(formData.serviceCategories.includes("live-stall") ? ["Live Counters"] : []),
+    ...(formData.serviceCategories.includes("essential") ? ["Essentials"] : []),
     ...(formData.serviceCategories.includes("baina-box") ? ["Baina Boxes"] : []),
   ];
 
@@ -737,6 +797,8 @@ export default function VendorOnboarding() {
             dietaryOffering: formData.dietaryOffering,
             googleRating: formData.googleRating,
             googleReviews: formData.googleReviews,
+            googlePlaceUrl: formData.googlePlaceUrl,
+            logo: formData.logo,
             image: formData.image,
             accountId: formData.existingVendorId
               ? `VND-${formData.existingVendorId.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase()}`
@@ -824,7 +886,7 @@ export default function VendorOnboarding() {
 
       {currentStep === 4 && currentBranch === "stall" && (
         <SingleStallBuilder
-          data={{ stallConfig: formData.stallConfig, menu: formData.menu }}
+          data={{ stallConfig: formData.stallConfig, menu: formData.menu, stallNoticeDays: formData.stallNoticeDays }}
           // Vendors who opted into ONLY Single Stall get the one-card
           // "Quick Configure" layout; multi-service vendors keep the
           // two-section workspace their breadcrumb flow expects.
@@ -837,6 +899,20 @@ export default function VendorOnboarding() {
           saving={saving}
           section={stallSection}
           onSectionChange={setStallSection}
+        />
+      )}
+
+      {currentStep === 4 && (currentBranch === "counters" || currentBranch === "essentials") && (
+        <ServiceAddonsBuilder
+          key={currentBranch}
+          kind={currentBranch}
+          counters={formData.counters}
+          essentialService={formData.essentialService}
+          onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+          onBack={handleBackFromBranch}
+          onFinish={handleFinishBranch}
+          onSaveDraft={() => persistDraft()}
+          saving={saving}
         />
       )}
 

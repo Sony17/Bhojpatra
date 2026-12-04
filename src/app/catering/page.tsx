@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function CateringLandingPage() {
   return (
-    <PublicShell>
+    <PublicShell hero>
       <CateringLanding />
     </PublicShell>
   );

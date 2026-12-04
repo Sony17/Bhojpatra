@@ -28,7 +28,13 @@ import {
 import { useCompare } from "@/lib/compare";
 import { useAllVendorsStatus } from "@/lib/useAllVendors";
 import { vendorsRosterFailureSpec } from "@/lib/failureDialogs";
-import { ctaLabel, listingCta, type StallDishesBrief } from "@/lib/vendorStorefront";
+import {
+  ctaLabel,
+  listingBookOptions,
+  listingCta,
+  type BookOption,
+  type StallDishesBrief,
+} from "@/lib/vendorStorefront";
 import { stallTypeById, stallTypes, toStallTypeId } from "@/lib/stallTypes";
 import { useLang } from "@/lib/i18n";
 import {
@@ -50,6 +56,7 @@ import ThemedSelect from "@/components/ThemedSelect";
 import CompareTray from "@/components/vendors/CompareTray";
 import { useStallEventBrief } from "@/components/vendors/StallEventBrief";
 import BainaBoxSpecial from "@/components/BainaBoxSpecial";
+import BookServiceSheet from "@/components/vendors/BookServiceSheet";
 import {
   AppSearchBar,
   Button,
@@ -457,6 +464,10 @@ export default function VendorCatalog({
       toStallTypeId(searchParams.get("counter") ?? "") !== "",
   );
   const router = useRouter();
+  // "Book" on a caterer who sells more than one service asks which one first —
+  // only the services that caterer opted into are offered.
+  const [chooser, setChooser] = useState<{ vendor: VendorListing; options: BookOption[] } | null>(null);
+  const chooserGate = useStallAvailabilityGate();
   // "Change" swaps the stall type in place, from a sheet of the types that
   // have stalls in this city; the URL follows so a reload / share keeps it.
   const [typeSheetOpen, setTypeSheetOpen] = useState(false);
@@ -1608,6 +1619,7 @@ export default function VendorCatalog({
               leadDiet={diet === "Non-Veg" ? "non-veg" : diet === "Veg" ? "veg" : undefined}
               tileImages={tileImages}
               compact={fromStallPicker}
+              onChooseService={(v, options) => setChooser({ vendor: v, options })}
             />
           ))}
         </ul>
@@ -1628,6 +1640,23 @@ export default function VendorCatalog({
           }
         />
       )}
+
+      <BookServiceSheet
+        open={chooser !== null}
+        onClose={() => setChooser(null)}
+        vendorName={chooser?.vendor.name ?? ""}
+        options={chooser?.options ?? []}
+        onPick={(o, e) => {
+          if (o.kind === "stall" && chooser) {
+            chooserGate.onSelect(e, {
+              vendorId: chooser.vendor.id,
+              vendorName: chooser.vendor.name,
+              href: o.href,
+            });
+          }
+        }}
+      />
+      {chooserGate.sheet}
 
       {eventBrief.bar}
 
@@ -1719,7 +1748,10 @@ function VendorCard({
   compact = false,
   dayDate = "",
   dayStatus,
+  onChooseService,
 }: {
+  /** Opens the "What would you like to book?" sheet for this vendor. */
+  onChooseService?: (vendor: VendorListing, options: BookOption[]) => void;
   /** The guest's event date, when they've given one. */
   dayDate?: string;
   /** Why the stall can't take `dayDate` (fully booked, day off, a meal
@@ -1798,12 +1830,27 @@ function VendorCard({
   // Picking a stall checks the vendor's calendar against the date already in
   // the guest's brief — a taken day opens "check availability" instead.
   const gate = useStallAvailabilityGate();
-  const onBook =
+  const directBook =
     cta.kind === "stall"
       ? (e: MouseEvent<HTMLElement>) =>
           gate.onSelect(e, { vendorId: vendor.id, vendorName: vendor.name, href: bookHref })
       : undefined;
-  const ctaText = ctaLabel(cta.kind, t);
+  // Browsing without a service lens (All, a tier, Extras), a caterer who sells
+  // more than one service asks which one first. A service lens already says
+  // what the guest wants, so the card books that directly.
+  const bookOptions = listingBookOptions(vendor, { counter });
+  const askService =
+    !bainaMode &&
+    onChooseService !== undefined &&
+    (lens === "" || isTierLens(lens) || lens === "addons") &&
+    bookOptions.length > 1;
+  const onBook = askService
+    ? (e: MouseEvent<HTMLElement>) => {
+        e.preventDefault();
+        onChooseService(vendor, bookOptions);
+      }
+    : directBook;
+  const ctaText = askService ? t("Book", "बुक") : ctaLabel(cta.kind, t);
   // Same-day stalls are tagged, and a stall that can't take the guest's date
   // says so before they tap in.
   const when = dayDate ? formatEventDate(dayDate) : "";
@@ -2314,7 +2361,7 @@ function VendorCard({
             </h3>
             <p
               className={
-                "flex min-w-0 items-center gap-1.5 text-ink/55 sm:mt-0.5 sm:text-[12px] sm:leading-snug " +
+                "flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-ink/55 sm:mt-0.5 sm:text-[12px] sm:leading-snug " +
                 (compact ? "mt-0.5 text-[11px] leading-tight" : "mt-0.5 text-[12px] leading-snug")
               }
             >
@@ -2332,7 +2379,7 @@ function VendorCard({
               >
                 {dietBadgeLabel(shownDiet)}
               </span>
-              <span className="min-w-0 truncate leading-snug">
+              <span className="min-w-0 break-words leading-snug">
                 {vendor.cuisines.slice(0, 3).join(" · ")}
                 {vendor.cuisines.length > 3 ? "…" : ""}
               </span>
@@ -2340,7 +2387,7 @@ function VendorCard({
             {stallStatus}
             <p
               className={
-                "mt-0.5 truncate text-[12px] leading-snug text-ink/45 " +
+                "mt-0.5 break-words text-[12px] leading-snug text-ink/45 " +
                 (compact ? "hidden sm:block" : "")
               }
             >
@@ -2398,9 +2445,14 @@ function VendorCard({
             {ctaPrice != null ? (
               <>
                 {cta.kind === "stall" && (
-                  <span className="hidden font-normal text-ink/45 min-[400px]:inline">
-                    {t("Stall from ", "स्टॉल ")}
-                  </span>
+                  <>
+                    <span className="block text-[10px] font-bold uppercase tracking-wide text-ink/55 sm:hidden">
+                      {t("Single Stall", "सिंगल स्टॉल")}
+                    </span>
+                    <span className="hidden font-normal text-ink/45 sm:inline">
+                      {t("Single Stall from ", "सिंगल स्टॉल ")}
+                    </span>
+                  </>
                 )}
                 <span className="text-[15px] font-bold text-maroon">
                   ₹{ctaPrice.toLocaleString("en-IN")}

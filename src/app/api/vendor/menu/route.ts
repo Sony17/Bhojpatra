@@ -19,6 +19,7 @@ import {
   nextModerationState,
   photoIdFromUrl,
   pruneMenuBands,
+  reconcileSavedFields,
   saveVendor,
   validateVendorMenuInput,
   type LiveVendorRecord,
@@ -185,6 +186,7 @@ export async function PUT(request: Request) {
             name: b.name,
             contents: b.contents,
             price: b.price,
+            ...(b.sizeLabel ? { sizeLabel: b.sizeLabel } : {}),
             ...(b.price1kg != null ? { price1kg: b.price1kg } : {}),
             ...(b.customSizes ? { customSizes: b.customSizes } : {}),
           };
@@ -212,6 +214,15 @@ export async function PUT(request: Request) {
           ),
         }
       : check.value.stallConfig;
+
+    // Logo: a pasted https link, or one of this vendor's own "logo" uploads.
+    const logoId = check.value.logo ? photoIdFromUrl(check.value.logo) : null;
+    const logoOk =
+      !check.value.logo ||
+      isLinkedPhotoUrl(check.value.logo) ||
+      (logoId !== null &&
+        (await listPhotosByOwner(guard.id, "logo")).some((p) => p.id === logoId));
+    if (!logoOk) delete check.value.logo;
 
     const verified = app?.status === "Verified";
     // GST on food: the vendor's pick is stored as-is (kept when this save
@@ -250,10 +261,12 @@ export async function PUT(request: Request) {
     // hidden; a verified vendor's first save goes live; a save that changes
     // nothing public keeps its state; a real edit to a live vendor re-queues as
     // Pending while the last approved content stays live (approvedSnapshot).
+    // Cleared fields + deselected services (see reconcileSavedFields).
+    const reconciled = reconcileSavedFields(candidate, body, check.value);
     const record: LiveVendorRecord = {
-      ...candidate,
+      ...reconciled,
       approvedSnapshot: undefined,
-      ...nextModerationState(existing, candidate, verified),
+      ...nextModerationState(existing, reconciled, verified),
     };
 
     await saveVendor(record);

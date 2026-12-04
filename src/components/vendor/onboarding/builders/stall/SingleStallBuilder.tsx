@@ -5,11 +5,14 @@ import { SubnavPills } from "../../ui";
 import Step6AStallWorkspace from "./Step6AStallWorkspace";
 import Step6BStallSetup from "./Step6BStallSetup";
 import QuickStallConfigure from "./QuickStallConfigure";
+import StallNoticeCard from "./StallNoticeCard";
 import type { SingleStallConfig, VendorDietaryOffering, VendorMenuSection } from "@/lib/vendorMenus";
 
 export interface SingleStallBuilderData {
   stallConfig: SingleStallConfig;
   menu: VendorMenuSection[];
+  /** Single Stall booking notice (days) — undefined = platform default. */
+  stallNoticeDays?: number;
 }
 
 interface SingleStallBuilderProps {
@@ -75,8 +78,13 @@ export default function SingleStallBuilder({
 
   // Single-stall-only vendors get the whole stall config as ONE compact card
   // (no 6A/6B breadcrumb) — same data, validations, and autosave behaviour.
+  const notice = (
+    <StallNoticeCard value={data.stallNoticeDays} onChange={(stallNoticeDays) => onChange({ stallNoticeDays })} />
+  );
+
   if (compact) {
     return (
+      <>
       <QuickStallConfigure
         stallConfig={data.stallConfig}
         menu={data.menu}
@@ -88,6 +96,8 @@ export default function SingleStallBuilder({
         onSaveDraft={onSaveDraft}
         saving={saving}
       />
+      {notice}
+      </>
     );
   }
 
@@ -126,6 +136,7 @@ export default function SingleStallBuilder({
           saving={saving}
         />
       )}
+      {activeSection === "6B" && notice}
     </div>
   );
 }

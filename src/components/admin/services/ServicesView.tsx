@@ -385,7 +385,66 @@ export default function ServicesView() {
                   &ldquo;To&rdquo; empty on the last row for &ldquo;and above&rdquo;.
                 </p>
                 {row.tiers.length > 0 && (
-                  <div className="mt-3 overflow-x-auto">
+                  <ul className="mt-3 space-y-3 md:hidden">
+                    {row.tiers.map((tier, ti) => (
+                      <li
+                        key={ti}
+                        className="rounded-card border border-cream-3 p-4"
+                      >
+                        <div className="grid grid-cols-2 gap-3">
+                          <label className="block min-w-0">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                              From (guests)
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              className={inputClass + " mt-1"}
+                              value={tier.min}
+                              onChange={(e) => updateTier(i, ti, "min", e.target.value)}
+                            />
+                          </label>
+                          <label className="block min-w-0">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                              To (guests)
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              placeholder="and above"
+                              className={inputClass + " mt-1"}
+                              value={tier.max}
+                              onChange={(e) => updateTier(i, ti, "max", e.target.value)}
+                            />
+                          </label>
+                          <label className="col-span-2 block min-w-0">
+                            <span className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                              Price (₹{row.perPlate ? " / guest" : ""})
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              className={inputClass + " mt-1"}
+                              value={tier.price}
+                              onChange={(e) => updateTier(i, ti, "price", e.target.value)}
+                            />
+                          </label>
+                        </div>
+                        <div className="mt-3 flex justify-end border-t border-cream-3 pt-3">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => removeTier(i, ti)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {row.tiers.length > 0 && (
+                  <div className="mt-3 hidden overflow-x-auto md:block">
                     <table className="w-full min-w-[26rem] text-left text-sm">
                       <thead>
                         <tr className="text-xs uppercase tracking-wider text-ink-soft">

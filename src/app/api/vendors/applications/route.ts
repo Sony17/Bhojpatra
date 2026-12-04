@@ -347,8 +347,27 @@ function offerSummary(v: LiveVendorRecord, gstRateBilled: number): VendorOfferSu
         ? { minPax: v.stallConfig.categoryPricing[c].minPaxGuarantee }
         : {}),
     })),
-    bainaBoxes: (v.bainaBoxes ?? []).map((b) => ({ name: b.name, price: b.price })),
+    bainaBoxes: (v.bainaBoxes ?? []).map((b) => ({ name: b.sizeLabel ? `${b.name} (${b.sizeLabel})` : b.name, price: b.price })),
     counters: v.counters?.length ?? 0,
+    ...(v.goldRate ? { goldRate: v.goldRate } : {}),
+    ...(v.logo ? { logo: v.logo } : {}),
+    ...(v.googleRating ? { googleRating: v.googleRating } : {}),
+    ...(v.googleReviews !== undefined ? { googleReviews: v.googleReviews } : {}),
+    ...(v.googlePlaceUrl ? { googlePlaceUrl: v.googlePlaceUrl } : {}),
+    ...(v.essentialService
+      ? {
+          essentials: {
+            includes: v.essentialService.includes,
+            pricing:
+              v.essentialService.perGuest > 0
+                ? `₹${v.essentialService.perGuest} / guest`
+                : v.essentialService.onRequest
+                  ? "Rate on request"
+                  : "Included with feast",
+          },
+        }
+      : {}),
+    ...(v.stallNoticeDays != null ? { stallNoticeDays: v.stallNoticeDays } : {}),
     moderation: v.moderation ?? "Pending",
     ...(v.gstRate !== undefined ? { gstRatePicked: v.gstRate } : {}),
     gstRateBilled,
