@@ -14,6 +14,14 @@ import type { PartnerRecord } from "@/app/api/partners/route";
 import type { VendorApplicationRecord } from "@/lib/vendorApplications";
 import type { VenueRecord } from "@/lib/venues";
 import type { EnquiryRecord } from "@/lib/enquiries";
+import {
+  BUDGET_BANDS,
+  CALL_TIMES,
+  FOOD_PREFS,
+  MEAL_TIMES,
+  SERVICE_STYLES,
+  choiceLabel,
+} from "@/lib/specialEnquiry";
 import type { SupportTicketRecord } from "@/lib/supportTickets";
 import type { StoredRefund } from "@/lib/refunds";
 
@@ -557,13 +565,18 @@ export async function sendEnquiryAlert(record: EnquiryRecord): Promise<void> {
   if (!ALERT_ENABLED.enquiry) return;
   const base = siteBaseUrl();
   const isFeast = record.source === "feast-package-interest";
+  const isSpecial = record.source === "custom-package";
   await sendAlert({
     subject: isFeast
       ? `Feast package interest — ${record.packageName ?? record.subject} — ${record.name}`
-      : `New enquiry — ${record.subject} — ${record.name}`,
+      : isSpecial
+        ? `Bhojpatra Special request — ${record.occasion ?? "event"}${record.guests ? `, ${record.guests} guests` : ""} — ${record.name}`
+        : `New enquiry — ${record.subject} — ${record.name}`,
     heading: isFeast
       ? `Feast 2027 package interest (${record.id})`
-      : `New contact enquiry (${record.id})`,
+      : isSpecial
+        ? `Bhojpatra Special request (${record.id})`
+        : `New contact enquiry (${record.id})`,
     fields: [
       { label: "Name", value: record.name },
       ...(record.email
@@ -580,10 +593,34 @@ export async function sendEnquiryAlert(record: EnquiryRecord): Promise<void> {
             { label: "Guests", value: record.guests != null ? String(record.guests) : "—" },
             ...(record.venue ? [{ label: "Venue", value: record.venue }] : []),
           ]
-        : [
-            { label: "Subject", value: record.subject },
-            { label: "Message", value: record.message },
-          ]),
+        : isSpecial
+          ? [
+              { label: "Occasion", value: record.occasion ?? "—" },
+              {
+                label: "Event date",
+                value: record.eventDate ?? (record.dateFlexible ? "Not fixed yet" : "—"),
+              },
+              { label: "Meal", value: choiceLabel(MEAL_TIMES, record.mealTime) || "—" },
+              { label: "City", value: record.city ?? "—" },
+              ...(record.venue ? [{ label: "Venue / area", value: record.venue }] : []),
+              { label: "Guests", value: record.guests != null ? String(record.guests) : "—" },
+              { label: "Food", value: choiceLabel(FOOD_PREFS, record.foodPreference) || "—" },
+              { label: "Budget / plate", value: choiceLabel(BUDGET_BANDS, record.budgetPerPlate) || "—" },
+              ...(record.serviceStyles?.length
+                ? [{ label: "Service style", value: record.serviceStyles.map((s) => choiceLabel(SERVICE_STYLES, s)).join(", ") }]
+                : []),
+              ...(record.callTime
+                ? [{ label: "Best time to call", value: choiceLabel(CALL_TIMES, record.callTime) }]
+                : []),
+              { label: "Notes", value: record.message },
+              ...(record.documentUrl && base
+                ? [{ label: "Custom menu PDF", value: `${base}${record.documentUrl}` }]
+                : []),
+            ]
+          : [
+              { label: "Subject", value: record.subject },
+              { label: "Message", value: record.message },
+            ]),
     ],
     link: base ? { label: "Open Enquiries", url: `${base}/admin/enquiries` } : null,
   });

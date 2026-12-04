@@ -11,6 +11,14 @@ import LoadingSkeleton from "@/components/admin/shared/LoadingSkeleton";
 import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { Mail, Users, Calendar } from "@/components/admin/shared/icons";
 import { Button } from "@/components/ui";
+import {
+  BUDGET_BANDS,
+  CALL_TIMES,
+  FOOD_PREFS,
+  MEAL_TIMES,
+  SERVICE_STYLES,
+  choiceLabel,
+} from "@/lib/specialEnquiry";
 
 /** One captured enquiry — mirrors the `EnquiryRecord` shape from `/api/contact`. */
 interface Enquiry {
@@ -32,11 +40,34 @@ interface Enquiry {
   eventDate?: string;
   guests?: number;
   venue?: string;
+  /** Bhojpatra Special request details (ids from lib/specialEnquiry). */
+  dateFlexible?: boolean;
+  mealTime?: string;
+  foodPreference?: string;
+  budgetPerPlate?: string;
+  serviceStyles?: string[];
+  callTime?: string;
+}
+
+function eventDateText(e: Enquiry) {
+  return e.eventDate ?? (e.dateFlexible ? "Not fixed" : "");
+}
+
+/** Food · budget · meal · service — one line for the table and CSV. */
+function specialDetails(e: Enquiry) {
+  return [
+    choiceLabel(FOOD_PREFS, e.foodPreference),
+    e.budgetPerPlate && `${choiceLabel(BUDGET_BANDS, e.budgetPerPlate)}/plate`,
+    choiceLabel(MEAL_TIMES, e.mealTime),
+    (e.serviceStyles ?? []).map((s) => choiceLabel(SERVICE_STYLES, s)).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 const SOURCE_LABELS: Record<string, string> = {
   "contact-page": "Contact page",
-  "custom-package": "Custom package",
+  "custom-package": "Bhojpatra Special",
   "feast-package-interest": "Feast package",
 };
 
@@ -46,7 +77,7 @@ function sourceLabel(source: string) {
 
 function SourceBadge({ source }: { source: string }) {
   const label = sourceLabel(source);
-  const feast = source === "feast-package-interest";
+  const feast = source === "feast-package-interest" || source === "custom-package";
   return (
     <span
       className={
@@ -139,7 +170,8 @@ export default function Enquiries() {
         (e.packageName ?? "").toLowerCase().includes(term) ||
         (e.packageId ?? "").toLowerCase().includes(term) ||
         (e.occasion ?? "").toLowerCase().includes(term) ||
-        (e.city ?? "").toLowerCase().includes(term),
+        (e.city ?? "").toLowerCase().includes(term) ||
+        (e.venue ?? "").toLowerCase().includes(term),
     );
   }, [enquiries, q, sourceFilter]);
 
@@ -165,8 +197,15 @@ export default function Enquiries() {
         Subject: e.subject,
         Package: e.packageName ?? "",
         Occasion: e.occasion ?? "",
-        "Event date": e.eventDate ?? "",
+        "Event date": eventDateText(e),
+        City: e.city ?? "",
+        Venue: e.venue ?? "",
         Guests: e.guests != null ? String(e.guests) : "",
+        Food: choiceLabel(FOOD_PREFS, e.foodPreference),
+        "Budget / plate": choiceLabel(BUDGET_BANDS, e.budgetPerPlate),
+        Meal: choiceLabel(MEAL_TIMES, e.mealTime),
+        "Service style": (e.serviceStyles ?? []).map((s) => choiceLabel(SERVICE_STYLES, s)).join(", "),
+        "Best time to call": choiceLabel(CALL_TIMES, e.callTime),
         Message: e.message,
         Attachment: e.documentUrl ?? "",
         "Received At": formatDateTime(e.createdAt),
@@ -224,32 +263,46 @@ export default function Enquiries() {
     {
       key: "occasion",
       header: "Occasion",
-      cell: (e) =>
-        e.source === "feast-package-interest" ? (
-          <span className="text-ink-soft">{e.occasion ?? "—"}</span>
-        ) : (
-          <span className="text-ink-soft">—</span>
-        ),
+      cell: (e) => <span className="text-ink-soft">{e.occasion ?? "—"}</span>,
     },
     {
       key: "eventDate",
       header: "Event date",
-      cell: (e) =>
-        e.source === "feast-package-interest" ? (
-          <span className="text-ink-soft">{e.eventDate ?? "—"}</span>
-        ) : (
-          <span className="text-ink-soft">—</span>
-        ),
+      cell: (e) => <span className="text-ink-soft">{eventDateText(e) || "—"}</span>,
+    },
+    {
+      key: "city",
+      header: "City",
+      cell: (e) => (
+        <span className="text-ink-soft" title={e.venue}>
+          {e.city ?? "—"}
+          {e.venue && <span className="block max-w-[10rem] truncate text-[11px]">{e.venue}</span>}
+        </span>
+      ),
     },
     {
       key: "guests",
       header: "Guests",
       cell: (e) =>
-        e.source === "feast-package-interest" && e.guests != null ? (
+        e.guests != null ? (
           <span className="text-ink-soft">{e.guests}</span>
         ) : (
           <span className="text-ink-soft">—</span>
         ),
+    },
+    {
+      key: "details",
+      header: "Food · Budget · Meal",
+      cell: (e) => {
+        const d = specialDetails(e);
+        return d ? (
+          <span className="block max-w-[16rem] text-ink" title={e.callTime ? `Call: ${choiceLabel(CALL_TIMES, e.callTime)}` : undefined}>
+            {d}
+          </span>
+        ) : (
+          <span className="text-ink-soft">—</span>
+        );
+      },
     },
     {
       key: "subject",
@@ -280,7 +333,7 @@ export default function Enquiries() {
             className="font-medium text-maroon hover:underline"
             title={e.documentName}
           >
-            Menu &amp; budget PDF
+            Custom menu PDF
           </a>
         ) : (
           <span className="text-ink-soft">—</span>
@@ -304,7 +357,7 @@ export default function Enquiries() {
       <PageHeader
         eyebrow="Admin Panel"
         title="Enquiries"
-        subtitle="Contact page messages, custom-package PDF requests, and Feast tier interest sign-ups from the home page."
+        subtitle="Contact page messages, Bhojpatra Special catering requests, and Feast tier interest sign-ups."
         actions={
           <Button
             type="button"
@@ -352,7 +405,7 @@ export default function Enquiries() {
           >
             <option value="all">All sources</option>
             <option value="contact-page">Contact page</option>
-            <option value="custom-package">Custom package</option>
+            <option value="custom-package">Bhojpatra Special</option>
             <option value="feast-package-interest">Feast package</option>
           </select>
         </label>
@@ -362,7 +415,7 @@ export default function Enquiries() {
         columns={columns}
         rows={pageRows}
         getRowKey={(e) => e.id}
-        minWidthClass="min-w-[1280px]"
+        minWidthClass="min-w-[1560px]"
         empty={
           <EmptyState
             title={q ? "No matching enquiries" : "No enquiries yet"}

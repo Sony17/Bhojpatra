@@ -41,6 +41,13 @@ export interface EnquiryRecord {
   eventDate?: string;
   guests?: number;
   venue?: string;
+  /** Bhojpatra Special request details — ids from lib/specialEnquiry. */
+  dateFlexible?: boolean;
+  mealTime?: string;
+  foodPreference?: string;
+  budgetPerPlate?: string;
+  serviceStyles?: string[];
+  callTime?: string;
 }
 const store = createStore<EnquiryRecord>({
   table: "enquiries",
