@@ -247,3 +247,60 @@ export async function topBookingOccasions(limit = 10): Promise<string[]> {
   );
   return rows.map((r) => String((r as { occasion: string }).occasion));
 }
+
+/** Items waiting for an admin, counted in the database so only numbers travel
+ *  (the sidebar polls this; never list whole tables for it). */
+export interface AdminWaitingCounts {
+  vendorApplications: number;
+  vendorReReviews: number;
+  venues: number;
+  menus: number;
+  supportOpen: number;
+  newLeads: number;
+  newEnquiries: number;
+}
+
+export async function adminWaitingCounts(since: {
+  /** ISO time: count leads / enquiries created after it. */
+  leads: string;
+  enquiries: string;
+}): Promise<AdminWaitingCounts> {
+  // Each rule mirrors its console's "Pending" figure:
+  // - applications: status Pending; re-review = Verified with a document
+  //   back to Pending (needsReReview);
+  // - venues: status Pending, not deleted;
+  // - menus: owner-run vendors whose moderation is Pending or unset;
+  // - support: status Open.
+  const rows = await runQuery(
+    `select
+       (select count(*) from vendor_applications
+         where data->>'status' = 'Pending') as vendor_applications,
+       (select count(*) from vendor_applications
+         where data->>'status' = 'Verified'
+           and jsonb_path_exists(data, '$.documents[*] ? (@.status == "Pending")')) as vendor_re_reviews,
+       (select count(*) from venues
+         where data->>'status' = 'Pending'
+           and coalesce(data->>'deleted', 'false') <> 'true') as venues,
+       (select count(*) from vendors
+         where coalesce(data->>'ownerUserId', '') <> ''
+           and coalesce(data->>'moderation', 'Pending') = 'Pending') as menus,
+       (select count(*) from support_tickets
+         where data->>'status' = 'Open') as support_open,
+       (select count(*) from leads
+         where data->>'createdAt' > $1) as new_leads,
+       (select count(*) from enquiries
+         where data->>'createdAt' > $2) as new_enquiries`,
+    [since.leads, since.enquiries],
+  );
+  const r = rows[0] ?? {};
+  const n = (k: string) => Number(r[k]) || 0;
+  return {
+    vendorApplications: n("vendor_applications"),
+    vendorReReviews: n("vendor_re_reviews"),
+    venues: n("venues"),
+    menus: n("menus"),
+    supportOpen: n("support_open"),
+    newLeads: n("new_leads"),
+    newEnquiries: n("new_enquiries"),
+  };
+}

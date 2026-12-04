@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import BrandIcon from "@/components/BrandIcon";
-import type { ComponentType, SVGProps } from "react";
+import { useEffect, type ComponentType, type SVGProps } from "react";
 import { adminNavSections, type NavIconKey } from "@/lib/admin/nav";
+import { refreshWaitingCounts, useWaitingCounts } from "@/lib/admin/waitingCounts";
 import {
   Grid,
   Store,
@@ -66,6 +67,18 @@ interface AdminSidebarProps {
  */
 export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
+  // Waiting-item badges (Inbox, Approvals): polled here, refreshed on every
+  // page change so an approval or a resolved ticket updates the number.
+  const waiting = useWaitingCounts({ poll: true });
+  useEffect(() => {
+    void refreshWaitingCounts();
+  }, [pathname]);
+  const badgeFor = (href: string): number =>
+    href === "/admin/inbox"
+      ? waiting?.inbox ?? 0
+      : href === "/admin/approvals"
+        ? waiting?.approvals ?? 0
+        : 0;
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
@@ -116,6 +129,7 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
               {section.items.map((item) => {
                 const Icon = NAV_ICON[item.iconKey];
                 const active = isActive(item.href);
+                const badge = badgeFor(item.href);
                 return (
                   <li key={item.href}>
                     <Link
@@ -131,6 +145,12 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
                     >
                       <Icon className="h-5 w-5 shrink-0" />
                       <span className="truncate">{item.label}</span>
+                      {badge > 0 && (
+                        <span className="ml-auto min-w-[1.5rem] rounded-full bg-cream px-2 py-0.5 text-center text-[11px] font-bold leading-4 text-maroon">
+                          {badge > 99 ? "99+" : badge}
+                          <span className="sr-only"> waiting</span>
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

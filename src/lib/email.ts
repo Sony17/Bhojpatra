@@ -454,7 +454,7 @@ export async function sendRefundRequestAlert(refund: StoredRefund): Promise<void
       { label: "Send to", value: refundPayoutLine(refund) },
       { label: "Reason", value: refund.reason },
     ],
-    link: base ? { label: "Open Refunds", url: `${base}/admin/refunds` } : null,
+    link: base ? { label: "Open Refunds", url: `${base}/admin/finance?tab=refunds` } : null,
   });
 }
 
@@ -472,7 +472,7 @@ export async function sendRefundFailedAlert(refund: StoredRefund): Promise<void>
       { label: "Amount", value: inr(refund.amount) },
       { label: "Detail", value: refund.gatewayFailure ?? "—" },
     ],
-    link: base ? { label: "Open Refunds", url: `${base}/admin/refunds` } : null,
+    link: base ? { label: "Open Refunds", url: `${base}/admin/finance?tab=refunds` } : null,
   });
 }
 
@@ -622,7 +622,7 @@ export async function sendEnquiryAlert(record: EnquiryRecord): Promise<void> {
               { label: "Message", value: record.message },
             ]),
     ],
-    link: base ? { label: "Open Enquiries", url: `${base}/admin/enquiries` } : null,
+    link: base ? { label: "Open Enquiries", url: `${base}/admin/inbox?tab=enquiries` } : null,
   });
 }
 
@@ -644,7 +644,7 @@ export async function sendSupportTicketAlert(
       { label: "Subject", value: record.subject },
       { label: "Message", value: record.message },
     ],
-    link: base ? { label: "Open Support", url: `${base}/admin/support` } : null,
+    link: base ? { label: "Open Support", url: `${base}/admin/inbox?tab=support` } : null,
   });
 }
 
