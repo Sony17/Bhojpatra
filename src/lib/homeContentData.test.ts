@@ -18,6 +18,17 @@ describe("homeContentData", () => {
     assert.equal(merged.hero.trustBadges.length, 4);
   });
 
+  it("reconcile fills the live-home intro copy for rows saved before it existed", () => {
+    const merged = reconcile({
+      hero: { lede: "Old home lede", introLine1: "Custom line" },
+    } as unknown as Partial<HomeContent>);
+    assert.equal(merged.hero.lede, "Old home lede");
+    assert.equal(merged.hero.introLine1, "Custom line");
+    assert.equal(merged.hero.introLine2, "Ek Bhojpatra Experience.");
+    assert.ok(merged.hero.introLine2.includes(merged.hero.introAccent));
+    assert.ok(merged.hero.introLine2Hi.includes(merged.hero.introAccentHi));
+  });
+
   it("reconcile replaces hero trust badges when stored array is non-empty", () => {
     const merged = reconcile({
       hero: {

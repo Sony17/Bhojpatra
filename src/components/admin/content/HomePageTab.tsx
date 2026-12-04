@@ -137,28 +137,67 @@ export default function HomePageTab() {
       {/* ── Hero ────────────────────────────────────────────────────────── */}
       <SectionCard title="Hero" defaultOpen>
         <TextRow
+          label="Eyebrow (small line above the headline)"
+          en={draft.hero.introEyebrow}
+          hi={draft.hero.introEyebrowHi}
+          onEn={(v) => patch("hero", { introEyebrow: v })}
+          onHi={(v) => patch("hero", { introEyebrowHi: v })}
+        />
+        <TextRow
           label="Headline — line 1"
+          en={draft.hero.introLine1}
+          hi={draft.hero.introLine1Hi}
+          onEn={(v) => patch("hero", { introLine1: v })}
+          onHi={(v) => patch("hero", { introLine1Hi: v })}
+        />
+        <TextRow
+          label="Headline — line 2"
+          en={draft.hero.introLine2}
+          hi={draft.hero.introLine2Hi}
+          onEn={(v) => patch("hero", { introLine2: v })}
+          onHi={(v) => patch("hero", { introLine2Hi: v })}
+        />
+        <TextRow
+          label="Accent word (shown in red, must appear in line 2)"
+          en={draft.hero.introAccent}
+          hi={draft.hero.introAccentHi}
+          onEn={(v) => patch("hero", { introAccent: v })}
+          onHi={(v) => patch("hero", { introAccentHi: v })}
+        />
+        <AreaRow
+          label="Sub-headline"
+          en={draft.hero.introLede}
+          hi={draft.hero.introLedeHi}
+          onEn={(v) => patch("hero", { introLede: v })}
+          onHi={(v) => patch("hero", { introLedeHi: v })}
+        />
+        <p className="text-xs text-ink-soft">
+          The fields below are for the previous home page (/ui-backup) only;
+          they don&rsquo;t change the live home page.
+        </p>
+        <TextRow
+          label="Old home — small line above headline"
           en={draft.hero.headlineTop}
           hi={draft.hero.headlineTopHi}
           onEn={(v) => patch("hero", { headlineTop: v })}
           onHi={(v) => patch("hero", { headlineTopHi: v })}
         />
         <TextRow
-          label="Headline — line 2 (accent)"
+          label="Old home — headline"
           en={draft.hero.headlineBottom}
           hi={draft.hero.headlineBottomHi}
           onEn={(v) => patch("hero", { headlineBottom: v })}
           onHi={(v) => patch("hero", { headlineBottomHi: v })}
         />
         <AreaRow
-          label="Sub-headline"
+          label="Old home — sub-headline"
           en={draft.hero.lede}
           hi={draft.hero.ledeHi}
           onEn={(v) => patch("hero", { lede: v })}
           onHi={(v) => patch("hero", { ledeHi: v })}
         />
         <TextRow
-          label={'Hero search button (e.g. "Find Your Feast")'}
+          label="Old home — search button"
           en={draft.hero.cta}
           hi={draft.hero.ctaHi}
           onEn={(v) => patch("hero", { cta: v })}

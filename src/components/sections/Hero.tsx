@@ -95,6 +95,7 @@ export default function Hero({
   mobileSlides,
   shiftedSlides,
   trustRow = false,
+  cmsIntro = false,
 }: {
   trustBadges?: boolean;
   /** One-line row of small trust chips under the booking bar (the first
@@ -132,9 +133,38 @@ export default function Hero({
   mobileSlides?: string[];
   /** Desktop slides whose photo starts 20% in from the left. */
   shiftedSlides?: string[];
+  /** Live-home layout: eyebrow, two-line accent headline and lede come from
+   * the CMS `intro*` fields (Admin → Content → Home → Hero). Explicit
+   * `eyebrow` / `headline` / `lede` props still win. */
+  cmsIntro?: boolean;
 }) {
   const { lang, t } = useLang();
   const { hero, occasions: homeOccasions } = useHomeContent();
+
+  if (cmsIntro) {
+    const pair = (en: string, hi: string) => ({ en, hi });
+    // Split line 2 around the accent word, per language; a blank or missing
+    // accent leaves the whole line plain (`accent` empty → no red span).
+    const split = (line: string, accent: string) => {
+      const a = accent.trim();
+      const i = a ? line.indexOf(a) : -1;
+      return i < 0
+        ? { before: line, accent: "", after: "" }
+        : { before: line.slice(0, i), accent: a, after: line.slice(i + a.length) };
+    };
+    const en = split(hero.introLine2, hero.introAccent);
+    const hi = split(hero.introLine2Hi, hero.introAccentHi);
+    eyebrow ??= hero.introEyebrow.trim() || hero.introEyebrowHi.trim()
+      ? pair(hero.introEyebrow, hero.introEyebrowHi)
+      : undefined;
+    headline ??= {
+      line1: pair(hero.introLine1, hero.introLine1Hi),
+      before: pair(en.before, hi.before),
+      accent: pair(en.accent, hi.accent),
+      after: pair(en.after, hi.after),
+    };
+    lede ??= pair(hero.introLede, hero.introLedeHi);
+  }
 
   const occasionList = useOccasions();
   const occasionOptions = [
@@ -924,7 +954,8 @@ export default function Hero({
                       <span className="block">{run(line1, "l")}</span>
                       <span className="block">
                         {run(before, "b")}
-                        {before.length > 0 && " "}
+                        {before.length > 0 && accent && " "}
+                        {accent && (
                         <span className="hero-brand relative inline-block text-maroon" data-text={accent}>
                           {word(accent, "a")}
                           <svg
@@ -936,7 +967,8 @@ export default function Hero({
                       <path d="M4 14 C 70 4, 150 4, 296 10" fill="none" stroke="#B92025" strokeWidth="5" strokeLinecap="round" pathLength="1" />
                     </svg>
                         </span>
-                        {after.length > 0 && " "}
+                        )}
+                        {after.length > 0 && (accent || before.length > 0) && " "}
                         {run(after, "r")}
                       </span>
                     </>

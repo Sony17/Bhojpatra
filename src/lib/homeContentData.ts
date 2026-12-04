@@ -165,6 +165,28 @@ export interface HomeContent {
     backgroundPriority?: "occasion" | "location";
     /** Trust strip beneath the booking bar. */
     trustBadges: HomeTrustBadge[];
+    /* ── Live home (/) hero copy ──────────────────────────────────────────
+     * The redesigned home renders its own layout: a ruled eyebrow, a
+     * two-line headline whose second line carries one brand-red accent
+     * word, and a lede. (Its tabbed booking bar's button labels are fixed per
+     * tab in Hero.tsx.) The fields above
+     * (headlineTop/Bottom, lede, cta) drive only the old home at /ui-backup. */
+    /** Small ruled line above the headline ("Plan • Book • Celebrate"). */
+    introEyebrow: string;
+    introEyebrowHi: string;
+    /** Headline, first line. */
+    introLine1: string;
+    introLine1Hi: string;
+    /** Headline, second line — contains `introAccent`, which is painted red
+     *  with a brush stroke. If the accent is blank or not found, the whole
+     *  line renders plain. */
+    introLine2: string;
+    introLine2Hi: string;
+    introAccent: string;
+    introAccentHi: string;
+    /** Sub-headline under the headline. */
+    introLede: string;
+    introLedeHi: string;
   };
   /** Featured-brands carousel of the prestigious / famous brands Bhojpatra
    *  serves. Horizontal snap slider with cover photo, logo, location and
@@ -343,6 +365,18 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         subHi: "हम आपके साथ हैं",
       },
     ],
+    introEyebrow: "Plan • Book • Celebrate",
+    introEyebrowHi: "प्लान • बुक • सेलिब्रेट",
+    introLine1: "Har Celebration,",
+    introLine1Hi: "हर सेलिब्रेशन,",
+    introLine2: "Ek Bhojpatra Experience.",
+    introLine2Hi: "एक भोजपत्र अनुभव।",
+    introAccent: "Bhojpatra",
+    introAccentHi: "भोजपत्र",
+    introLede:
+      "Caterers, venues, baina boxes & décor — booked in one place, verified & transparent.",
+    introLedeHi:
+      "कैटरर्स, वेन्यू, बैना बॉक्स और डेकोर — एक ही जगह बुक करें, वेरिफाइड और पारदर्शी।",
   },
   brandRibbon: {
     enabled: true,
