@@ -13,6 +13,10 @@ import { useHomeContent } from "@/lib/homeContent";
  * tightly — no fixed banner box, no cream letterbox bars on the sides. When no
  * dedicated desktop banner is set, desktop falls back to the mobile art at half
  * width (the original layout).
+ *
+ * Both are `loading="lazy"`: the hidden one (display:none) is then never
+ * downloaded, and neither competes with the hero photo. Files are served
+ * untouched — no re-encoding of the artwork.
  */
 export default function PromoBanner() {
   const { lang } = useLang();
@@ -36,7 +40,7 @@ export default function PromoBanner() {
             src={mobileImage}
             alt={heading}
             className="mx-auto block h-auto w-full rounded-card shadow-pop ring-1 ring-maroon/10 lg:hidden"
-            fetchPriority="high"
+            loading="lazy"
             decoding="async"
           />
         )}
@@ -50,7 +54,7 @@ export default function PromoBanner() {
             className={`mx-auto hidden h-auto w-full rounded-card shadow-pop ring-1 ring-maroon/10 lg:block ${
               hasDesktopBanner ? "" : "lg:w-1/2"
             }`}
-            fetchPriority="high"
+            loading="lazy"
             decoding="async"
           />
         )}

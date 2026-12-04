@@ -39,7 +39,7 @@ function TaglineStrip() {
     <section className="bg-maroon">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 border-y border-cream/10 px-4 py-6 sm:px-5 text-center sm:gap-8 lg:py-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/bhoj7.png" alt="" width={424} height={538} className="h-10 w-auto shrink-0 sm:h-16" />
+        <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
         <p className="font-display text-[15px] leading-snug text-cream sm:text-2xl">
           {t("Har Celebration Khaas Hai,", "हर सेलिब्रेशन खास है,")}
           <br />
@@ -47,7 +47,7 @@ function TaglineStrip() {
           <br className="sm:hidden" /> {t("Aur Bhi Yaadgaar Hai.", "और भी यादगार है।")}
         </p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/bhoj7.png" alt="" width={424} height={538} className="h-10 w-auto shrink-0 sm:h-16" />
+        <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
       </div>
     </section>
   );
@@ -123,6 +123,7 @@ function QrCard() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/qr-website.svg"
+              loading="lazy"
               alt={t("QR code for www.bhojpatra.co.in", "www.bhojpatra.co.in का QR कोड")}
               width={140}
               height={140}
@@ -187,7 +188,7 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
         <div className="hidden grid-cols-[1.3fr_1fr_1fr_1.4fr] gap-10 pt-5 lg:grid">
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/bhojpatra-logo1.png" alt="bhojpatra" width={460} height={543} className="h-auto w-14" />
+            <img src="/bhojpatra-logo1.png" alt="bhojpatra" width={460} height={543} loading="lazy" className="h-auto w-14" />
             <p className="mt-2 text-sm text-white/80">{t("Feast Booking Platform", "भोज बुकिंग प्लेटफॉर्म")}</p>
             <a href={insta} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-2 text-sm text-white/80 transition-colors hover:text-white">
               <InstaIcon />
@@ -206,7 +207,7 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
         <div className="pt-4 lg:hidden">
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/bhojpatra-logo1.png" alt="bhojpatra" width={460} height={543} className="h-auto w-10" />
+            <img src="/bhojpatra-logo1.png" alt="bhojpatra" width={460} height={543} loading="lazy" className="h-auto w-10" />
             <div className="min-w-0">
               <p className="text-sm">{t("Feast Booking Platform", "भोज बुकिंग प्लेटफॉर्म")}</p>
               <a href={insta} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-white/80">
@@ -236,9 +237,9 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
 
       {/* Cream line-art skyline at half tone, from the supplied footer art */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/footer-skyline-mobile.png" alt="" aria-hidden="true" width={887} height={60} className="mt-3 block h-auto w-full lg:hidden" />
+      <img src="/footer-skyline-mobile.png" alt="" aria-hidden="true" width={887} height={60} loading="lazy" className="mt-3 block h-auto w-full lg:hidden" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/footer-skyline-desktop.png" alt="" aria-hidden="true" width={2000} height={72} className="-mt-6 hidden h-auto w-full lg:block" />
+      <img src="/footer-skyline-desktop.png" alt="" aria-hidden="true" width={2000} height={72} loading="lazy" className="-mt-6 hidden h-auto w-full lg:block" />
       <p data-fab-avoid className="px-4 py-2.5 text-center text-[11px] text-white/70 lg:text-xs">
         © {year} Bhojpatra · Norion India Pvt Ltd. {t("All rights reserved.", "सर्वाधिकार सुरक्षित।")}
       </p>

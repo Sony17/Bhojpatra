@@ -945,6 +945,8 @@ export function collectHeroBackgroundUrls(
 export function isUnoptimized(src: string): boolean {
   if (!src) return false;
   if (src.startsWith("/")) return false;
-  if (src.includes("images.unsplash.com")) return false;
+  // Both Unsplash hosts are allowed in next.config remotePatterns, so they
+  // go through the optimiser (sized to the screen) instead of full size.
+  if (/^https:\/\/(images|plus)\.unsplash\.com\//.test(src)) return false;
   return true;
 }

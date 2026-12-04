@@ -5,6 +5,7 @@ import {
   resolveHeroBackground,
   DEFAULT_HOME_CONTENT,
   isBrokenHeroImage,
+  isUnoptimized,
   type HomeContent,
 } from "./homeContentData";
 
@@ -137,5 +138,16 @@ describe("homeContentData", () => {
     assert.equal(brand.reviewCount, 256);
     assert.ok(brand.category);
     assert.ok(brand.since > 0);
+  });
+
+  it("isUnoptimized sends local files and both Unsplash hosts through the optimiser", () => {
+    assert.equal(isUnoptimized("/hero-slides/a.jpg"), false);
+    assert.equal(isUnoptimized("/api/content/media/m/abc"), false);
+    assert.equal(isUnoptimized("https://images.unsplash.com/photo-1?w=600"), false);
+    assert.equal(isUnoptimized("https://plus.unsplash.com/premium_photo-1?w=3000"), false);
+    // Hosts not allowed in next.config stay unoptimised (else next/image errors).
+    assert.equal(isUnoptimized("https://encrypted-tbn0.gstatic.com/images?q=x"), true);
+    assert.equal(isUnoptimized("https://evil.com/plus.unsplash.com/x.jpg"), true);
+    assert.equal(isUnoptimized("data:image/png;base64,AAAA"), true);
   });
 });

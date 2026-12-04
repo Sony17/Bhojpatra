@@ -296,19 +296,33 @@ export default function Hero({
     );
     return () => window.clearInterval(id);
   }, [slideCount, slideIdx, tabsTouched, reduceMotion, idle]);
-  // Warm the other tab photos (slides 1–3, this device's set only) once the
-  // page is idle, so the first tab switch crossfades to a loaded image.
-  // Not `priority`: that would preload ~1MB more ahead of the LCP image.
+  // Only the first slide renders at first, so it gets the bandwidth. Once the
+  // page has loaded and gone idle the rest mount (as optimised, screen-sized
+  // files), ready before the first rotation or tab switch. Each <Image> is
+  // lazy, so only this device's set (phone or desktop) is ever downloaded —
+  // the other set is display:none.
+  const [restReady, setRestReady] = useState(false);
   useEffect(() => {
-    if (!serviceTabs || shownSlides.length < 2) return;
-    const warm = () => shownSlides.slice(1, 4).forEach((src) => { new window.Image().src = src; });
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(warm, 2500);
-    return () => window.clearTimeout(id);
-  }, [serviceTabs, shownSlides]);
+    if (restReady) return;
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    const ready = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(() => setRestReady(true), { timeout: 4000 });
+      } else {
+        timerId = window.setTimeout(() => setRestReady(true), 1500);
+      }
+    };
+    if (document.readyState === "complete") ready();
+    else window.addEventListener("load", ready, { once: true });
+    return () => {
+      window.removeEventListener("load", ready);
+      if (idleId !== undefined) window.cancelIdleCallback(idleId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
+    };
+  }, [restReady]);
+  const mountSlide = (i: number, count: number) =>
+    i === 0 || restReady || i === slideIdx % count;
   // The full entrance plays once per session (see the head script in the
   // root layout); later views this session get a quick fade.
   useEffect(() => {
@@ -807,36 +821,38 @@ export default function Hero({
                   (i === slideIdx % deskSlides.length ? "z-10" : "z-0")
                 }
               >
+              {mountSlide(i, deskSlides.length) && (
               <Image
                 key={`d-${src}`}
                 src={src}
                 alt=""
                 aria-hidden="true"
                 fill
-                priority={i === 0}
+                fetchPriority={i === 0 ? "high" : "low"}
+                quality={90}
                 sizes="100vw"
                 className={
                   "hidden object-cover object-center transition-opacity duration-700 ease-out sm:block lg:object-right " +
                   (i === slideIdx % deskSlides.length ? "z-10 opacity-100" : "z-0 opacity-0")
                 }
-                unoptimized
               />
+              )}
               </div>
             ))}
-            {phoneSlides.map((src, i) => (
+            {phoneSlides.map((src, i) => mountSlide(i, phoneSlides.length) && (
               <Image
                 key={`m-${src}`}
                 src={src}
                 alt=""
                 aria-hidden="true"
                 fill
-                priority={i === 0}
+                fetchPriority={i === 0 ? "high" : "low"}
+                quality={90}
                 sizes="100vw"
                 className={
                   "object-cover object-top transition-opacity duration-700 ease-out sm:hidden " +
                   (i === slideIdx % phoneSlides.length ? "z-10 opacity-100" : "z-0 opacity-0")
                 }
-                unoptimized
               />
             ))}
           </div>

@@ -208,7 +208,7 @@ export default function MobileTabBar() {
                     </svg>
                   ) : (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src="/bhoj7.png" alt="" width={424} height={538} draggable={false} className="relative h-[1.85rem] w-[1.85rem] object-contain" aria-hidden />
+                    <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" draggable={false} className="relative h-[1.85rem] w-[1.85rem] object-contain" aria-hidden />
                   )}
                 </button>
               </li>
