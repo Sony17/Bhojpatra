@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/lib/i18n";
 import { cities } from "@/lib/data";
@@ -76,39 +76,26 @@ function freshForm(): VenueForm {
 export default function VenuePanel({
   code,
   name,
+  venues,
+  loading,
+  onSaved,
 }: {
   code: string;
   name?: string;
+  /** This owner's venues — loaded once by the Partner Portal and shared with
+   *  its Home summary and nav count. */
+  venues: VenueRecord[];
+  loading: boolean;
+  /** A venue was created or edited; the portal upserts it into its list. */
+  onSaved: (venue: VenueRecord) => void;
 }) {
   const { t, lang } = useLang();
-  const [venues, setVenues] = useState<VenueRecord[]>([]);
-  // Only show the loading state when there's actually a code to fetch against.
-  const [loading, setLoading] = useState<boolean>(() => Boolean(code));
   const [form, setForm] = useState<VenueForm>(freshForm);
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
-
-  // Load this owner's published venues.
-  useEffect(() => {
-    if (!code) return;
-    let active = true;
-    fetch(`/api/venues?owner=${encodeURIComponent(code)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active) return;
-        setVenues((data?.venues ?? []) as VenueRecord[]);
-      })
-      .catch(() => {
-        /* offline — show the empty state */
-      })
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [code]);
 
   function update<K extends keyof VenueForm>(key: K, value: VenueForm[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -328,11 +315,8 @@ export default function VenuePanel({
         );
         return;
       }
-      // Upsert into the local list (newest first), then close the form.
-      setVenues((prev) => {
-        const rest = prev.filter((v) => v.id !== data.venue!.id);
-        return [data.venue!, ...rest];
-      });
+      // Upsert into the portal's list (newest first), then close the form.
+      onSaved(data.venue);
       setShowForm(false);
       setForm(freshForm());
     } catch {
@@ -363,14 +347,14 @@ export default function VenuePanel({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Intro + add button */}
-      <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-4 lg:space-y-5">
+      {/* Header + add button */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-semibold text-ink">
+          <h1 className="font-display text-xl text-ink sm:text-2xl">
             {t("My Venues", "मेरे वेन्यू")}
-          </h2>
-          <p className="mt-1 text-sm text-ink-soft">
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-soft">
             {t(
               "Submit a venue to list it on Bhojpatra — once our team approves it, customers can select, book and pay for it.",
               "Bhojpatra पर लिस्ट करने के लिए वेन्यू सबमिट करें — हमारी टीम के मंज़ूर करते ही ग्राहक इसे चुन, बुक और भुगतान कर सकते हैं।",
@@ -378,25 +362,68 @@ export default function VenuePanel({
           </p>
         </div>
         {!showForm && (
-          <Button type="button" onClick={startNew} className="shrink-0">
+          <Button type="button" onClick={startNew} className="w-full shrink-0 sm:w-auto">
             ＋ {t("Add a venue", "वेन्यू जोड़ें")}
           </Button>
         )}
-      </Card>
+      </div>
+
+      {/* How listing works — shown until the first venue exists. */}
+      {!loading && venues.length === 0 && !showForm && (
+        <ol className="grid gap-3 sm:grid-cols-3">
+          {[
+            {
+              en: "Add your venue",
+              hi: "अपना वेन्यू जोड़ें",
+              sub: { en: "Name, city, capacity, spaces with prices and photos.", hi: "नाम, शहर, क्षमता, कीमत सहित स्थान और फ़ोटो।" },
+            },
+            {
+              en: "We review it",
+              hi: "हम समीक्षा करते हैं",
+              sub: { en: "Our team checks the details before it goes live.", hi: "लाइव होने से पहले हमारी टीम विवरण जाँचती है।" },
+            },
+            {
+              en: "Customers book it",
+              hi: "ग्राहक बुक करते हैं",
+              sub: { en: "It goes live on the Venues page — bookable and payable.", hi: "यह वेन्यू पेज पर लाइव होता है — बुक और भुगतान योग्य।" },
+            },
+          ].map((s, i) => (
+            <li key={s.en} className="rounded-card border border-cream/40 bg-white p-4 shadow-card">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-maroon text-xs font-bold text-cream">
+                {i + 1}
+              </span>
+              <p className="mt-2 text-sm font-bold text-ink">{t(s.en, s.hi)}</p>
+              <p className="mt-0.5 text-xs text-ink-soft">{t(s.sub.en, s.sub.hi)}</p>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {/* Registration / edit form */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="rounded-card border border-maroon/30 bg-white p-5 shadow-card sm:p-6"
+          className="overflow-hidden rounded-card border border-maroon/30 bg-white shadow-card"
         >
-          <h3 className="font-display text-base font-semibold text-ink">
-            {form.id
-              ? t("Edit venue", "वेन्यू संपादित करें")
-              : t("Publish a new venue", "नया वेन्यू प्रकाशित करें")}
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream/40 bg-cream/15 px-5 py-4 sm:px-6">
+            <h2 className="font-sans text-[15px] font-bold text-ink">
+              {form.id
+                ? t("Edit venue", "वेन्यू संपादित करें")
+                : t("List a new venue", "नया वेन्यू लिस्ट करें")}
+            </h2>
+            {form.id && (
+              <span className="text-xs text-ink-soft">
+                {t("Edits keep your venue's current status.", "संपादन से वेन्यू की स्थिति नहीं बदलती।")}
+              </span>
+            )}
+          </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-2 sm:p-6">
+            <FormSection
+              n={1}
+              title={t("Venue basics", "वेन्यू की जानकारी")}
+              sub={t("What customers see first on your venue card.", "ग्राहक आपके वेन्यू कार्ड पर सबसे पहले यही देखते हैं।")}
+            />
             <label className="block sm:col-span-2">
               <span className="text-xs font-medium text-ink-soft">
                 {t("Venue name", "वेन्यू का नाम")}
@@ -492,11 +519,16 @@ export default function VenuePanel({
             {/* `min-w-0`: a grid item defaults to `min-width: auto`, so without
                 it the widest row here (label + count + price) forces the whole
                 column wider than the card on a phone. */}
+            <FormSection
+              n={2}
+              title={t("Spaces & pricing", "स्थान और कीमतें")}
+              sub={t("Tick what you offer, how many you have and the price of each.", "जो आप देते हैं उसे चुनें — कितने हैं और हर एक की कीमत।")}
+            />
             <fieldset className="block min-w-0 sm:col-span-2">
-              <legend className="text-xs font-medium text-ink-soft">
+              <legend className="sr-only">
                 {t("Spaces & pricing (₹)", "स्थान और कीमतें (₹)")}
               </legend>
-              <div className="mt-1.5 space-y-2">
+              <div className="space-y-2">
                 {form.spaces.map((s) => {
                   const cat = VENUE_SPACE_CATALOG.find((c) => c.key === s.key)!;
                   return (
@@ -576,10 +608,12 @@ export default function VenuePanel({
 
             {/* Photos — upload files and/or paste direct image links; the
                 first photo is the cover shown on cards. */}
+            <FormSection
+              n={3}
+              title={t("Photos", "फ़ोटो")}
+              sub={t("The first photo is your cover.", "पहली फ़ोटो आपका कवर है।")}
+            />
             <div className="block sm:col-span-2">
-              <span className="text-xs font-medium text-ink-soft">
-                {t("Photos", "फ़ोटो")}
-              </span>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {form.images.map((url, i) => (
                   <div
@@ -671,15 +705,19 @@ export default function VenuePanel({
             </div>
           </div>
 
-          {error && <p className="mt-4 text-sm font-medium text-maroon">{error}</p>}
+          {error && (
+            <p role="alert" className="mx-5 mb-4 rounded-control border border-maroon/30 bg-maroon-soft/30 px-3 py-2 text-sm font-medium text-maroon sm:mx-6">
+              {error}
+            </p>
+          )}
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 border-t border-cream/40 px-5 py-4 sm:flex-row sm:px-6">
             <Button type="submit" disabled={saving}>
               {saving
-                ? t("Publishing…", "प्रकाशित हो रहा है…")
+                ? t("Submitting…", "सबमिट हो रहा है…")
                 : form.id
                   ? t("Save changes", "बदलाव सहेजें")
-                  : t("Publish venue", "वेन्यू प्रकाशित करें")}
+                  : t("Submit for review", "समीक्षा के लिए भेजें")}
             </Button>
             <Button
               type="button"
@@ -697,22 +735,14 @@ export default function VenuePanel({
 
       {/* Published venues */}
       {loading ? (
-        <p className="text-sm text-ink-soft">{t("Loading…", "लोड हो रहा है…")}</p>
-      ) : venues.length === 0 && !showForm ? (
-        <div className="rounded-card border border-dashed border-cream-3 bg-white/60 p-12 text-center">
-          <p className="font-display text-lg text-ink">
-            {t("No venues yet", "अभी कोई वेन्यू नहीं")}
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">
-            {t(
-              "Add your first venue — it goes live on the Venues page once our team approves it.",
-              "अपना पहला वेन्यू जोड़ें — हमारी टीम के मंज़ूर करते ही यह वेन्यू पेज पर लाइव हो जाता है।",
-            )}
-          </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-72 animate-pulse rounded-card bg-cream/30" />
+          ))}
         </div>
       ) : (
         venues.length > 0 && (
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {venues.map((v) => {
               const live = v.status !== "Pending" && v.status !== "Hidden";
               return (
@@ -794,6 +824,21 @@ export default function VenuePanel({
           </ul>
         )
       )}
+    </div>
+  );
+}
+
+/** Numbered heading that splits the venue form into steps. */
+function FormSection({ n, title, sub }: { n: number; title: string; sub?: string }) {
+  return (
+    <div className="flex items-start gap-3 border-t border-cream/40 pt-4 first:border-t-0 first:pt-0 sm:col-span-2">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-maroon text-xs font-bold text-cream">
+        {n}
+      </span>
+      <div>
+        <p className="text-sm font-bold text-ink">{title}</p>
+        {sub && <p className="text-xs text-ink-soft">{sub}</p>}
+      </div>
     </div>
   );
 }
