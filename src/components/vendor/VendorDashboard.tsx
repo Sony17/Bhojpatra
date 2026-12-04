@@ -23,6 +23,8 @@ import type { VendorApplicationStage } from "@/lib/vendorOnboarding";
 import type { VendorOrderSummary } from "@/lib/vendorOrders";
 import { sortTiers } from "@/lib/admin/types";
 import { cn } from "@/components/ui/cn";
+import Button from "@/components/ui/Button";
+import EmptyState from "@/components/ui/EmptyState";
 import { logout } from "@/lib/session";
 import { useLang } from "@/lib/i18n";
 import {
@@ -156,6 +158,9 @@ export default function VendorDashboard() {
   const [gallery, setGallery] = useState<{ id: string }[]>([]);
   const [orders, setOrders] = useState<OrdersPayload>({ pending: [], confirmed: [], completed: [], pendingPayout: 0 });
   const [loading, setLoading] = useState(true);
+  /** True when the last /api/vendor/orders fetch failed — so a failure never
+   *  looks like "no orders yet". */
+  const [ordersError, setOrdersError] = useState(false);
   const [tab, setTab] = useState<Tab>("dashboard");
   const [review, setReview] = useState<VendorOrderSummary | null>(null);
   const [prep, setPrep] = useState<VendorOrderSummary | null>(null);
@@ -187,10 +192,13 @@ export default function VendorDashboard() {
 
   const loadOrders = useCallback(async () => {
     const r = await fetch("/api/vendor/orders").catch(() => null);
-    if (r?.ok) {
-      const d = await r.json();
-      setOrders({ pending: d.pending ?? [], confirmed: d.confirmed ?? [], completed: d.completed ?? [], pendingPayout: Number(d.pendingPayout) || 0 });
+    const d = r?.ok ? await r.json().catch(() => null) : null;
+    if (!d) {
+      setOrdersError(true);
+      return;
     }
+    setOrders({ pending: d.pending ?? [], confirmed: d.confirmed ?? [], completed: d.completed ?? [], pendingPayout: Number(d.pendingPayout) || 0 });
+    setOrdersError(false);
   }, []);
 
   useEffect(() => {
@@ -471,7 +479,19 @@ export default function VendorDashboard() {
           ) : activeTab === "calendar" ? (
             <AvailabilityTab orders={[...orders.pending, ...orders.confirmed]} flash={flash} />
           ) : (
-            <OrdersPipeline orders={orders} upcoming={upcoming} onReview={setReview} onDecline={(o) => setDeclining(o)} onPrep={setPrep} />
+            <OrdersPipeline
+              orders={orders}
+              upcoming={upcoming}
+              error={ordersError}
+              onRetry={() => void loadOrders()}
+              // The Calendar tab only exists for Single Stall vendors; a live
+              // vendor without it is sent to My Services to improve the listing.
+              nextAction={!live ? "services" : nav.some((n) => n.id === "calendar") ? "calendar" : "improve"}
+              go={go}
+              onReview={setReview}
+              onDecline={(o) => setDeclining(o)}
+              onPrep={setPrep}
+            />
           )}
         </main>
       </div>
@@ -1232,7 +1252,8 @@ function MobileHome(ctx: HomeCtx) {
 }
 
 function BookingList({ list, onOpen }: { list: VendorOrderSummary[]; onOpen?: (o: VendorOrderSummary) => void }) {
-  if (!list.length) return <p className="text-sm text-ink/55">No confirmed bookings yet.</p>;
+  const { t } = useLang();
+  if (!list.length) return <p className="text-sm text-ink/55">{t("No confirmed bookings yet.", "अभी कोई पक्की बुकिंग नहीं।")}</p>;
   return (
     <ul className="flex flex-col gap-2.5">
       {list.map((o) => (
@@ -1333,18 +1354,72 @@ function ServicesHub({ services, opted, onEdit }: { services: ServiceCard[]; opt
 function OrdersPipeline({
   orders,
   upcoming,
+  error,
+  onRetry,
+  nextAction,
+  go,
   onReview,
   onDecline,
   onPrep,
 }: {
   orders: OrdersPayload;
   upcoming: VendorOrderSummary[];
+  error: boolean;
+  onRetry: () => void;
+  nextAction: "services" | "calendar" | "improve";
+  go: (t: Tab) => void;
   onReview: (o: VendorOrderSummary) => void;
   onDecline: (o: VendorOrderSummary) => void;
   onPrep: (o: VendorOrderSummary) => void;
 }) {
+  const { t } = useLang();
+  const hasAnyOrders = Boolean(orders.pending.length || orders.confirmed.length || orders.completed.length);
+  // Full-page error only when nothing has loaded yet; a failed refetch (e.g.
+  // after accept/decline) keeps the loaded orders on screen with a banner.
+  if (error && !hasAnyOrders) {
+    return (
+      <EmptyState
+        icon={<Icon name="alert" size={24} />}
+        title={t("Couldn't load your orders", "आपके ऑर्डर लोड नहीं हो सके")}
+        message={t("Check your internet and try again.", "अपना इंटरनेट जांचें और फिर से कोशिश करें।")}
+        action={<Button onClick={onRetry}>{t("Try again", "फिर से कोशिश करें")}</Button>}
+      />
+    );
+  }
+  if (!hasAnyOrders) {
+    return (
+      <EmptyState
+        icon={<Icon name="orders" size={24} />}
+        title={t("No orders yet", "अभी कोई ऑर्डर नहीं")}
+        message={t(
+          "When a customer books you, the request will show up here for you to accept.",
+          "जब कोई ग्राहक आपको बुक करेगा, तो अनुरोध यहाँ दिखेगा और आप उसे स्वीकार कर सकेंगे।",
+        )}
+        action={
+          nextAction === "calendar" ? (
+            <Button onClick={() => go("calendar")}>{t("Check my calendar", "मेरा कैलेंडर देखें")}</Button>
+          ) : nextAction === "improve" ? (
+            <Button onClick={() => go("services")}>{t("Improve my listing", "मेरी लिस्टिंग बेहतर करें")}</Button>
+          ) : (
+            <Button onClick={() => go("services")}>{t("Set up my services", "मेरी सेवाएं सेट करें")}</Button>
+          )
+        }
+      />
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-l-4 border-maroon bg-white px-4 py-3">
+          <p className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Icon name="alert" size={18} className="shrink-0 text-maroon" />
+            {t("Couldn't refresh your orders.", "आपके ऑर्डर रीफ़्रेश नहीं हो सके।")}
+          </p>
+          <Button variant="secondary" onClick={onRetry}>
+            {t("Try again", "फिर से कोशिश करें")}
+          </Button>
+        </div>
+      )}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="font-sans text-xl font-extrabold">Orders & Booking Pipeline</h1>
