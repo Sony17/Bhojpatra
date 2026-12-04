@@ -3,7 +3,8 @@
  * the /venues page, which renders the live catalogue on its first frame
  * instead of the static seed swapping to it after a client fetch.
  */
-import { createStore } from "@/lib/store";
+import { createStore, venueSitemapRows } from "@/lib/store";
+import { publicVenueSitemapEntries, type VenueSitemapEntry } from "@/lib/seo";
 import {
   sanitizeVenueImage,
   isServableVenueImage,
@@ -39,4 +40,10 @@ export async function listPublicVenueRecords(): Promise<VenueRecord[] | null> {
     console.error("Failed to list public venues", err);
     return null;
   }
+}
+
+/** Approved venues for the sitemap, from a narrow query (no image JSON).
+ *  Throws if the DB is unavailable — `sitemap.ts` falls back to static pages. */
+export async function listPublicVenueSitemapEntries(): Promise<VenueSitemapEntry[]> {
+  return publicVenueSitemapEntries(await venueSitemapRows());
 }

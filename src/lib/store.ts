@@ -248,6 +248,35 @@ export async function topBookingOccasions(limit = 10): Promise<string[]> {
   return rows.map((r) => String((r as { occasion: string }).occasion));
 }
 
+/** Venue rows for the sitemap: id, timestamps and the public-filter fields
+ *  only — never the full `data` blob (images etc.). Throws on DB failure. */
+export async function venueSitemapRows(): Promise<
+  {
+    id: string;
+    updatedAt: string | Date | null;
+    status: string | null;
+    deleted: unknown;
+    createdAt: string | null;
+  }[]
+> {
+  const rows = await runQuery(
+    `select id,
+            updated_at,
+            data->>'status' as status,
+            data->'deleted' as deleted,
+            data->>'createdAt' as created_at
+       from venues
+      order by seq`,
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    updatedAt: (r.updated_at as string | Date | null) ?? null,
+    status: (r.status as string | null) ?? null,
+    deleted: r.deleted ?? null,
+    createdAt: (r.created_at as string | null) ?? null,
+  }));
+}
+
 /** Items waiting for an admin, counted in the database so only numbers travel
  *  (the sidebar polls this; never list whole tables for it). */
 export interface AdminWaitingCounts {

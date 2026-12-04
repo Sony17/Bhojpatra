@@ -18,6 +18,12 @@ import GalleryCoverflow from "@/components/sections/GalleryCoverflow";
 import BrandRibbon from "@/components/sections/BrandRibbon";
 import Testimonials from "@/components/sections/Testimonials";
 import PromoLeadCapture from "@/components/sections/PromoLeadCapture";
+import type { Metadata } from "next";
+
+// Old design test copy of the home page: keep it out of search entirely.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 // Featured brands and reviews are hidden for now (not removed): flip to true
 // to bring both back.

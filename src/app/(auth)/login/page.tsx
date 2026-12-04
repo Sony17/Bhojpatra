@@ -6,6 +6,7 @@ import { getSessionUser } from "@/lib/auth";
 export const metadata: Metadata = {
   title: "Log In — Bhojpatra",
   description: "Log in to your Bhojpatra account to manage your celebrations.",
+  robots: { index: false },
 };
 
 // Mirrors DASHBOARD_PATH in lib/session — that module is "use client", so its
