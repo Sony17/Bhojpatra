@@ -948,7 +948,7 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Catering",
     labelHi: "कैटरिंग",
-    href: "/landing/catering",
+    href: "/catering",
     hasDropdown: true,
     items: [
       { title: "Explore Caterers", titleHi: "कैटरर देखें", subtitle: "Browse, compare and book", subtitleHi: "देखें, तुलना करें और बुक करें", href: "/vendors", iconKey: "caterers" },
@@ -962,7 +962,7 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Venues",
     labelHi: "वेन्यू",
-    href: "/landing/venues",
+    href: "/event-venues",
     hasDropdown: true,
     items: [
       { title: "Explore Venues", titleHi: "वेन्यू देखें", subtitle: "All venues near you", subtitleHi: "आपके पास के सभी वेन्यू", href: "/venues", iconKey: "venue" },
@@ -974,11 +974,11 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "Baina & Gifts",
     labelHi: "बैना और गिफ्ट",
-    href: "/landing/baina-gifts",
+    href: "/baina-gifts",
     hasDropdown: true,
     items: [
       { title: "Baina Boxes", titleHi: "बैना बॉक्स", subtitle: "Traditional sweet boxes", subtitleHi: "पारंपरिक मिठाई के डिब्बे", href: "/baina-box", iconKey: "box" },
-      { title: "Gift Hampers", titleHi: "गिफ्ट हैम्पर", subtitle: "Weddings, festivals and family", subtitleHi: "शादी, त्योहार और परिवार", href: "/landing/baina-gifts", iconKey: "gift" },
+      { title: "Gift Hampers", titleHi: "गिफ्ट हैम्पर", subtitle: "Weddings, festivals and family", subtitleHi: "शादी, त्योहार और परिवार", href: "/baina-gifts", iconKey: "gift" },
       { title: "Bulk & Corporate", titleHi: "बल्क और कॉर्पोरेट", subtitle: "Large orders and enquiries", subtitleHi: "बड़े ऑर्डर और पूछताछ", href: "/contact?topic=baina", iconKey: "corporate" },
     ],
   },
@@ -997,7 +997,7 @@ export const headerNavLinks: typeof navLinks = [
   {
     label: "For Partners",
     labelHi: "पार्टनर के लिए",
-    href: "/landing/partners",
+    href: "/partners",
     hasDropdown: true,
     items: [
       { title: "Catering Vendor", titleHi: "कैटरिंग वेंडर", subtitle: "List your catering", subtitleHi: "अपनी कैटरिंग लिस्ट करें", href: "/vendor/register", iconKey: "vendor" },

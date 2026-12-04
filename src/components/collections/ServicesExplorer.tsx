@@ -20,12 +20,12 @@ function actionsFor(id: string, href: string, t: T) {
     case "venues":
       return {
         book: { href: "/venues", label: t("Book a Venue", "वेन्यू बुक करें"), short: t("Book", "बुक करें") },
-        explore: { href: "/landing/venues", label: t("Learn More", "और जानें") },
+        explore: { href: "/event-venues", label: t("Learn More", "और जानें") },
       };
     case "baina":
       return {
         book: { href: "/baina-box", label: t("Order Now", "अभी ऑर्डर करें"), short: t("Order", "ऑर्डर करें") },
-        explore: { href: "/landing/baina-gifts", label: t("Learn More", "और जानें") },
+        explore: { href: "/baina-gifts", label: t("Learn More", "और जानें") },
       };
     case "essentials":
       return {

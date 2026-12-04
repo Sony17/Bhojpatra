@@ -238,7 +238,8 @@ export default function Header({ links }: { links?: NavLink[] }) {
   const pathname = usePathname();
   const isHome = pathname === "/" || pathname === "/ui-backup";
   // Pages whose full-bleed hero runs up under the floating header (no gap).
-  const overlayHeader = isHome || pathname === "/catering";
+  const overlayHeader =
+    isHome || ["/catering", "/baina-gifts", "/event-venues", "/partners"].includes(pathname);
   const session = useSession();
   const [scrolled, setScrolled] = useState(false);
   const [visible, setVisible] = useState(true);

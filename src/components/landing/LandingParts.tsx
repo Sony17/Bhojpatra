@@ -1,14 +1,10 @@
-import Image from "next/image";
-import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight } from "@/components/icons";
-import { Button } from "@/components/ui";
+import type { ReactNode } from "react";
+
 
 /**
- * Shared building blocks for the /landing/* pages (Catering, Baina & Gifts,
- * Venues, Partners), so all four read as one family: the same hero (copy left,
- * photo fading in from the right on a soft cream wash), the same floating
- * feature strip, the same section titles and the same card language.
+ * Icons, the lotus mark and the card style shared by the landing pages
+ * (/catering, /baina-gifts, /event-venues, /partners). Page sections live in
+ * LandingKit.
  * Colours are the four brand hexes only (alpha for washes and shadows).
  */
 
@@ -178,150 +174,6 @@ export function Lotus({ className }: { className?: string }) {
       <path d="M22 17c-4-2-9-2-13 0M42 17c4-2 9-2 13 0" />
       <path d="M6 36h52" />
     </svg>
-  );
-}
-
-/** Fades the hero photo into the page: left edge on desktop, top/bottom on phone. */
-const fadeDesktop: CSSProperties = {
-  maskImage:
-    "linear-gradient(to right, transparent 0%, #000 34%), linear-gradient(to top, transparent 0%, #000 16%)",
-  WebkitMaskImage:
-    "linear-gradient(to right, transparent 0%, #000 34%), linear-gradient(to top, transparent 0%, #000 16%)",
-  maskComposite: "intersect",
-  WebkitMaskComposite: "source-in",
-};
-const fadeMobile: CSSProperties = {
-  maskImage: "linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%)",
-  WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%)",
-};
-
-function Chevron() {
-  return (
-    <svg {...stroke} className="h-3.5 w-3.5">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  );
-}
-
-export type LandingHeroProps = {
-  /** Breadcrumb label (service pages) — or an eyebrow line (partner page). */
-  crumb?: string;
-  eyebrow?: string;
-  line1: ReactNode;
-  line2: ReactNode;
-  sub: string;
-  subShort: string;
-  primary: { label: string; href: string };
-  secondary: { label: string; href: string; arrow?: boolean };
-  hero: string;
-  /** Phone: stack the CTAs full-width and centred (partner page). */
-  stackCtasOnPhone?: boolean;
-};
-
-export function LandingHero(p: LandingHeroProps) {
-  return (
-    <section className="relative overflow-hidden bg-[linear-gradient(100deg,rgba(240,208,158,0.22)_0%,rgba(255,255,255,0)_55%)]">
-      {/* Desktop photo: right 58%, fading in from the left */}
-      <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[58%] md:block" style={fadeDesktop}>
-        <Image src={p.hero} alt="" fill priority sizes="60vw" className="object-cover object-right" />
-      </div>
-
-      <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        {p.crumb && (
-          <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 pt-5 text-[13px] md:flex">
-            <Link href="/" className="hover:text-maroon">
-              Home
-            </Link>
-            <Chevron />
-            <span aria-current="page">{p.crumb}</span>
-          </nav>
-        )}
-
-        <div className="max-w-[540px] py-5 md:flex md:min-h-[400px] md:flex-col md:justify-center md:pb-16 md:pt-8">
-          {p.eyebrow && (
-            <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.22em] md:mb-3 md:text-[13px]">
-              {p.eyebrow}
-            </p>
-          )}
-          <h1 className="mb-3 font-sans text-[clamp(1.75rem,7.4vw,2.3rem)] font-bold leading-[1.1] tracking-tight text-balance md:mb-[18px] md:text-[clamp(2.3rem,3.9vw,3.3rem)]">
-            <span className="block text-ink">{p.line1}</span>
-            <span className="block text-maroon">{p.line2}</span>
-          </h1>
-          <p className="mb-5 max-w-[30em] text-[14.5px] leading-relaxed md:mb-7 md:text-[16.5px]">
-            <span className="hidden md:inline">{p.sub}</span>
-            <span className="md:hidden">{p.subShort}</span>
-          </p>
-          <div
-            className={
-              p.stackCtasOnPhone
-                ? "mx-auto flex w-full max-w-[300px] flex-col gap-2.5 md:mx-0 md:max-w-none md:flex-row md:gap-3.5"
-                : "flex flex-wrap gap-2.5 md:gap-3.5"
-            }
-          >
-            <Button
-              href={p.primary.href}
-              size="lg"
-              className="rounded-full!"
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-            >
-              {p.primary.label}
-            </Button>
-            <Button
-              href={p.secondary.href}
-              size="lg"
-              variant="secondary"
-              className="rounded-full! bg-white"
-              rightIcon={p.secondary.arrow ? <ArrowRight className="h-4 w-4" /> : undefined}
-            >
-              {p.secondary.label}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {/* Phone photo: full-bleed under the CTAs */}
-      <div className="relative aspect-[16/8] w-full md:hidden" style={fadeMobile}>
-        <Image src={p.hero} alt="" fill priority sizes="100vw" className="object-cover object-right" />
-      </div>
-    </section>
-  );
-}
-
-export type Feature = { icon: FeatureIcon; label: string; short: string };
-
-/**
- * Four-up strip floating over the hero's bottom edge. `row` puts the icon
- * beside a two-line label on desktop (partner page); default stacks it.
- */
-export function FeatureStrip({ features, row }: { features: Feature[]; row?: boolean }) {
-  return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-      <div className="relative z-[1] -mt-5 grid grid-cols-4 rounded-[14px] border border-cream/70 bg-white shadow-card md:-mt-11 md:rounded-[18px]">
-        {features.map((f, i) => (
-          <div
-            key={f.label}
-            className={`relative flex flex-col items-center gap-1.5 px-1 py-3 text-center text-[11.5px] leading-tight md:gap-3 md:px-3 md:py-[22px] md:text-[15px] ${
-              row ? "md:flex-row md:justify-center md:text-left" : ""
-            } ${i > 0 ? "before:absolute before:inset-y-[22%] before:left-0 before:w-px before:bg-cream" : ""}`}
-          >
-            <Icon name={f.icon} className="h-[22px] w-[22px] shrink-0 text-maroon md:h-[30px] md:w-[30px]" />
-            <span className="hidden md:inline">{f.label}</span>
-            <span className="md:hidden">{f.short}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Centred section title; `lines` adds the short rules either side. */
-export function SectionTitle({ children, lines }: { children: ReactNode; lines?: boolean }) {
-  return (
-    <h2 className={`mb-4 flex items-center justify-center gap-3 text-center font-sans font-bold ${lines ? "text-balance text-[1.08rem] sm:whitespace-nowrap" : "text-[1.3rem]"} leading-tight tracking-tight text-maroon sm:mb-6 sm:gap-5 sm:text-[2rem]`}>
-      {lines && <span aria-hidden className="h-px w-6 shrink-0 bg-maroon sm:w-12" />}
-      {children}
-      {lines && <span aria-hidden className="h-px w-6 shrink-0 bg-maroon sm:w-12" />}
-    </h2>
   );
 }
 

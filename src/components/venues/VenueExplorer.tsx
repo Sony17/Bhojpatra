@@ -106,19 +106,33 @@ function cateringMatches(v: VenueCatering | undefined, want: string) {
 export default function VenueExplorer({
   initialVenues,
   initialQuery = "",
+  initialFilters = {},
 }: {
   /** Pre-filled search from a ?q= deep link (e.g. homepage venue-type tiles). */
   initialQuery?: string;
+  /** Pre-set filters from a deep link (/venues?type=…&guests=…&budget=…&catering=…),
+   *  e.g. the /event-venues finder and tiles. Unknown values are ignored. */
+  initialFilters?: { type?: string; guests?: string; budget?: string; catering?: string };
   /** Server-read public venue records — the live catalogue paints on the
    *  first frame; without them the client fetches as before. */
   initialVenues?: VenueRecord[] | null;
 } = {}) {
   const { lang, t } = useLang();
   const [city, setCity] = useState<string>(ALL);
-  const [venueType, setVenueType] = useState<string>(ALL);
-  const [guests, setGuests] = useState<string>(ALL);
-  const [budget, setBudget] = useState<string>(ALL);
-  const [catering, setCatering] = useState<string>(ALL);
+  const [venueType, setVenueType] = useState<string>(() =>
+    POPULAR_TYPES.includes(initialFilters.type ?? "") || (initialFilters.type ?? "") in VENUE_TYPE_HI
+      ? (initialFilters.type as string)
+      : ALL,
+  );
+  const [guests, setGuests] = useState<string>(() =>
+    GUEST_BANDS.some((b) => b.value === initialFilters.guests) ? (initialFilters.guests as string) : ALL,
+  );
+  const [budget, setBudget] = useState<string>(() =>
+    BUDGET_BANDS.some((b) => b.value === initialFilters.budget) ? (initialFilters.budget as string) : ALL,
+  );
+  const [catering, setCatering] = useState<string>(() =>
+    (initialFilters.catering ?? "") in CATERING_LABEL ? (initialFilters.catering as string) : ALL,
+  );
   const [eventDate, setEventDate] = useState("");
   // Tagged with the date it answers, so a stale answer never filters a new date.
   const [bookedOnDate, setBookedOnDate] = useState<{ date: string; ids: Set<string> }>({

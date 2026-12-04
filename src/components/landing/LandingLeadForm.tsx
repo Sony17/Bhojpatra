@@ -1,11 +1,26 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useLang } from "@/lib/i18n";
 import { isValidPhone } from "@/lib/validate";
 import { Button, Card, Field, Input, Textarea } from "@/components/ui";
 
 type Status = "idle" | "submitting" | "success" | "error";
+
+/** A landing page's finder bar fires this with its picks; the form copies
+ *  them into the note so the visitor only adds a name and number. */
+export const PREFILL_EVENT = "landing:prefill";
+
+/** Ad-network tags kept with the enquiry, so the team can tell campaigns apart
+ *  now that ad clicks land on the regular landing pages. */
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "gclid", "fbclid"];
+
+function campaignTags(): string {
+  const p = new URLSearchParams(window.location.search);
+  return UTM_KEYS.filter((k) => p.get(k))
+    .map((k) => `${k}=${p.get(k)?.slice(0, 80)}`)
+    .join(" ");
+}
 
 /**
  * Compact "call me back" enquiry for the ad and /landing/* pages.
@@ -39,6 +54,15 @@ export default function LandingLeadForm({
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (typeof detail === "string" && detail) setNote(detail);
+    };
+    window.addEventListener(PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(PREFILL_EVENT, onPrefill);
+  }, []);
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (status === "submitting") return;
@@ -62,7 +86,7 @@ export default function LandingLeadForm({
           name: name.trim(),
           phone,
           subject,
-          message: [context, note.trim()].filter(Boolean).join(" — "),
+          message: [context, note.trim(), campaignTags()].filter(Boolean).join(" — "),
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };

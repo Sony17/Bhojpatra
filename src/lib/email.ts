@@ -535,8 +535,7 @@ export async function sendLeadAlert(lead: Lead): Promise<void> {
   // These key on a `cb:` / `venue:` / `feast:` +phone sentinel rather than a
   // real address, so none of them shows an "Email" row (a feast lead's real
   // email, when given, rides in its note).
-  const isAd = lead.source.startsWith("ad-");
-  const phoneKeyed = isCallback || isVenue || isFeast || isAd;
+  const phoneKeyed = isCallback || isVenue || isFeast;
   await sendAlert({
     subject: isCallback
       ? `Callback requested — +91 ${lead.phone}`
@@ -544,18 +543,14 @@ export async function sendLeadAlert(lead: Lead): Promise<void> {
         ? `Venue enquiry (${lead.topic || "follow-up"}) — +91 ${lead.phone}`
         : isFeast
           ? `Feast 2027 interest — +91 ${lead.phone}`
-          : isAd
-            ? `${lead.topic || "Ad enquiry"} — +91 ${lead.phone}`
-            : `New lead — ${lead.email || lead.phone}`,
+          : `New lead — ${lead.email || lead.phone}`,
     heading: isCallback
       ? "Callback requested (call within 10 mins)"
       : isVenue
         ? "Venue enquiry — customer wants to be contacted"
         : isFeast
           ? "Feast 2027 waitlist — new interest registered"
-          : isAd
-            ? "Ad landing page — customer asked for a callback"
-            : "New lead / enquiry",
+          : "New lead / enquiry",
     fields: [
       ...(phoneKeyed ? [] : [{ label: "Email", value: lead.email || "—" }]),
       { label: "Phone", value: lead.phone || "—" },

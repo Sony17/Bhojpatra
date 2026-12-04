@@ -1,101 +1,124 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowRight } from "@/components/icons";
 import { Button } from "@/components/ui";
 import CateringFinder from "@/components/landing/CateringFinder";
-import { Icon, Lotus, SectionTitle, cardBase, type FeatureIcon } from "@/components/landing/LandingParts";
+import CircleRail from "@/components/landing/CircleRail";
+import { Icon, type FeatureIcon } from "@/components/landing/LandingParts";
 import { packages } from "@/lib/data";
 import CmsTierPrice from "@/components/landing/CmsTierPrice";
+import BhojpatraWorld from "@/components/landing/BhojpatraWorld";
+import CateringWays, { SpecialButton } from "@/components/landing/CateringWays";
 
 /**
- * /landing/catering — the full catering landing page: hero, caterer finder,
- * service types, occasions + service styles, cuisines + custom menu, live
- * counters, packages + dietary needs, why us + how it works, closing banner.
+ * /catering — compact, food-app style catering landing (the fine-tuned
+ * original; /landing/catering forwards here).
  *
- * Photos are crops of the approved mockup in /public/landing/catering. Package
- * cards read the real tiers from lib/data (never invented prices). Brand
- * colours only; on phones every two-up panel stacks and wide rows scroll.
+ * Built like a food-delivery app (Swiggy / Zomato): on phones a clear photo
+ * sits on top with the copy under it, then one search pill, filter pills, and
+ * left-aligned rails ("title · See all"). EVERY section is a single sideways
+ * row — swipe on phones, arrow buttons on desktop — so the page stays short
+ * (≈2 phone screens of scroll, not 5). Service styles + diets became the
+ * filter-pill row; how-it-works folded into the trust line.
+ *
+ * Photos are the HD (_hd) crops in /public/landing/catering; the hero is a
+ * full-resolution crop of /hero-slides/catering-copper.jpg. Package
+ * cards read the real tiers from lib/data, priced through CmsTierPrice (the same
+ * admin override /book applies, so the two never disagree), and lead
+ * with the per-plate rate. Brand colours only.
  */
 
 const img = (n: string) => `/landing/catering/${n}.jpg`;
 const FIND = "/vendors";
 const QUOTE = "/contact";
 
-const heroFade: CSSProperties = {
-  maskImage: "linear-gradient(to right, transparent 0%, #000 30%), linear-gradient(to top, transparent 0%, #000 14%)",
-  WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 30%), linear-gradient(to top, transparent 0%, #000 14%)",
-  maskComposite: "intersect",
-  WebkitMaskComposite: "source-in",
-};
-
 const SERVICES = [
-  { t: "Full-Service Catering", d: "End-to-end food planning, preparation, setup and service.", i: "svc_full", href: "/vendors?category=full-catering" },
-  { t: "Buffet Packages", d: "Curated buffet spreads for every guest count and budget.", i: "svc_buffet", href: "/service-packages" },
-  { t: "Live Food Counters", d: "Freshly prepared food at live stations.", i: "svc_live", href: "/book/stall" },
-  { t: "Food Stalls", d: "Individual food stalls with popular snacks and cuisines.", i: "svc_stalls", href: "/vendors?category=single-stall" },
-  { t: "Desserts & Mithai", d: "Traditional sweets, desserts and signature treats.", i: "svc_desserts", href: "/vendors?q=sweet" },
-  { t: "Beverage Stations", d: "Mocktails, juices, tea, coffee and welcome drinks.", i: "svc_bev", href: "/vendors?q=beverage" },
+  { t: "Full Catering", i: "svc_full_hd", href: "/vendors?category=full-catering" },
+  { t: "Buffet Packages", i: "svc_buffet_hd", href: "/service-packages" },
+  { t: "Live Counters", i: "svc_live_hd", href: "/book/stall" },
+  { t: "Food Stalls", i: "svc_stalls_hd", href: "/vendors?category=single-stall" },
+  { t: "Desserts & Mithai", i: "svc_desserts_hd", href: "/vendors?q=sweet" },
+  { t: "Beverages", i: "svc_bev_hd", href: "/vendors?q=beverage" },
+];
+
+/** Who cooks — the home page's "Food Brands" group, each with its own listing. */
+const u = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&h=750&q=80`;
+const BRANDS = [
+  { t: "Multi-Brand Caterers", s: "Trusted brands, one feast", i: u("1555244162-803834f70033"), href: "/vendors?category=full-catering&q=Multi" },
+  { t: "Speciality Caterers", s: "Masters of one cuisine", i: u("1633945274405-b6c8069047b0"), href: "/vendors?category=full-catering&q=Speciality" },
+  { t: "Restaurant Partners", s: "Your favourite restaurants", i: u("1414235077428-338989a2e8c0"), href: "/vendors?category=full-catering&q=Restaurant" },
+  { t: "Catering Brands", s: "Menus, setup & service", i: u("1600891964599-f61ba0e24092"), href: "/vendors?category=full-catering" },
 ];
 
 const OCCASIONS = [
-  ["Wedding", "occ_wedding"], ["Engagement", "occ_engagement"], ["Sangeet", "occ_sangeet"], ["Mehendi", "occ_mehendi"], ["Haldi", "occ_haldi"],
-  ["Birthday", "occ_birthday"], ["Anniversary", "occ_anniversary"], ["Corporate", "occ_corporate"], ["Social & Family", "occ_social"],
-];
-
-const STYLES: { t: string; d: string; i: FeatureIcon }[] = [
-  { t: "Buffet", d: "Self-service food arrangement", i: "cloche" },
-  { t: "Plated Service", d: "Individual meals served at tables", i: "plate" },
-  { t: "Thali Service", d: "Complete meal in a traditional style", i: "thali" },
-  { t: "Live Stations", d: "Food prepared fresh at the event", i: "flame" },
-  { t: "Food Stalls", d: "Dedicated counters for specific items", i: "stall" },
-  { t: "Family Style", d: "Shared dishes at dining tables", i: "family" },
-  { t: "Butler Service", d: "Staff serve food to guests", i: "butler" },
-  { t: "Full-Service", d: "Food, staff, setup and service management", i: "badge" },
+  ["Wedding", "occ_wedding_hd"], ["Engagement", "occ_engagement_hd"], ["Sangeet", "occ_sangeet_hd"], ["Mehendi", "occ_mehendi_hd"], ["Haldi", "occ_haldi_hd"],
+  ["Birthday", "occ_birthday_hd"], ["Anniversary", "occ_anniversary_hd"], ["Corporate", "occ_corporate_hd"], ["Social & Family", "occ_social_hd"],
 ];
 
 const CUISINES = [
-  ["North Indian", "cu_north"], ["Awadhi", "cu_awadhi"], ["Mughlai", "cu_mughlai"], ["South Indian", "cu_south"], ["Rajasthani", "cu_rajasthani"], ["Chinese", "cu_chinese"],
-  ["Italian", "cu_italian"], ["Continental", "cu_continental"], ["Street Food", "cu_street"], ["Asian", "cu_asian"], ["Fusion", "cu_fusion"], ["Gujarati", "cu_gujarati"],
+  ["North Indian", "cu_north_hd"], ["Awadhi", "cu_awadhi_hd"], ["Mughlai", "cu_mughlai_hd"], ["South Indian", "cu_south_hd"], ["Rajasthani", "cu_rajasthani_hd"], ["Chinese", "cu_chinese_hd"],
+  ["Italian", "cu_italian_hd"], ["Continental", "cu_continental_hd"], ["Street Food", "cu_street_hd"], ["Asian", "cu_asian_hd"], ["Fusion", "cu_fusion_hd"], ["Gujarati", "cu_gujarati_hd"],
 ];
 
 const COUNTERS = [
-  ["Chaat", "lc_chaat"], ["Tandoor", "lc_tandoor"], ["Dosa", "lc_dosa"], ["Pasta", "lc_pasta"], ["Chinese", "lc_chinese"], ["Pizza", "lc_pizza"],
-  ["BBQ & Grill", "lc_bbq"], ["Jalebi", "lc_jalebi"], ["Kulfi", "lc_kulfi"], ["Waffles", "lc_waffles"], ["Mocktails", "lc_mocktails"], ["Tea & Coffee", "lc_tea"],
+  ["Chaat", "lc_chaat_hd"], ["Tandoor", "lc_tandoor_hd"], ["Dosa", "lc_dosa_hd"], ["Pasta", "lc_pasta_hd"], ["Chinese", "lc_chinese_hd"], ["Pizza", "lc_pizza_hd"],
+  ["BBQ & Grill", "lc_bbq_hd"], ["Jalebi", "lc_jalebi_hd"], ["Kulfi", "lc_kulfi_hd"], ["Waffles", "lc_waffles_hd"], ["Mocktails", "lc_mocktails_hd"], ["Tea & Coffee", "lc_tea_hd"],
 ];
 
-const DIETS: { t: string; i: FeatureIcon }[] = [
-  { t: "Vegetarian", i: "leaf" }, { t: "Non-Vegetarian", i: "drumstick" }, { t: "Jain Food", i: "hand" }, { t: "Satvik Food", i: "flame" },
-  { t: "Vegan", i: "sprout" }, { t: "No Onion & No Garlic", i: "garlic" }, { t: "Gluten-Free", i: "wheat" }, { t: "Allergy-Friendly", i: "shield" },
+/** Filter pills under the search — diets link to the caterer list's diet filter. */
+const PILLS: { t: string; i: FeatureIcon; href: string }[] = [
+  { t: "Pure Veg", i: "leaf", href: "/vendors?diet=Veg" },
+  { t: "Non-Veg", i: "drumstick", href: "/vendors?diet=Non-Veg" },
+  { t: "Jain", i: "hand", href: "/vendors?diet=Veg" },
+  { t: "Live Stations", i: "flame", href: "/book/stall" },
+  { t: "Food Stalls", i: "stall", href: "/vendors?category=single-stall" },
+  { t: "Buffet", i: "cloche", href: "/service-packages" },
+  { t: "Full Catering", i: "badge", href: "/vendors?category=full-catering" },
 ];
 
-const WHY: { t: string; d: string; i: FeatureIcon }[] = [
-  { t: "Verified Partners", d: "Trusted & reviewed caterers", i: "shield" },
-  { t: "Multiple Choices", d: "Cuisines, menus & service styles", i: "heart" },
-  { t: "Transparent Pricing", d: "Compare per-plate rates & inclusions", i: "rupee" },
-  { t: "Custom Menus", d: "Personalise to your taste & budget", i: "menu" },
-  { t: "Booking Support", d: "End-to-end assistance & coordination", i: "headset" },
-];
-
-const STEPS = ["Tell Us About Your Event", "Explore & Compare Caterers", "Arrange Food Tasting", "Confirm Your Booking"];
-
-/** White rounded panel with a left-aligned title — the mockup's section box. */
-function Panel({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
+/** Left-aligned section header with an optional "See all" link — food-app style. */
+function Rail({ title, sub, href, children }: { title: string; sub?: string; href?: string; children: ReactNode }) {
   return (
-    <section className={`min-w-0 rounded-[18px] border border-cream/70 bg-white p-4 shadow-card sm:p-5 ${className}`}>
-      <h2 className="mb-4 font-sans text-[1.25rem] font-bold leading-tight tracking-tight text-maroon sm:text-[1.45rem]">{title}</h2>
+    <section className="pt-5 sm:pt-8">
+      <div className="mb-2.5 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="font-sans text-[1.05rem] font-bold leading-tight tracking-tight text-ink sm:text-[1.35rem]">{title}</h2>
+          {sub && <p className="mt-0.5 text-[12px] leading-snug sm:text-[13.5px]">{sub}</p>}
+        </div>
+        {href && (
+          <Link href={href} className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-full text-[13px] font-semibold text-maroon">
+            See all <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
+      </div>
       {children}
     </section>
   );
 }
 
-function PhotoTile({ label, image, href, ratio = "16 / 10", small = false }: { label: string; image: string; href: string; ratio?: string; small?: boolean }) {
+/** Circle photo + label (services, cuisines): ~4½ per phone screen, 7 on desktop. */
+function Circle({ label, image, href }: { label: string; image: string; href: string }) {
   return (
-    <Link href={href} className={`focus-ring group flex flex-col overflow-hidden ${cardBase}`}>
-      <span className="relative block w-full overflow-hidden" style={{ aspectRatio: ratio }}>
-        <Image src={image} alt="" fill sizes="(min-width:1024px) 180px, 40vw" className="object-cover transition duration-300 group-hover:scale-[1.05]" />
+    <Link
+      href={href}
+      className="focus-ring group flex w-[76px] shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl text-center sm:w-[110px] lg:w-[calc((100%-6*1.75rem)/7)] lg:gap-2.5"
+    >
+      <span className="relative block aspect-square w-full overflow-hidden rounded-full shadow-card ring-2 ring-cream">
+        <Image src={image} alt="" fill quality={90} sizes="(min-width:1024px) 160px, (min-width:640px) 110px, 76px" className="object-cover transition duration-300 group-hover:scale-[1.06]" />
       </span>
-      <span className={`px-1 py-2 text-center font-semibold leading-tight text-maroon ${small ? "text-[12px] lg:text-[11.5px]" : "text-[12.5px] sm:text-[13.5px]"}`}>{label}</span>
+      <span className="text-[12px] font-semibold leading-tight sm:text-[13.5px] lg:text-[15px]">{label}</span>
+    </Link>
+  );
+}
+
+/** Photo card with the label on a short black fade (occasions, live counters). */
+function Tile({ label, image, href, size }: { label: string; image: string; href: string; size: string }) {
+  return (
+    <Link href={href} className={`focus-ring group relative block shrink-0 snap-start overflow-hidden rounded-[14px] shadow-card ${size}`}>
+      <Image src={image} alt="" fill quality={90} sizes="(min-width:1024px) 200px, 140px" className="object-cover transition duration-300 group-hover:scale-[1.06]" />
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-[linear-gradient(to_top,rgba(0,0,0,0.78),rgba(0,0,0,0))]" />
+      <span className="absolute inset-x-2 bottom-1.5 text-[12px] font-bold leading-tight text-white sm:bottom-2 sm:text-[14px]">{label}</span>
     </Link>
   );
 }
@@ -104,243 +127,197 @@ export default function CateringLanding() {
   const tiers = packages.filter((p) => ["silver", "gold", "platinum", "custom"].includes(p.id));
 
   return (
-    <div className="bg-white pb-12 text-ink sm:pb-16">
+    <div className="bg-white pb-8 text-ink sm:pb-12">
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-[linear-gradient(100deg,rgba(240,208,158,0.22)_0%,rgba(255,255,255,0)_55%)]">
-        <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] md:block" style={heroFade}>
-          <Image src={img("hero")} alt="" fill priority sizes="60vw" className="object-cover object-center" />
-        </div>
-        <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6">
-          <div className="max-w-[560px] py-6 md:pb-20 md:pt-12">
-            <p className="mb-2 text-[11.5px] font-semibold uppercase tracking-[0.22em] text-maroon md:text-[13px]">Catering Services</p>
-            <h1 className="mb-3 font-sans text-[clamp(1.9rem,7.4vw,2.4rem)] font-bold leading-[1.08] tracking-tight text-maroon md:text-[clamp(2.4rem,4vw,3.4rem)]">
-              Catering for
-              <br />
-              Every Celebration
+      <section className="pt-[calc(76px+var(--safe-top))] md:bg-[linear-gradient(100deg,rgba(240,208,158,0.25)_0%,rgba(255,255,255,0)_60%)] md:pt-[calc(88px+var(--safe-top))]">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-3 px-4 sm:px-6 md:grid-cols-[1fr_1.05fr] md:gap-10 md:pb-14">
+          {/* Photo first on phones (clear, no overlay), right column on desktop */}
+          <div className="relative aspect-[16/9] overflow-hidden rounded-[18px] shadow-card md:order-2 md:aspect-[14/9] md:rounded-[24px]">
+            <Image src={img("hero_hd")} alt="Copper chafing dishes on a wedding buffet" fill priority quality={90} sizes="(min-width:768px) 600px, 100vw" className="object-cover object-[60%_center]" />
+          </div>
+          <div className="md:order-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-maroon md:mb-2 md:text-[12.5px] md:tracking-[0.22em]">Catering Services</p>
+            <h1 className="mt-0.5 text-balance font-sans text-[1.45rem] font-bold leading-[1.12] tracking-tight text-ink md:mb-3 md:text-[clamp(2.2rem,3.6vw,3rem)] md:leading-[1.08] md:text-maroon">
+              Catering for Every Celebration
             </h1>
-            <p className="mb-5 max-w-[32em] text-[14.5px] leading-relaxed md:text-[16px]">
-              From intimate family gatherings to grand weddings, discover trusted caterers, curated menus, live food counters and complete catering services.
+            <p className="mt-1 text-[13px] leading-snug md:mb-5 md:max-w-[30em] md:text-[15.5px] md:leading-relaxed">
+              Single brand stalls, multi-brand feasts &amp; Bhojpatra Specials<span className="hidden md:inline"> — verified food brands, one order, one payment</span>.
             </p>
-            <ul className="mb-6 flex flex-wrap gap-x-6 gap-y-3 text-[13px] leading-tight">
-              {([["shield", "Verified", "Caterers"], ["cloche", "Custom", "Menus"], ["chef", "Live Food", "Experiences"]] as const).map(([i, a, b]) => (
-                <li key={a} className="flex items-center gap-2">
-                  <Icon name={i} className="h-7 w-7 text-maroon" />
-                  <span>
-                    {a}
-                    <br />
-                    {b}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex flex-wrap gap-3">
-              <Button href={FIND} size="lg" className="rounded-full!" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Find Caterers
+            <div className="hidden flex-wrap gap-3 md:flex">
+              <Button href="/book" size="lg" className="rounded-full!" rightIcon={<ArrowRight className="h-4 w-4" />}>
+                Plan Your Feast
               </Button>
-              <Button href={QUOTE} size="lg" variant="secondary" className="rounded-full! bg-white">
-                Get a Quote
-              </Button>
+              <SpecialButton className="focus-ring inline-flex items-center gap-2 rounded-full border border-maroon bg-white px-6 text-[15px] font-semibold text-maroon transition hover:bg-maroon hover:text-white">
+                Bhojpatra Special
+              </SpecialButton>
             </div>
           </div>
-        </div>
-        <div className="relative aspect-[16/8] w-full md:hidden">
-          <Image src={img("hero")} alt="" fill priority sizes="100vw" className="object-cover" />
         </div>
       </section>
 
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-        {/* ── Finder ───────────────────────────────────────────── */}
-        <div className="-mt-4 md:-mt-12">
+        {/* ── Search + filter pills ────────────────────────────── */}
+        <div className="mt-3 md:-mt-7">
           <CateringFinder />
         </div>
+        <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:justify-center lg:px-0 [&::-webkit-scrollbar]:hidden">
+          {PILLS.map((p) => (
+            <Link
+              key={p.t}
+              href={p.href}
+              className="focus-ring inline-flex shrink-0 items-center gap-1.5 rounded-full border border-cream bg-white px-3 py-1.5 text-[12.5px] font-semibold leading-tight shadow-card transition hover:border-maroon hover:text-maroon"
+            >
+              <Icon name={p.i} className="h-4 w-4 shrink-0 text-maroon" />
+              {p.t}
+            </Link>
+          ))}
+        </div>
 
-        {/* ── Everything you need ──────────────────────────────── */}
-        <section className="pt-9 sm:pt-12">
-          <SectionTitle lines>Everything You Need for a Perfect Food Experience</SectionTitle>
-          <p className="-mt-2 mb-5 text-center text-[14px] sm:-mt-3 sm:text-[15px]">Choose from complete catering solutions to individual food experiences.</p>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
+        {/* ── The three ways to book (home page concept) ────────── */}
+        <Rail title="Choose how you feast" sub="Three ways to book food with Bhojpatra">
+          <CateringWays />
+        </Rail>
+
+        {/* ── What are you looking for? ────────────────────────── */}
+        <Rail title="What are you looking for?" href={FIND}>
+          <CircleRail gap="gap-3.5 sm:gap-5 lg:gap-7">
             {SERVICES.map((s) => (
-              <Link key={s.t} href={s.href} className={`focus-ring group flex w-[46%] shrink-0 snap-start flex-col overflow-hidden sm:w-[30%] lg:w-auto ${cardBase}`}>
-                <span className="relative block aspect-[16/10] w-full overflow-hidden">
-                  <Image src={img(s.i)} alt="" fill sizes="(min-width:1024px) 190px, 46vw" className="object-cover transition duration-300 group-hover:scale-[1.05]" />
-                </span>
-                <span className="flex flex-1 flex-col items-center px-2.5 pb-3 pt-2.5 text-center">
-                  <span className="text-[15px] font-bold leading-tight text-maroon">{s.t}</span>
-                  <span className="mt-1 text-[12px] leading-snug">{s.d}</span>
+              <Circle key={s.t} label={s.t} image={img(s.i)} href={s.href} />
+            ))}
+          </CircleRail>
+        </Rail>
+
+        {/* ── Food brands ──────────────────────────────────────── */}
+        <Rail title="Food brands on Bhojpatra" sub="Verified caterers, speciality cooks & restaurants" href="/vendors?category=full-catering">
+          <CircleRail gap="gap-2.5 sm:gap-3 lg:gap-4">
+            {BRANDS.map((b) => (
+              <Link
+                key={b.t}
+                href={b.href}
+                className="focus-ring group relative block aspect-[4/5] w-[140px] shrink-0 snap-start overflow-hidden rounded-[14px] shadow-card sm:w-[170px] lg:w-[calc((100%-3*1rem)/4)] lg:aspect-[16/10]"
+              >
+                <Image src={b.i} alt="" fill sizes="(min-width:1024px) 300px, 170px" className="object-cover transition duration-300 group-hover:scale-[1.06]" />
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-[linear-gradient(to_top,rgba(0,0,0,0.85),rgba(0,0,0,0))]" />
+                <span className="absolute inset-x-2.5 bottom-2.5 text-white">
+                  <span className="block text-[13px] font-bold leading-tight sm:text-[15px]">{b.t}</span>
+                  <span className="mt-0.5 block text-[11px] leading-snug text-cream sm:text-[12.5px]">{b.s}</span>
                 </span>
               </Link>
             ))}
-          </div>
-        </section>
+          </CircleRail>
+        </Rail>
 
-        {/* ── Occasions | Service styles ───────────────────────── */}
-        <div className="grid gap-5 pt-8 lg:grid-cols-[1.05fr_1fr]">
-          <Panel title="Food Arrangements for Every Occasion">
-            <div className="flex flex-wrap justify-center gap-2.5">
-              {OCCASIONS.map(([t, i]) => (
-                <div key={t} className="w-[calc((100%-1.25rem)/3)] sm:w-[calc((100%-2.5rem)/5)]">
-                  <PhotoTile label={t} image={img(i)} href={FIND} ratio="16 / 9" />
-                </div>
-              ))}
-            </div>
-          </Panel>
-          <Panel title="Choose Your Food Service Style">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {STYLES.map((s) => (
-                <div key={s.t} className="flex flex-col items-center rounded-[14px] border border-cream/70 bg-white px-2 py-3 text-center shadow-card">
-                  <Icon name={s.i} className="h-7 w-7 text-maroon" />
-                  <span className="mt-1.5 text-[13.5px] font-bold leading-tight text-maroon">{s.t}</span>
-                  <span className="mt-0.5 text-[11.5px] leading-snug">{s.d}</span>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
+        {/* ── Occasions ────────────────────────────────────────── */}
+        <Rail title="Catering by occasion" href={FIND}>
+          <CircleRail gap="gap-2.5 sm:gap-3 lg:gap-4">
+            {OCCASIONS.map(([t, i]) => (
+              <Tile key={t} label={t} image={img(i)} href={FIND} size="aspect-[4/5] w-[112px] sm:w-[140px] lg:w-[calc((100%-6*1rem)/7)]" />
+            ))}
+          </CircleRail>
+        </Rail>
 
-        {/* ── Cuisines | Build your menu ───────────────────────── */}
-        <div className="grid gap-5 pt-5 lg:grid-cols-[1.05fr_1fr]">
-          <Panel title="Explore by Cuisine">
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-              {CUISINES.map(([t, i]) => (
-                <PhotoTile key={t} label={t} image={img(i)} href={`/vendors?cuisine=${encodeURIComponent(t)}`} ratio="2 / 1" small />
-              ))}
-            </div>
-          </Panel>
-          <Panel title="Build Your Perfect Menu">
-            <div className="grid items-center gap-5 sm:grid-cols-[1fr_1.1fr]">
-              <div className="relative aspect-[5/4] w-full overflow-hidden rounded-[14px]">
-                <Image src={img("menu_thali")} alt="A full thali of curated dishes" fill sizes="(min-width:1024px) 260px, 90vw" className="object-cover" />
-              </div>
-              <div>
-                <ul className="space-y-2.5 text-[14px]">
-                  {["Choose dishes from multiple cuisines", "Add live counters and food stalls", "Select your service style", "Get a customised quote"].map((p) => (
-                    <li key={p} className="flex items-center gap-2.5">
-                      <Icon name="check" className="h-[18px] w-[18px] shrink-0 text-maroon" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-                <Button href={QUOTE} size="lg" className="mt-5 w-full rounded-full!" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  Create My Custom Menu
-                </Button>
-              </div>
-            </div>
-          </Panel>
-        </div>
-
-        {/* ── Live counters (red band) ─────────────────────────── */}
-        <section className="mt-6 overflow-hidden rounded-[18px] bg-maroon shadow-pop">
-          <div className="px-5 pb-3 pt-5 text-white sm:px-7">
-            <h2 className="font-sans text-[1.35rem] font-bold leading-tight sm:text-[1.75rem]">Popular Live Food Counters</h2>
-            <p className="mt-1 text-[13px] sm:text-[14px]">Add a little theatre to your food with live cooking experiences.</p>
-          </div>
-          <div className="bg-white px-3 py-3 sm:px-4">
-            <div className="-mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4 lg:mx-0 lg:grid lg:grid-cols-12 lg:overflow-visible lg:px-0">
-              {COUNTERS.map(([t, i]) => (
-                <div key={t} className="w-[26%] shrink-0 snap-start sm:w-[16%] lg:w-auto">
-                  <PhotoTile label={t} image={img(i)} href="/book/stall" ratio="4 / 3" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ── Packages | Dietary ───────────────────────────────── */}
-        <div className="grid gap-5 pt-6 lg:grid-cols-[1.45fr_1fr]">
-          <Panel title="Catering Packages for Every Celebration">
-            <div className="-mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0">
-              {tiers.map((p) => (
-                <div key={p.id} className="flex w-[44%] shrink-0 snap-start flex-col rounded-[14px] border border-cream/70 bg-white p-3 shadow-card sm:w-[30%] lg:w-auto">
-                  <p className="text-center text-[15px] font-bold leading-tight text-maroon">{p.name}</p>
-                  <p className="mt-0.5 text-center text-[11.5px] leading-tight">{p.tagline}</p>
-                  <ul className="mt-3 flex-1 space-y-1.5 text-[11.5px] leading-snug">
-                    {(p.differentiator ?? []).slice(0, 3).map((f) => (
-                      <li key={f} className="flex gap-1.5">
-                        <Icon name="check" className="mt-px h-3.5 w-3.5 shrink-0 text-maroon" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-3 text-[11px]">{p.id === "custom" ? "Priced per stall" : "Starting from"}</p>
-                  <p className="text-[17px] font-bold leading-tight text-maroon">
-                    {p.id === "custom" ? "Stall rate" : <CmsTierPrice id={p.id} fallback={p.price} />}
-                    <span className="text-[11.5px] font-semibold"> {p.unit}</span>
-                  </p>
-                </div>
-              ))}
-              <div className="flex w-[44%] shrink-0 snap-start flex-col rounded-[14px] border border-cream/70 bg-white p-3 shadow-card sm:w-[30%] lg:w-auto">
-                <p className="text-center text-[15px] font-bold leading-tight text-maroon">Custom Package</p>
-                <p className="mt-0.5 text-center text-[11.5px] leading-tight">Made to your requirements</p>
-                <ul className="mt-3 flex-1 space-y-1.5 text-[11.5px] leading-snug">
-                  {["Choose your menu", "Select service style", "Add-on experiences"].map((f) => (
-                    <li key={f} className="flex gap-1.5">
+        {/* ── Packages ─────────────────────────────────────────── */}
+        <Rail title="Multi-Brand Feast packages" sub="Start from a package, then build your menu" href="/service-packages">
+          <CircleRail gap="gap-2.5 sm:gap-3">
+            {tiers.map((p) => (
+              <Link
+                key={p.id}
+                href={p.id === "custom" ? "/book/stall" : "/service-packages"}
+                className="focus-ring group flex w-[168px] shrink-0 snap-start flex-col rounded-[14px] border border-cream bg-white p-3 shadow-card transition hover:-translate-y-0.5 hover:shadow-pop sm:w-[200px] lg:w-[calc((100%-4*0.75rem)/5)]"
+              >
+                <p className="text-[15px] font-bold leading-tight text-maroon">{p.name}</p>
+                <p className="mt-0.5 line-clamp-1 text-[11.5px] leading-snug">{p.tagline}</p>
+                <ul className="mt-2 flex-1 space-y-1 text-[11.5px] leading-snug">
+                  {(p.differentiator ?? []).slice(0, 2).map((f) => (
+                    <li key={f} className="flex gap-1">
                       <Icon name="check" className="mt-px h-3.5 w-3.5 shrink-0 text-maroon" />
-                      {f}
+                      <span className="line-clamp-2 min-w-0">{f}</span>
                     </li>
                   ))}
                 </ul>
-                <Link href={QUOTE} className="focus-ring mt-3 rounded-lg bg-maroon px-2 py-2 text-center text-[12px] font-semibold text-white">
-                  Get a Custom Quote
-                </Link>
-              </div>
-            </div>
-          </Panel>
-          <Panel title="Dietary & Special Requirements">
-            <div className="grid grid-cols-4 gap-2.5">
-              {DIETS.map((d) => (
-                <div key={d.t} className="flex flex-col items-center justify-center gap-1.5 rounded-[14px] border border-cream/70 bg-white px-1 py-3 text-center shadow-card">
-                  <Icon name={d.i} className="h-7 w-7 text-maroon" />
-                  <span className="text-[11.5px] font-semibold leading-tight">{d.t}</span>
-                </div>
-              ))}
-            </div>
-          </Panel>
-        </div>
+                <p className="mt-2 border-t border-dashed border-cream pt-2 text-[17px] font-bold leading-tight">
+                  {p.id === "custom" ? "Per stall" : <CmsTierPrice id={p.id} fallback={p.price} />}
+                  {p.id !== "custom" && <span className="text-[11.5px] font-semibold"> {p.unit}</span>}
+                </p>
+              </Link>
+            ))}
+            <Link
+              href={QUOTE}
+              className="focus-ring flex w-[168px] shrink-0 snap-start flex-col justify-between rounded-[14px] bg-maroon p-3 text-white shadow-card transition hover:-translate-y-0.5 hover:shadow-pop sm:w-[200px] lg:w-[calc((100%-4*0.75rem)/5)]"
+            >
+              <span>
+                <span className="block text-[15px] font-bold leading-tight">Custom Menu</span>
+                <span className="mt-1 block text-[11.5px] leading-snug">Your dishes, service style &amp; add-ons — quoted for you.</span>
+              </span>
+              <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold">
+                Get a quote <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          </CircleRail>
+        </Rail>
 
-        {/* ── Why | How ────────────────────────────────────────── */}
-        <div className="grid gap-5 pt-5 lg:grid-cols-[1.45fr_1fr]">
-          <Panel title="Why Choose Bhojpatra?">
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {WHY.map((w) => (
-                <li key={w.t} className="flex items-start gap-2">
-                  <Icon name={w.i} className="h-7 w-7 shrink-0 text-maroon" />
-                  <span>
-                    <span className="block text-[12.5px] font-bold leading-tight text-maroon">{w.t}</span>
-                    <span className="mt-0.5 block text-[11.5px] leading-snug">{w.d}</span>
-                  </span>
+        {/* ── Cuisines ─────────────────────────────────────────── */}
+        <Rail title="Explore by cuisine" href={FIND}>
+          <CircleRail gap="gap-3.5 sm:gap-5 lg:gap-7">
+            {CUISINES.map(([t, i]) => (
+              <Circle key={t} label={t} image={img(i)} href={`/vendors?cuisine=${encodeURIComponent(t)}`} />
+            ))}
+          </CircleRail>
+        </Rail>
+
+        {/* ── Live counters ────────────────────────────────────── */}
+        <Rail title="Popular live counters" sub="Add a little theatre to your food" href="/book/stall">
+          <CircleRail gap="gap-2.5 sm:gap-3 lg:gap-4">
+            {COUNTERS.map(([t, i]) => (
+              <Tile key={t} label={t} image={img(i)} href="/book/stall" size="aspect-square w-[100px] sm:w-[124px] lg:w-[calc((100%-7*1rem)/8)]" />
+            ))}
+          </CircleRail>
+        </Rail>
+
+        {/* ── Rest of Bhojpatra: other services + promises ──── */}
+        <BhojpatraWorld current="catering" />
+
+        {/* ── Closing banner (premium) ─────────────────────────── */}
+        <section className="relative mt-5 overflow-hidden rounded-[22px] bg-cream text-black shadow-pop ring-1 ring-maroon/25 sm:mt-7">
+          {/* Photo: top band on phones, right half on desktop — fades into black */}
+          <div className="relative h-[150px] sm:absolute sm:inset-y-0 sm:right-0 sm:h-auto sm:w-[62%]">
+            <Image src={img("banner_hd")} alt="A server setting a wedding table" fill quality={90} sizes="(min-width:640px) 680px, 100vw" className="object-cover object-[60%_30%]" />
+            <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,#F0D09E_0%,rgba(240,208,158,0.5)_35%,rgba(240,208,158,0)_70%)] sm:bg-[linear-gradient(to_right,#F0D09E_0%,rgba(240,208,158,0.85)_14%,rgba(240,208,158,0.4)_34%,rgba(240,208,158,0)_60%)]" />
+          </div>
+
+          <div className="relative -mt-8 px-5 pb-5 sm:mt-0 sm:max-w-[54%] sm:px-9 sm:py-9 lg:px-12 lg:py-11">
+            <p className="flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.28em] text-maroon sm:text-[11.5px]">
+              <span aria-hidden className="h-px w-6 bg-maroon" />
+              Bhojpatra Special
+            </p>
+            <h2 className="mt-2 text-balance font-display text-[1.9rem] leading-[1.05] text-black sm:text-[2.6rem] lg:text-[3rem]">
+              your menu, <span className="text-maroon">crafted</span> for you
+            </h2>
+            <p className="mt-2 max-w-[28em] text-[12.5px] leading-relaxed text-black sm:text-[14.5px]">
+              Curated catering for weddings and large celebrations — tell us your event and a Bhojpatra expert plans the menu, service and quote with you.
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11.5px] font-semibold sm:mt-4 sm:text-[13px]">
+              {["Curated wedding menus", "Planned with an expert", "Fits your guests & budget"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-maroon" />
+                  {t}
                 </li>
               ))}
             </ul>
-          </Panel>
-          <Panel title="How It Works">
-            <ol className="flex items-start justify-between gap-1">
-              {STEPS.map((s, i) => (
-                <li key={s} className="flex flex-1 items-start">
-                  <span className="flex flex-1 flex-col items-center text-center">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-maroon text-[14px] font-bold text-white">{i + 1}</span>
-                    <span className="mt-2 text-[11.5px] leading-snug">{s}</span>
-                  </span>
-                  {i < STEPS.length - 1 && <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-maroon" />}
-                </li>
-              ))}
-            </ol>
-          </Panel>
-        </div>
-
-        {/* ── Closing banner ───────────────────────────────────── */}
-        <section className="mt-6 flex flex-col items-center gap-4 rounded-[18px] bg-maroon px-6 py-6 text-center text-white shadow-pop md:flex-row md:gap-7 md:px-12 md:text-left">
-          <Lotus className="h-10 w-16 shrink-0 md:h-12 md:w-20" />
-          <div className="md:flex-1">
-            <p className="text-[1.3rem] font-bold leading-tight md:text-[1.6rem]">Ready to Plan Your Food Experience?</p>
-            <p className="mt-1 text-[13px] md:text-[15px]">Find trusted caterers, compare menus and book with confidence.</p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <Link href={FIND} className="focus-ring inline-flex items-center gap-2 rounded-full border border-white px-6 py-2.5 text-[15px] font-semibold text-white transition hover:bg-white hover:text-maroon">
-              Find Caterers <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href={QUOTE} className="focus-ring inline-flex items-center gap-2 rounded-full bg-white px-6 py-2.5 text-[15px] font-semibold text-maroon transition hover:-translate-y-px">
-              Get a Quote
-            </Link>
+            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-6 sm:flex sm:gap-3">
+              <SpecialButton
+                className="focus-ring inline-flex items-center justify-center gap-1.5 rounded-full bg-maroon px-4 py-2.5 text-[13.5px] font-bold text-white shadow-card transition hover:-translate-y-px sm:px-6 sm:text-[14.5px]"
+              >
+                <span className="sm:hidden">Custom Plan</span>
+                <span className="hidden sm:inline">Get a Custom Plan</span> <ArrowRight className="h-4 w-4" />
+              </SpecialButton>
+              <Link
+                href={FIND}
+                className="focus-ring inline-flex items-center justify-center rounded-full border border-maroon bg-white px-4 py-2.5 text-[13.5px] font-semibold text-maroon transition hover:bg-maroon hover:text-white sm:px-6 sm:text-[14.5px]"
+              >
+                Find Caterers
+              </Link>
+            </div>
           </div>
         </section>
       </div>

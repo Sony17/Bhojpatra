@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Icon, type FeatureIcon } from "@/components/landing/LandingParts";
 
 /**
@@ -18,19 +18,24 @@ const DIETS = [
   { label: "Jain", value: "Veg" },
 ];
 
-function Field({ icon, label, children }: { icon: FeatureIcon; label: string; children: ReactNode }) {
+/** Small pill select — event, guests, food preference sit side by side. */
+function Pill({ icon, label, value, onChange, options }: { icon: FeatureIcon; label: string; value: string; onChange: (v: string) => void; options: { label: string; value: string }[] }) {
   return (
-    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-cream bg-white px-2.5 py-1.5 lg:gap-2.5 lg:px-3 lg:py-2">
-      <Icon name={icon} className="h-4 w-4 shrink-0 text-maroon lg:h-5 lg:w-5" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[10.5px] font-semibold leading-tight lg:text-[11px]">{label}</span>
-        {children}
-      </span>
+    <label className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-cream bg-white px-3 py-1 sm:py-1.5 lg:py-2">
+      <Icon name={icon} className="hidden h-4 w-4 shrink-0 text-maroon sm:block" />
+      <select aria-label={label} className="w-full min-w-0 truncate bg-transparent text-[12.5px] font-semibold leading-snug outline-none lg:text-[13.5px]" value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{label}</option>
+        {options.map((o) => (
+          <option key={o.label} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }
 
-const control = "w-full min-w-0 truncate bg-transparent text-[13.5px] leading-snug outline-none lg:text-[13px]";
+const asOptions = (xs: string[]) => xs.map((x) => ({ label: x, value: x }));
 
 export default function CateringFinder() {
   const router = useRouter();
@@ -52,56 +57,34 @@ export default function CateringFinder() {
         e.preventDefault();
         submit();
       }}
-      className="relative z-[1] flex flex-col gap-2.5 rounded-[18px] border border-cream/70 bg-white p-3 shadow-card lg:flex-row lg:items-center lg:gap-3 lg:p-3"
+      className="relative z-[1] flex flex-col gap-2 rounded-[18px] border border-cream/70 bg-white p-2.5 shadow-card lg:flex-row lg:items-center lg:gap-2.5 lg:p-2.5"
     >
-      <div className="hidden items-center gap-3 lg:flex lg:w-[220px] lg:shrink-0 lg:pl-2">
-        <Icon name="utensils" className="h-8 w-8 shrink-0 text-maroon" />
-        <p className="text-[17px] font-bold leading-tight text-maroon lg:text-[16px]">
-          Find the Right Caterer <br className="hidden lg:inline" />
-          for Your Event
-        </p>
+      {/* Search pill: location + button — the one thing most people type */}
+      <div className="flex min-w-0 items-center gap-2 rounded-full border border-cream bg-white py-1 pl-3.5 pr-1 lg:flex-[1.4]">
+        <Icon name="pin" className="h-[18px] w-[18px] shrink-0 text-maroon" />
+        <input
+          aria-label="City or area"
+          className="min-w-0 flex-1 bg-transparent py-1.5 text-[14px] outline-none placeholder:text-ink/60"
+          placeholder="Search city or area"
+          value={city}
+          onChange={(e) => setCity(e.target.value)}
+        />
+        <button
+          type="submit"
+          className="focus-ring inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-maroon px-4 py-2 text-[13.5px] font-semibold text-white transition hover:-translate-y-px"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          Find
+        </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 lg:flex lg:gap-2.5 lg:min-w-0 lg:flex-1">
-        <Field icon="calendar" label="Event Type">
-          <select className={control} value={event} onChange={(e) => setEvent(e.target.value)}>
-            <option value="">Select</option>
-            {EVENTS.map((e) => (
-              <option key={e}>{e}</option>
-            ))}
-          </select>
-        </Field>
-        <Field icon="pin" label="Location">
-          <input className={control} placeholder="City / area" value={city} onChange={(e) => setCity(e.target.value)} />
-        </Field>
-        <Field icon="users" label="Guests">
-          <select className={control} value={guests} onChange={(e) => setGuests(e.target.value)}>
-            <option value="">Select</option>
-            {GUESTS.map((g) => (
-              <option key={g}>{g}</option>
-            ))}
-          </select>
-        </Field>
-        <Field icon="leaf" label="Food Preference">
-          <select className={control} value={diet} onChange={(e) => setDiet(e.target.value)}>
-            <option value="">Select</option>
-            {DIETS.map((d) => (
-              <option key={d.label} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </select>
-        </Field>
+      <div className="flex gap-1.5 lg:flex-1 lg:gap-2.5">
+        <Pill icon="calendar" label="Event" value={event} onChange={setEvent} options={asOptions(EVENTS)} />
+        <Pill icon="users" label="Guests" value={guests} onChange={setGuests} options={asOptions(GUESTS)} />
+        <Pill icon="leaf" label="Diet" value={diet} onChange={setDiet} options={DIETS} />
       </div>
-      <button
-        type="submit"
-        className="focus-ring inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-maroon px-5 py-2.5 text-[14px] lg:py-3 font-semibold text-white shadow-card transition hover:-translate-y-px"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} className="h-4 w-4" aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        Find Caterers
-      </button>
     </form>
   );
 }

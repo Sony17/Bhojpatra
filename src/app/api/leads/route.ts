@@ -35,16 +35,6 @@ const CALLBACK_TOPICS = [
  *  on a venue page once the guest has entered their name and number. */
 const VENUE_TOPICS = ["Chat", "Call", "Site visit"];
 
-/** Enquiries from the paid-ad landing pages (/catering-ad, /baina-ad,
- *  /venue-ad, /vendor-ad). Each needs a number to call back on. The topic is
- *  fixed per page, so the admin console shows which campaign it came from. */
-const AD_TOPICS: Record<string, string> = {
-  "ad-catering": "Catering ad enquiry",
-  "ad-baina": "Baina & gifts ad enquiry",
-  "ad-venue": "Venue ad enquiry",
-  "ad-vendor": "Vendor sign-up (ad)",
-};
-
 // De-duplicated by email (the id-field); a repeat sign-up updates in place.
 const store = createStore<Lead>({
   table: "leads",
@@ -90,7 +80,6 @@ export async function POST(request: Request) {
     // Feast-2027 waitlist — interest captured on the home page and /book
     // while full-catering Feast bookings aren't open yet (src/lib/launchFlags).
     "feast-2027-interest",
-    ...Object.keys(AD_TOPICS),
   ];
   const leadSource =
     typeof source === "string" && ALLOWED_SOURCES.includes(source)
@@ -99,11 +88,10 @@ export async function POST(request: Request) {
   const isCallback = leadSource === "support-callback";
   const isVenue = leadSource === "venue-enquiry";
   const isFeast = leadSource === "feast-2027-interest";
-  const isAd = leadSource in AD_TOPICS;
-  const phoneKeyed = isCallback || isVenue || isFeast || isAd;
+  const phoneKeyed = isCallback || isVenue || isFeast;
 
-  // A callback, venue enquiry, feast-waitlist signup or ad enquiry is only
-  // actionable with a number to ring back on.
+  // A callback, venue enquiry or feast-waitlist signup is only actionable
+  // with a number to ring back on.
   if (phoneKeyed && !validPhone) {
     return Response.json(
       { error: "Please enter a valid 10-digit mobile number." },
@@ -124,16 +112,14 @@ export async function POST(request: Request) {
   // shows what the lead is about (the detail rides in `note`).
   const cleanTopic = isFeast
     ? "Feast 2027 waitlist"
-    : isAd
-      ? AD_TOPICS[leadSource]
-      : typeof topic === "string" && allowedTopics.includes(topic.trim())
+    : typeof topic === "string" && allowedTopics.includes(topic.trim())
       ? topic.trim()
       : "";
   let cleanNote = typeof note === "string" ? note.trim().slice(0, 500) : "";
   // A feast lead keys on a `feast:`+phone sentinel, so its real email (when
   // given) would otherwise be lost — keep it in the note for the admin console
   // and the alert email.
-  if ((isFeast || isAd) && cleanEmail) {
+  if (isFeast && cleanEmail) {
     cleanNote = [cleanNote, `Email: ${cleanEmail}`]
       .filter(Boolean)
       .join(" · ")
@@ -156,9 +142,7 @@ export async function POST(request: Request) {
         ? `venue:${cleanedPhone}`
         : isFeast
           ? `feast:${cleanedPhone}`
-          : isAd
-            ? `${leadSource}:${cleanedPhone}`
-            : cleanEmail || cleanedPhone,
+          : cleanEmail || cleanedPhone,
     phone: validPhone ? cleanedPhone : "",
     source: leadSource,
     createdAt: new Date().toISOString(),

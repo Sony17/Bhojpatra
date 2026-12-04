@@ -12,7 +12,7 @@ import { CHAT_STATE_EVENT, toggleChat } from "@/lib/chatLauncher";
 /** Sub-options for a tab, from the same list as the header drop-downs. */
 const menuItems = (sectionHref: string) =>
   headerNavLinks.find((l) => l.href === sectionHref)?.items;
-const PARTNER_SECTION = "/landing/partners";
+const PARTNER_SECTION = "/partners";
 
 /** App-style bottom tabs — always visible, active state highlighted.
  *  The service sections (Catering, Venues, Baina, Essentials, Partner menu);
@@ -50,8 +50,8 @@ const tabs: {
     label: "Venues",
     labelHi: "वेन्यू",
     href: "/venues",
-    section: "/landing/venues",
-    also: ["/landing/venues"],
+    section: "/event-venues",
+    also: ["/event-venues"],
     icon: (
       <>
         <path d="M5 20V6.5L12 4l7 2.5V20" />
@@ -63,8 +63,8 @@ const tabs: {
     label: "Baina",
     labelHi: "बैना",
     href: "/baina-box",
-    section: "/landing/baina-gifts",
-    also: ["/landing/baina-gifts"],
+    section: "/baina-gifts",
+    also: ["/baina-gifts"],
     icon: (
       <>
         <rect x="3.5" y="8" width="17" height="4" rx="1" />

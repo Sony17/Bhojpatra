@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   // Allow optimized loading of remote food photography from Unsplash.
   // `search` is omitted so Unsplash's sizing query strings (?w=…&q=…) pass.
   images: {
+    // 75 is the Next 16 default; 90 keeps landing-page food photos crisp.
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",
@@ -72,9 +74,17 @@ const nextConfig: NextConfig = {
       // The curated Baina Box brand storefronts were seed data and are gone;
       // old brand links land on the marketplace of live Baina Box vendors.
       { source: "/baina-box/:slug", destination: "/baina-box", permanent: false },
-      // Catering has one page: /catering. The old landing URL forwards there
-      // so existing links keep working.
+      // One landing page per service. The old /landing/* URLs and the separate
+      // ad pages forward to it; query strings (ad UTM tags) carry over, and the
+      // page's call-back form records them with the enquiry.
       { source: "/landing/catering", destination: "/catering", permanent: true },
+      { source: "/catering-ad", destination: "/catering", permanent: true },
+      { source: "/landing/baina-gifts", destination: "/baina-gifts", permanent: true },
+      { source: "/baina-ad", destination: "/baina-gifts", permanent: true },
+      { source: "/landing/venues", destination: "/event-venues", permanent: true },
+      { source: "/venue-ad", destination: "/event-venues", permanent: true },
+      { source: "/landing/partners", destination: "/partners", permanent: true },
+      { source: "/vendor-ad", destination: "/partners", permanent: true },
       // Internal design/QA pages are for local work only — in production they
       // forward to the home page. (Redirects here, not `redirect()`-only
       // pages, which crash the React 19.2 dev overlay.)

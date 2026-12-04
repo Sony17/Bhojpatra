@@ -453,7 +453,7 @@ export default function ContactPage() {
           </div>
 
           <Link
-            href="/landing/partners"
+            href="/partners"
             className="flex items-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed border-brand-cream bg-white px-3 py-2.5 transition-colors hover:border-maroon/50 lg:px-4 lg:py-3"
           >
             <span className="flex-1 text-[12.5px] text-ink/70 lg:text-[13px]">
