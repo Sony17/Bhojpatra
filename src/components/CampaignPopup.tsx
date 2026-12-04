@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
+import { optimizedImg } from "@/lib/optimizedImg";
 import type { AdminCampaign } from "@/lib/admin/types";
 
 /**
@@ -38,6 +39,12 @@ function markSeen(id: string): void {
   } catch {
     /* ignore — private mode / storage disabled */
   }
+}
+
+/** <source> props for the phone art: optimised srcSet when possible. */
+function mobileSource(src: string) {
+  const o = optimizedImg(src, "80vw");
+  return { srcSet: o.srcSet || o.src, sizes: o.sizes };
 }
 
 export default function CampaignPopup() {
@@ -108,10 +115,10 @@ export default function CampaignPopup() {
             fallback everywhere. The <img> sizes the card to whichever renders. */}
         <picture>
           {campaign.mobileImage && (
-            <source srcSet={campaign.mobileImage} media="(max-width: 640px)" />
+            <source {...mobileSource(campaign.mobileImage)} media="(max-width: 640px)" />
           )}
           <img
-            src={campaign.image}
+            {...optimizedImg(campaign.image, "(max-width: 640px) 80vw, 74vw")}
             alt={campaign.name}
             className="block h-auto w-[80vw] max-h-[85vh] object-contain sm:h-auto sm:w-auto sm:max-h-[74vh] sm:max-w-[74vw]"
           />

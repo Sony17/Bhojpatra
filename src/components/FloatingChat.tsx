@@ -61,7 +61,7 @@ const GREETING_HI =
 function HandiIcon({ className }: { className?: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" draggable={false} className={`object-contain ${className ?? ""}`} aria-hidden />
+    <img src="/bhoj7-sm.png" alt="" width={177} height={200} loading="lazy" draggable={false} className={`object-contain ${className ?? ""}`} aria-hidden />
   );
 }
 

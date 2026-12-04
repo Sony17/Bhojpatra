@@ -39,7 +39,7 @@ function TaglineStrip() {
     <section className="bg-maroon">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-3 border-y border-cream/10 px-4 py-6 sm:px-5 text-center sm:gap-8 lg:py-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
+        <img src="/bhoj7-sm.png" alt="" width={177} height={200} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
         <p className="font-display text-[15px] leading-snug text-cream sm:text-2xl">
           {t("Har Celebration Khaas Hai,", "हर सेलिब्रेशन खास है,")}
           <br />
@@ -47,7 +47,7 @@ function TaglineStrip() {
           <br className="sm:hidden" /> {t("Aur Bhi Yaadgaar Hai.", "और भी यादगार है।")}
         </p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/bhoj7.png" alt="" width={424} height={538} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
+        <img src="/bhoj7-sm.png" alt="" width={177} height={200} loading="lazy" className="h-10 w-auto shrink-0 sm:h-16" />
       </div>
     </section>
   );
