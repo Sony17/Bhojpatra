@@ -6,9 +6,11 @@ import VendorOnboarding from "./VendorOnboarding";
 import { writeDraft } from "./draft";
 import PublicShell from "@/components/app/PublicShell";
 import { Button } from "@/components/ui";
+import { useLang } from "@/lib/i18n";
 
 export default function RegistrationGateway() {
   const session = useSessionStatus();
+  const { t } = useLang();
   const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const [submitting, setSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -40,7 +42,7 @@ export default function RegistrationGateway() {
 
       const data = await res.json();
       if (!res.ok || !data.user) {
-        setAuthError(data.error || "Failed to create vendor account.");
+        setAuthError(data.error || t("Failed to create vendor account.", "वेंडर खाता नहीं बन सका।"));
         return;
       }
 
@@ -51,7 +53,7 @@ export default function RegistrationGateway() {
 
       await refreshSession();
     } catch {
-      setAuthError("Network error. Please try again.");
+      setAuthError(t("Network error. Please try again.", "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।"));
     } finally {
       setSubmitting(false);
     }
@@ -74,13 +76,13 @@ export default function RegistrationGateway() {
 
       const data = await res.json();
       if (!res.ok || !data.user) {
-        setAuthError(data.error || "Invalid email or password.");
+        setAuthError(data.error || t("Invalid email or password.", "ईमेल या पासवर्ड गलत है।"));
         return;
       }
 
       await refreshSession();
     } catch {
-      setAuthError("Network error. Please try again.");
+      setAuthError(t("Network error. Please try again.", "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।"));
     } finally {
       setSubmitting(false);
     }
@@ -99,14 +101,14 @@ export default function RegistrationGateway() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setAuthError(data.error || "Failed to upgrade account.");
+        setAuthError(data.error || t("Failed to upgrade account.", "खाता बदला नहीं जा सका।"));
         setConfirmUpgrade(false);
         return;
       }
 
       await refreshSession();
     } catch {
-      setAuthError("Network error. Please try again.");
+      setAuthError(t("Network error. Please try again.", "नेटवर्क त्रुटि। कृपया पुनः प्रयास करें।"));
     } finally {
       setSubmitting(false);
     }
@@ -117,7 +119,7 @@ export default function RegistrationGateway() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
         <div className="h-8 w-8 animate-spin rounded-full border-3 border-maroon border-t-transparent" />
-        <p className="text-sm text-ink-soft">Loading registration gateway...</p>
+        <p className="text-sm text-ink-soft">{t("Loading registration gateway...", "रजिस्ट्रेशन पेज लोड हो रहा है...")}</p>
       </div>
     );
   }
@@ -146,17 +148,21 @@ export default function RegistrationGateway() {
       <PublicShell>
         <div className="mx-auto max-w-xl py-12 px-4 sm:px-6">
           <div className="rounded-card border border-cream-3 bg-white p-6 sm:p-8 shadow-md text-center">
-            <h2 className="text-xl sm:text-2xl font-bold text-ink">Register a Catering Kitchen</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-ink">{t("Register a Catering Kitchen", "कैटरिंग किचन रजिस्टर करें")}</h2>
             <p className="mt-2 text-sm text-ink-soft leading-relaxed">
-              You&apos;re signed in as <strong className="text-ink">{session.email}</strong>, a Bhojpatra partner
-              account. Each email holds one account type, so a vendor account needs a different email address.
+              {t("You're signed in as ", "आप ")}
+              <strong className="text-ink">{session.email}</strong>
+              {t(
+                ", a Bhojpatra partner account. Each email holds one account type, so a vendor account needs a different email address.",
+                " से साइन इन हैं, जो एक भोजपत्र पार्टनर खाता है। एक ईमेल पर एक ही तरह का खाता बन सकता है, इसलिए वेंडर खाते के लिए दूसरा ईमेल चाहिए।",
+              )}
             </p>
             <div className="mt-6 flex flex-col gap-3">
               <Button type="button" size="lg" fullWidth disabled={submitting} onClick={useDifferentEmail}>
-                Sign out &amp; register with another email
+                {t("Sign out & register with another email", "साइन आउट करें और दूसरे ईमेल से रजिस्टर करें")}
               </Button>
               <Button href="/partner/dashboard" variant="secondary" size="sm" fullWidth>
-                Back to Partner Dashboard
+                {t("Back to Partner Dashboard", "पार्टनर डैशबोर्ड पर वापस जाएं")}
               </Button>
             </div>
           </div>
@@ -175,28 +181,34 @@ export default function RegistrationGateway() {
               👨‍🍳
             </div>
             <h2 className="mt-4 text-xl sm:text-2xl font-bold text-ink">
-              Register as a Catering Vendor
+              {t("Register as a Catering Vendor", "कैटरिंग वेंडर के रूप में रजिस्टर करें")}
             </h2>
             <p className="mt-2 text-sm text-ink-soft leading-relaxed">
-              You are signed in as <strong className="text-ink">{session.name || "Customer"}</strong> ({session.email}).
-              You can register your catering business with this existing Bhojpatra account.
+              {t("You are signed in as ", "आप ")}
+              <strong className="text-ink">{session.name || t("Customer", "ग्राहक")}</strong> ({session.email})
+              {t(
+                ". You can register your catering business with this existing Bhojpatra account.",
+                " के रूप में साइन इन हैं। आप इसी भोजपत्र खाते से अपना कैटरिंग बिज़नेस रजिस्टर कर सकते हैं।",
+              )}
             </p>
   
             <div className="mt-6 rounded-control bg-cream-2/70 p-4 text-left text-xs text-ink-soft space-y-1.5">
-              <p className="font-semibold text-ink">Benefits of registering:</p>
+              <p className="font-semibold text-ink">{t("Benefits of registering:", "रजिस्टर करने के फ़ायदे:")}</p>
               <ul className="space-y-1 list-disc list-inside">
-                <li>Direct booking leads for weddings, corporate galas & private dawats</li>
-                <li>Free verified listing in the Bhojpatra catering catalog</li>
-                <li>Protected milestone advance payments</li>
+                <li>{t("Direct booking leads for weddings, corporate galas & private dawats", "शादियों, कॉर्पोरेट इवेंट और निजी दावतों के लिए सीधी बुकिंग")}</li>
+                <li>{t("Free verified listing in the Bhojpatra catering catalog", "भोजपत्र कैटरिंग कैटलॉग में मुफ़्त वेरिफ़ाइड लिस्टिंग")}</li>
+                <li>{t("Protected milestone advance payments", "तय चरणों में सुरक्षित एडवांस भुगतान")}</li>
               </ul>
             </div>
   
             {confirmUpgrade && (
               <div className="mt-4 rounded-control border border-maroon/30 bg-maroon/5 p-4 text-left text-xs text-ink">
-                <p className="font-semibold text-maroon">This converts your account to a vendor account.</p>
+                <p className="font-semibold text-maroon">{t("This converts your account to a vendor account.", "इससे आपका खाता वेंडर खाते में बदल जाएगा।")}</p>
                 <p className="mt-1 leading-relaxed">
-                  One email holds one account type: your customer dashboard will be replaced by the vendor portal.
-                  Accounts with bookings can&apos;t be converted — use a different email for your kitchen instead.
+                  {t(
+                    "One email holds one account type: your customer dashboard will be replaced by the vendor portal. Accounts with bookings can't be converted — use a different email for your kitchen instead.",
+                    "एक ईमेल पर एक ही तरह का खाता होता है: आपके ग्राहक डैशबोर्ड की जगह वेंडर पोर्टल आ जाएगा। जिन खातों में बुकिंग है, उन्हें बदला नहीं जा सकता — अपने किचन के लिए दूसरा ईमेल इस्तेमाल करें।",
+                  )}
                 </p>
               </div>
             )}
@@ -214,10 +226,10 @@ export default function RegistrationGateway() {
                 fullWidth
               >
                 {submitting
-                  ? "Setting up vendor account..."
+                  ? t("Setting up vendor account...", "वेंडर खाता तैयार हो रहा है...")
                   : confirmUpgrade
-                    ? "Yes, convert to a vendor account"
-                    : "Continue with this Account →"}
+                    ? t("Yes, convert to a vendor account", "हाँ, वेंडर खाते में बदलें")
+                    : t("Continue with this Account →", "इसी खाते से आगे बढ़ें →")}
               </Button>
               <Button
                 type="button"
@@ -227,7 +239,7 @@ export default function RegistrationGateway() {
                 disabled={submitting}
                 onClick={useDifferentEmail}
               >
-                Use a different email
+                {t("Use a different email", "दूसरा ईमेल इस्तेमाल करें")}
               </Button>
             </div>
           </div>
@@ -245,15 +257,21 @@ export default function RegistrationGateway() {
           <div className="md:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-maroon/5 px-3 py-1 text-xs font-semibold text-maroon">
               <span>✨</span>
-              <span>Bhojpatra Vendor Partner Network</span>
+              <span>{t("Bhojpatra Vendor Partner Network", "भोजपत्र वेंडर पार्टनर नेटवर्क")}</span>
             </div>
   
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
-              Grow your catering business with verified high-value bookings.
+              {t(
+                "Grow your catering business with verified high-value bookings.",
+                "वेरिफ़ाइड और बड़ी बुकिंग के साथ अपना कैटरिंग बिज़नेस बढ़ाएं।",
+              )}
             </h1>
   
             <p className="text-sm text-ink-soft leading-relaxed">
-              Join premier Awadhi, North Indian, and regional caterers serving weddings, corporate galas, and festive dawats across India.
+              {t(
+                "Join premier Awadhi, North Indian, and regional caterers serving weddings, corporate galas, and festive dawats across India.",
+                "देश भर में शादियों, कॉर्पोरेट इवेंट और त्योहारों की दावतों में खाना परोसने वाले बेहतरीन अवधी, उत्तर भारतीय और क्षेत्रीय कैटरर्स से जुड़ें।",
+              )}
             </p>
   
             <div className="space-y-3 pt-2">
@@ -262,9 +280,12 @@ export default function RegistrationGateway() {
                   ✓
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-ink">Zero Listing Fees</h4>
+                  <h4 className="text-sm font-semibold text-ink">{t("Zero Listing Fees", "लिस्टिंग की कोई फ़ीस नहीं")}</h4>
                   <p className="text-xs text-ink-soft">
-                    Free to onboard and list. Build your digital menu, stalls, and Baina boxes.
+                    {t(
+                      "Free to onboard and list. Build your digital menu, stalls, and Baina boxes.",
+                      "जुड़ना और लिस्ट होना मुफ़्त है। अपना डिजिटल मेन्यू, स्टॉल और बैना बॉक्स बनाएं।",
+                    )}
                   </p>
                 </div>
               </div>
@@ -274,9 +295,12 @@ export default function RegistrationGateway() {
                   ✓
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-ink">Guaranteed Milestones</h4>
+                  <h4 className="text-sm font-semibold text-ink">{t("Guaranteed Milestones", "तय चरणों में पक्का भुगतान")}</h4>
                   <p className="text-xs text-ink-soft">
-                    Advance deposits secured via Razorpay escrow with timely kitchen settlements.
+                    {t(
+                      "Advance deposits secured via Razorpay escrow with timely kitchen settlements.",
+                      "एडवांस राशि Razorpay एस्क्रो में सुरक्षित रहती है और किचन को समय पर भुगतान मिलता है।",
+                    )}
                   </p>
                 </div>
               </div>
@@ -286,9 +310,12 @@ export default function RegistrationGateway() {
                   ✓
                 </div>
                 <div>
-                  <h4 className="text-sm font-semibold text-ink">Diet-Split Smart Menus</h4>
+                  <h4 className="text-sm font-semibold text-ink">{t("Diet-Split Smart Menus", "वेज/नॉन-वेज स्मार्ट मेन्यू")}</h4>
                   <p className="text-xs text-ink-soft">
-                    Automatic vegetarian and non-vegetarian guest headcount split calculations.
+                    {t(
+                      "Automatic vegetarian and non-vegetarian guest headcount split calculations.",
+                      "वेज और नॉन-वेज मेहमानों की गिनती अपने-आप अलग-अलग हो जाती है।",
+                    )}
                   </p>
                 </div>
               </div>
@@ -312,7 +339,7 @@ export default function RegistrationGateway() {
                       : "text-ink-soft hover:text-ink"
                   }`}
                 >
-                  Create Vendor Account
+                  {t("Create Vendor Account", "वेंडर खाता बनाएं")}
                 </button>
                 <button
                   type="button"
@@ -326,7 +353,7 @@ export default function RegistrationGateway() {
                       : "text-ink-soft hover:text-ink"
                   }`}
                 >
-                  Sign In to Existing
+                  {t("Sign In to Existing", "पुराने खाते से साइन इन")}
                 </button>
               </div>
   
@@ -340,35 +367,35 @@ export default function RegistrationGateway() {
                 <form onSubmit={handleSignup} className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Full Name <span className="text-maroon">*</span>
+                      {t("Full Name", "पूरा नाम")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Master Chef Kabir"
+                      placeholder={t("e.g. Master Chef Kabir", "उदा. मास्टर शेफ़ कबीर")}
                       className="w-full rounded-control border border-cream-3 bg-cream/40 px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 outline-none focus:border-maroon focus:ring-1 focus:ring-maroon/30"
                     />
                   </div>
   
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Mobile / WhatsApp <span className="text-maroon">*</span>
+                      {t("Mobile / WhatsApp", "मोबाइल / व्हाट्सएप")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="tel"
                       required
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      placeholder="10-digit mobile number"
+                      placeholder={t("10-digit mobile number", "10-अंकों का मोबाइल नंबर")}
                       className="w-full rounded-control border border-cream-3 bg-cream/40 px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 outline-none focus:border-maroon focus:ring-1 focus:ring-maroon/30"
                     />
                   </div>
   
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Email Address <span className="text-maroon">*</span>
+                      {t("Email Address", "ईमेल पता")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="email"
@@ -382,7 +409,7 @@ export default function RegistrationGateway() {
   
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Set Account Password <span className="text-maroon">*</span>
+                      {t("Set Account Password", "खाते का पासवर्ड बनाएं")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="password"
@@ -390,26 +417,31 @@ export default function RegistrationGateway() {
                       minLength={8}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 8 characters"
+                      placeholder={t("Minimum 8 characters", "कम से कम 8 अक्षर")}
                       className="w-full rounded-control border border-cream-3 bg-cream/40 px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 outline-none focus:border-maroon focus:ring-1 focus:ring-maroon/30"
                     />
                   </div>
   
                   <div className="pt-2">
                     <Button type="submit" size="lg" fullWidth disabled={submitting}>
-                      {submitting ? "Creating Account..." : "Create Account & Start Onboarding →"}
+                      {submitting
+                        ? t("Creating Account...", "खाता बन रहा है...")
+                        : t("Create Account & Start Onboarding →", "खाता बनाएं और रजिस्ट्रेशन शुरू करें →")}
                     </Button>
                   </div>
   
                   <p className="text-[11px] text-ink-soft text-center leading-normal">
-                    By registering, you agree to Bhojpatra&apos;s Vendor Terms of Service and Privacy Policy.
+                    {t(
+                      "By registering, you agree to Bhojpatra's Vendor Terms of Service and Privacy Policy.",
+                      "रजिस्टर करके आप भोजपत्र की वेंडर सेवा शर्तों और गोपनीयता नीति से सहमत होते हैं।",
+                    )}
                   </p>
                 </form>
               ) : (
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Email Address <span className="text-maroon">*</span>
+                      {t("Email Address", "ईमेल पता")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="email"
@@ -423,21 +455,23 @@ export default function RegistrationGateway() {
   
                   <div>
                     <label className="block text-xs font-semibold text-ink mb-1">
-                      Password <span className="text-maroon">*</span>
+                      {t("Password", "पासवर्ड")} <span className="text-maroon">*</span>
                     </label>
                     <input
                       type="password"
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
+                      placeholder={t("Enter your password", "अपना पासवर्ड डालें")}
                       className="w-full rounded-control border border-cream-3 bg-cream/40 px-3 py-2 text-sm text-ink placeholder:text-ink-soft/60 outline-none focus:border-maroon focus:ring-1 focus:ring-maroon/30"
                     />
                   </div>
   
                   <div className="pt-2">
                     <Button type="submit" size="lg" fullWidth disabled={submitting}>
-                      {submitting ? "Signing in..." : "Sign In & Continue Onboarding →"}
+                      {submitting
+                        ? t("Signing in...", "साइन इन हो रहा है...")
+                        : t("Sign In & Continue Onboarding →", "साइन इन करें और रजिस्ट्रेशन जारी रखें →")}
                     </Button>
                   </div>
                 </form>

@@ -10,6 +10,7 @@ import {
 import { normalizePhone, PHONE_RE } from "@/lib/validate";
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
+import { useLang } from "@/lib/i18n";
 import DietaryOfferingSelector from "../components/DietaryOfferingSelector";
 import { ChipAddInput, ChoiceChip, ContentCard, FieldError, FieldHint, FlowFooter, R, StepHeading } from "../ui";
 import PhotoUploadButton from "../builders/common/PhotoUploadButton";
@@ -72,6 +73,7 @@ export default function Step1IdentityOps({
   onContinue,
   saving = false,
 }: Step1IdentityOpsProps) {
+  const { t } = useLang();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [customCuisine, setCustomCuisine] = useState("");
   const [customCity, setCustomCity] = useState("");
@@ -96,19 +98,31 @@ export default function Step1IdentityOps({
 
   const handleContinue = () => {
     const e: Record<string, string> = {};
-    if (!data.dietaryOffering) e.dietaryOffering = "Please select your kitchen's dietary offering before proceeding.";
-    if (!data.businessName.trim()) e.businessName = "Registered Business Name is required.";
-    if (!PHONE_RE.test(normalizePhone(data.phone || ""))) e.phone = "Enter a valid 10-digit WhatsApp mobile number.";
-    if (!data.city.trim()) e.city = "Primary Kitchen City is required.";
-    if (!data.state.trim()) e.state = "State is required.";
+    if (!data.dietaryOffering) e.dietaryOffering = t(
+        "Please select your kitchen's dietary offering before proceeding.",
+        "आगे बढ़ने से पहले कृपया अपने किचन का भोजन प्रकार चुनें।",
+      );
+    if (!data.businessName.trim()) e.businessName = t("Registered Business Name is required.", "रजिस्टर्ड बिज़नेस का नाम ज़रूरी है।");
+    if (!PHONE_RE.test(normalizePhone(data.phone || ""))) e.phone = t("Enter a valid 10-digit WhatsApp mobile number.", "सही 10-अंकों का व्हाट्सएप मोबाइल नंबर डालें।");
+    if (!data.city.trim()) e.city = t("Primary Kitchen City is required.", "प्राथमिक किचन शहर ज़रूरी है।");
+    if (!data.state.trim()) e.state = t("State is required.", "राज्य ज़रूरी है।");
     // Hidden fields are never required — a vendor can't fix what isn't shown.
     if (SHOW_COVERAGE_CITIES_FIELD && !data.serviceCities?.length)
-      e.serviceCities = "Select at least one serviceable coverage city.";
-    if (SHOW_CUISINES_FIELD && !data.cuisines?.length) e.cuisines = "Select at least one cuisine.";
+      e.serviceCities = t(
+        "Select at least one serviceable coverage city.",
+        "कम से कम एक शहर चुनें जहाँ आप कैटरिंग करते हैं।",
+      );
+    if (SHOW_CUISINES_FIELD && !data.cuisines?.length) e.cuisines = t("Select at least one cuisine.", "कम से कम एक व्यंजन चुनें।");
     if (data.googlePlaceUrl?.trim() && !cleanGooglePlaceUrl(data.googlePlaceUrl))
-      e.googlePlaceUrl = "Paste your Google Maps link (https://maps.app.goo.gl/… or https://www.google.com/maps/…).";
+      e.googlePlaceUrl = t(
+        "Paste your Google Maps link (https://maps.app.goo.gl/… or https://www.google.com/maps/…).",
+        "अपना गूगल मैप्स लिंक पेस्ट करें (https://maps.app.goo.gl/… या https://www.google.com/maps/…)।",
+      );
     if (data.googleRating && !data.googlePlaceUrl?.trim())
-      e.googlePlaceUrl = "Add your Google Maps link so our team can confirm your rating.";
+      e.googlePlaceUrl = t(
+        "Add your Google Maps link so our team can confirm your rating.",
+        "अपना गूगल मैप्स लिंक जोड़ें ताकि हमारी टीम आपकी रेटिंग जाँच सके।",
+      );
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) {
@@ -141,8 +155,8 @@ export default function Step1IdentityOps({
       value={data.businessName}
       autoComplete="off"
       onChange={(e) => editBiz(e.target.value)}
-      placeholder="e.g. Royal Awadh Caterers"
-      aria-label="Registered Business Name"
+      placeholder={t("e.g. Royal Awadh Caterers", "उदा. रॉयल अवध कैटरर्स")}
+      aria-label={t("Registered Business Name", "रजिस्टर्ड बिज़नेस का नाम")}
       style={compact ? { maxWidth: "60%", padding: "6px 10px" } : { padding: "6px 10px" }}
     />
   );
@@ -158,8 +172,8 @@ export default function Step1IdentityOps({
         value={data.phone}
         autoComplete="off"
         onChange={(e) => editPhone(e.target.value)}
-        placeholder="10-digit mobile number"
-        aria-label="Registered WhatsApp Mobile"
+        placeholder={t("10-digit mobile number", "10-अंकों का मोबाइल नंबर")}
+        aria-label={t("Registered WhatsApp Mobile", "रजिस्टर्ड व्हाट्सएप मोबाइल")}
         style={{ padding: "6px 10px" }}
       />
     </div>
@@ -169,10 +183,10 @@ export default function Step1IdentityOps({
       type="button"
       className="btn-badge-toggle-req"
       onClick={onClick}
-      aria-label={`Edit ${label}`}
+      aria-label={t(`Edit ${label}`, `${label} बदलें`)}
       style={{ fontSize: 11, minHeight: 24 }}
     >
-      Edit ✎
+      {t("Edit ✎", "बदलें ✎")}
     </button>
   );
   const phoneDisplay = data.phone ? `+91 ${data.phone}` : "—";
@@ -191,12 +205,15 @@ export default function Step1IdentityOps({
       />
 
       <StepHeading
-        eyebrow="Vendor Identity & Operations"
-        heading="Your business identity"
-        subtext="Enter your business identity once. It will be reused across all your feast packages, stalls, and gifting storefronts."
-        mEyebrow="Vendor Identity"
-        mHeading="Business details"
-        mSubtext="Collected once and reflected everywhere."
+        eyebrow={t("Vendor Identity & Operations", "वेंडर पहचान और कामकाज")}
+        heading={t("Your business identity", "आपके बिज़नेस की पहचान")}
+        subtext={t(
+          "Enter your business identity once. It will be reused across all your feast packages, stalls, and gifting storefronts.",
+          "अपने बिज़नेस की जानकारी एक बार भरें। यही जानकारी आपके सभी दावत पैकेज, स्टॉल और गिफ़्टिंग स्टोरफ़्रंट में इस्तेमाल होगी।",
+        )}
+        mEyebrow={t("Vendor Identity", "वेंडर पहचान")}
+        mHeading={t("Business details", "बिज़नेस विवरण")}
+        mSubtext={t("Collected once and reflected everywhere.", "एक बार भरें, हर जगह दिखेगा।")}
       />
 
       <ContentCard>
@@ -206,50 +223,53 @@ export default function Step1IdentityOps({
             <div className="account-reused-header">
               <div className="account-reused-title">
                 <span className="account-verified-icon">✓</span>
-                <span>Verified Vendor Account Details</span>
-                <span className="vob-badge">Reused from Signup</span>
+                <span>{t("Verified Vendor Account Details", "वेरिफ़ाइड वेंडर खाते का विवरण")}</span>
+                <span className="vob-badge">{t("Reused from Signup", "साइनअप से लिया गया")}</span>
               </div>
               {data.accountId && (
                 <span style={{ fontSize: 11.5, color: "var(--color-black-60)" }}>
-                  Account ID: <strong>{data.accountId}</strong>
+                  {t("Account ID:", "खाता ID:")} <strong>{data.accountId}</strong>
                 </span>
               )}
             </div>
             <div className="account-reused-grid">
-              <AccountItem label="Primary Account Holder" value={data.ownerName || "—"} />
+              <AccountItem label={t("Primary Account Holder", "मुख्य खाताधारक")} value={data.ownerName || "—"} />
               <AccountItem
-                label="Registered Business Name"
+                label={t("Registered Business Name", "रजिस्टर्ड बिज़नेस का नाम")}
                 labelFor="d-biz-name"
                 value={
                   editingBiz ? (
                     bizInput(false, "d-biz-name")
                   ) : (
                     <>
-                      {data.businessName} {editLink(() => setEditingBiz(true), "Registered Business Name")}
+                      {data.businessName} {editLink(() => setEditingBiz(true), t("Registered Business Name", "रजिस्टर्ड बिज़नेस का नाम"))}
                     </>
                   )
                 }
               />
               <AccountItem
-                label="Registered WhatsApp Mobile"
+                label={t("Registered WhatsApp Mobile", "रजिस्टर्ड व्हाट्सएप मोबाइल")}
                 labelFor="d-phone"
                 value={
                   editingPhone ? (
                     phoneInput(false, "d-phone")
                   ) : (
                     <>
-                      {phoneDisplay} {editLink(() => setEditingPhone(true), "Registered WhatsApp Mobile")}
+                      {phoneDisplay} {editLink(() => setEditingPhone(true), t("Registered WhatsApp Mobile", "रजिस्टर्ड व्हाट्सएप मोबाइल"))}
                     </>
                   )
                 }
               />
-              <AccountItem label="Registered Account Email" value={data.email || "—"} />
+              <AccountItem label={t("Registered Account Email", "रजिस्टर्ड खाता ईमेल")} value={data.email || "—"} />
             </div>
             <FieldError>{errors.businessName}</FieldError>
             <FieldError>{errors.phone}</FieldError>
             <div className="account-reused-hint">
-              ℹ️ Linked directly to your active Bhojpatra vendor login. These credentials are automatically preserved
-              and never requested again.
+              ℹ️{" "}
+              {t(
+                "Linked directly to your active Bhojpatra vendor login. These credentials are automatically preserved and never requested again.",
+                "यह आपके चालू भोजपत्र वेंडर लॉगिन से जुड़ा है। ये जानकारी अपने-आप सुरक्षित रहती है और दोबारा नहीं माँगी जाएगी।",
+              )}
             </div>
           </div>
 
@@ -261,16 +281,16 @@ export default function Step1IdentityOps({
             <div className="account-reused-header">
               <div className="account-reused-title">
                 <span className="account-verified-icon">✓</span>
-                <span style={{ fontSize: 12, fontWeight: 800 }}>Signup Details Linked</span>
+                <span style={{ fontSize: 12, fontWeight: 800 }}>{t("Signup Details Linked", "साइनअप विवरण जुड़ गया")}</span>
               </div>
               <span className="vob-badge" style={{ fontSize: 10 }}>
-                Reused
+                {t("Reused", "पहले से भरा")}
               </span>
             </div>
             <div className="mobile-account-list">
-              <MobileRow label="Owner:" value={data.ownerName || "—"} />
+              <MobileRow label={t("Owner:", "मालिक:")} value={data.ownerName || "—"} />
               <MobileRow
-                label="Business:"
+                label={t("Business:", "बिज़नेस:")}
                 labelFor="m-biz-name"
                 editing={editingBiz}
                 input={bizInput(true, "m-biz-name")}
@@ -278,31 +298,31 @@ export default function Step1IdentityOps({
                 onEdit={() => setEditingBiz(true)}
               />
               <MobileRow
-                label="Mobile:"
+                label={t("Mobile:", "मोबाइल:")}
                 labelFor="m-phone"
                 editing={editingPhone}
                 input={phoneInput(true, "m-phone")}
                 value={phoneDisplay}
                 onEdit={() => setEditingPhone(true)}
               />
-              <MobileRow label="Email:" value={data.email || "—"} />
+              <MobileRow label={t("Email:", "ईमेल:")} value={data.email || "—"} />
             </div>
             <FieldError>{errors.businessName}</FieldError>
             <FieldError>{errors.phone}</FieldError>
             <div className="account-reused-hint" style={{ fontSize: 11 }}>
-              ℹ️ Reused from active signup account. No re-entry required.
+              ℹ️ {t("Reused from active signup account. No re-entry required.", "साइनअप खाते से लिया गया। दोबारा भरने की ज़रूरत नहीं।")}
             </div>
           </div>
         </div>
 
         <div className="card-title-row vob-d-flex">
-          <span className="card-title">Commercial Kitchen Operations</span>
+          <span className="card-title">{t("Commercial Kitchen Operations", "किचन का कामकाज")}</span>
         </div>
 
         <div className="form-grid-2" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div className="form-group" id="field-city">
             <label className="form-label" htmlFor="d-city">
-              <R d="Primary Kitchen City" m="City" /> <span className="required">*</span>
+              <R d={t("Primary Kitchen City", "प्राथमिक किचन शहर")} m={t("City", "शहर")} /> <span className="required">*</span>
             </label>
             {/* Launch scope: primary kitchen city is always Lucknow (read-only).
                 More cities are coming soon. */}
@@ -337,14 +357,14 @@ export default function Step1IdentityOps({
                 userSelect: "none",
               }}
             >
-              + Add more cities — <em>coming soon</em>
+              + {t("Add more cities", "और शहर जोड़ें")} — <em>{t("coming soon", "जल्द आ रहा है")}</em>
             </span>
             <FieldError>{errors.city}</FieldError>
           </div>
 
           <div className="form-group" id="field-state">
             <label className="form-label" htmlFor="d-state">
-              State <span className="required">*</span>
+              {t("State", "राज्य")} <span className="required">*</span>
             </label>
             <select
               id="d-state"
@@ -352,7 +372,7 @@ export default function Step1IdentityOps({
               value={data.state}
               onChange={(e) => onChange({ state: e.target.value })}
             >
-              {!data.state && <option value="">Select state</option>}
+              {!data.state && <option value="">{t("Select state", "राज्य चुनें")}</option>}
               {indianStates.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -368,7 +388,7 @@ export default function Step1IdentityOps({
         {SHOW_CUISINES_FIELD && (
         <div className="form-group" id="field-cuisines" style={{ marginTop: 10 }}>
           <span className="form-label">
-            <R d="Primary Culinary Specialties & Cuisines" m="Cuisines" />
+            <R d={t("Primary Culinary Specialties & Cuisines", "मुख्य व्यंजन और ख़ासियत")} m={t("Cuisines", "व्यंजन")} />
           </span>
           <div className="chip-grid" data-chip-type="cuisine">
             {cuisineChips.map((c) => (
@@ -382,7 +402,7 @@ export default function Step1IdentityOps({
                 value={customCuisine}
                 onChange={setCustomCuisine}
                 onAdd={() => addCustom("cuisines", customCuisine, () => setCustomCuisine(""))}
-                placeholder="+ Custom cuisine"
+                placeholder={t("+ Custom cuisine", "+ अपना व्यंजन")}
               />
             </span>
             <span className="vob-m">
@@ -391,7 +411,7 @@ export default function Step1IdentityOps({
                 value={customCuisine}
                 onChange={setCustomCuisine}
                 onAdd={() => addCustom("cuisines", customCuisine, () => setCustomCuisine(""))}
-                placeholder="+ Custom"
+                placeholder={t("+ Custom", "+ अपना")}
               />
             </span>
           </div>
@@ -405,8 +425,8 @@ export default function Step1IdentityOps({
         {SHOW_COVERAGE_CITIES_FIELD && (
         <div className="form-group full-width" id="field-serviceCities" style={{ marginTop: 10 }}>
           <span className="form-label">
-            <R d="Serviceable Coverage Cities" m="Coverage Cities" /> <span className="required">*</span>{" "}
-            <span className="form-label-sub vob-d">Where can your team travel to cater?</span>
+            <R d={t("Serviceable Coverage Cities", "सेवा योग्य शहर")} m={t("Coverage Cities", "सेवा के शहर")} /> <span className="required">*</span>{" "}
+            <span className="form-label-sub vob-d">{t("Where can your team travel to cater?", "आपकी टीम कैटरिंग के लिए कहाँ-कहाँ जा सकती है?")}</span>
           </span>
           <div className="chip-grid" data-chip-type="city">
             {coverageChips.map((c) => {
@@ -427,7 +447,7 @@ export default function Step1IdentityOps({
                 value={customCity}
                 onChange={setCustomCity}
                 onAdd={() => addCustom("serviceCities", customCity, () => setCustomCity(""))}
-                placeholder="+ Other city"
+                placeholder={t("+ Other city", "+ दूसरा शहर")}
               />
             </span>
             <span className="vob-m">
@@ -436,12 +456,15 @@ export default function Step1IdentityOps({
                 value={customCity}
                 onChange={setCustomCity}
                 onAdd={() => addCustom("serviceCities", customCity, () => setCustomCity(""))}
-                placeholder="+ City"
+                placeholder={t("+ City", "+ शहर")}
               />
             </span>
           </div>
           <span className="field-hint vob-d">
-            Customers in these regional cities will see your kitchen listing in search results.
+            {t(
+              "Customers in these regional cities will see your kitchen listing in search results.",
+              "इन शहरों के ग्राहकों को सर्च में आपका किचन दिखेगा।",
+            )}
           </span>
           <FieldError>{errors.serviceCities}</FieldError>
         </div>
@@ -454,7 +477,7 @@ export default function Step1IdentityOps({
         >
           <div className="form-group">
             <label className="form-label" htmlFor="d-google-rating">
-              Google Rating
+              {t("Google Rating", "गूगल रेटिंग")}
             </label>
             <input
               id="d-google-rating"
@@ -466,12 +489,12 @@ export default function Step1IdentityOps({
               className="form-input"
               value={data.googleRating ?? ""}
               onChange={(e) => onChange({ googleRating: e.target.value ? Number(e.target.value) : undefined })}
-              placeholder="e.g. 4.8"
+              placeholder={t("e.g. 4.8", "उदा. 4.8")}
             />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="d-google-reviews">
-              Total Google Reviews Count
+              {t("Total Google Reviews Count", "गूगल रिव्यू की कुल संख्या")}
             </label>
             <input
               id="d-google-reviews"
@@ -481,13 +504,16 @@ export default function Step1IdentityOps({
               className="form-input"
               value={data.googleReviews ?? ""}
               onChange={(e) => onChange({ googleReviews: e.target.value ? Number(e.target.value) : undefined })}
-              placeholder="e.g. 142"
+              placeholder={t("e.g. 142", "उदा. 142")}
             />
           </div>
         </div>
         <div className="form-group" id="field-googlePlaceUrl" style={{ marginTop: 4 }}>
           <label className="form-label" htmlFor="d-google-place">
-            <R d="Google Maps / Business Profile Link" m="Google Maps Link" />
+            <R
+              d={t("Google Maps / Business Profile Link", "गूगल मैप्स / बिज़नेस प्रोफ़ाइल लिंक")}
+              m={t("Google Maps Link", "गूगल मैप्स लिंक")}
+            />
           </label>
           <input
             id="d-google-place"
@@ -501,21 +527,29 @@ export default function Step1IdentityOps({
             }}
             placeholder="https://maps.app.goo.gl/…"
           />
-          <FieldHint>Needed when you add a Google rating — our team checks it while reviewing your registration.</FieldHint>
+          <FieldHint>
+            {t(
+              "Needed when you add a Google rating — our team checks it while reviewing your registration.",
+              "गूगल रेटिंग जोड़ने पर यह ज़रूरी है — रजिस्ट्रेशन जाँचते समय हमारी टीम इसे देखती है।",
+            )}
+          </FieldHint>
           <FieldError>{errors.googlePlaceUrl}</FieldError>
         </div>
 
         <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
           <label className="form-label" style={{ marginBottom: 8, display: "block" }}>
-            <R d="Storefront Cover Photo" m="Cover Photo" />
+            <R d={t("Storefront Cover Photo", "स्टोरफ़्रंट कवर फ़ोटो")} m={t("Cover Photo", "कवर फ़ोटो")} />
           </label>
           <PhotoUploadButton
             currentPhoto={data.image}
             kind="card"
             allowLink
             aspectRatio="landscape"
-            label="Change Photo 📷"
-            helperText="Shown on your catalog card and storefront. Upload a photo of your food or stall, or paste an image link. Without one, a stock photo is used."
+            label={t("Change Photo 📷", "फ़ोटो बदलें 📷")}
+            helperText={t(
+              "Shown on your catalog card and storefront. Upload a photo of your food or stall, or paste an image link. Without one, a stock photo is used.",
+              "यह आपके कैटलॉग कार्ड और स्टोरफ़्रंट पर दिखेगी। अपने खाने या स्टॉल की फ़ोटो अपलोड करें, या फ़ोटो का लिंक पेस्ट करें। फ़ोटो न होने पर एक स्टॉक फ़ोटो लगेगी।",
+            )}
             onPhotoUploaded={(url) => onChange({ image: url })}
             onPhotoRemoved={() => onChange({ image: undefined })}
           />
@@ -523,15 +557,18 @@ export default function Step1IdentityOps({
 
         <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
           <label className="form-label" style={{ marginBottom: 8, display: "block" }}>
-            <R d="Brand Logo" m="Logo" />
+            <R d={t("Brand Logo", "ब्रांड लोगो")} m={t("Logo", "लोगो")} />
           </label>
           <PhotoUploadButton
             currentPhoto={data.logo}
             kind="logo"
             allowLink
             aspectRatio="square"
-            label="Upload Logo 🏷️"
-            helperText="Shown beside your name at the top of your storefront. A square logo on a plain background works best. Without one, your cover photo is used."
+            label={t("Upload Logo 🏷️", "लोगो अपलोड करें 🏷️")}
+            helperText={t(
+              "Shown beside your name at the top of your storefront. A square logo on a plain background works best. Without one, your cover photo is used.",
+              "यह आपके स्टोरफ़्रंट में सबसे ऊपर आपके नाम के पास दिखेगा। सादे बैकग्राउंड पर चौकोर लोगो सबसे अच्छा लगता है। लोगो न होने पर आपकी कवर फ़ोटो लगेगी।",
+            )}
             onPhotoUploaded={(url) => onChange({ logo: url })}
             onPhotoRemoved={() => onChange({ logo: undefined })}
           />
@@ -573,6 +610,8 @@ function MobileRow({
   input?: ReactNode;
   onEdit?: () => void;
 }) {
+  const { t } = useLang();
+  const name = label.replace(":", "");
   return (
     <div className="mobile-account-row" style={{ gap: 8 }}>
       {labelFor ? (
@@ -594,7 +633,7 @@ function MobileRow({
                 type="button"
                 className="btn-badge-toggle-req"
                 onClick={onEdit}
-                aria-label={`Edit ${label.replace(":", "")}`}
+                aria-label={t(`Edit ${name}`, `${name} बदलें`)}
                 style={{ fontSize: 11, minHeight: 24 }}
               >
                 ✎

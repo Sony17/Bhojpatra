@@ -3,6 +3,7 @@
 import type { VendorGstRate } from "@/lib/bookingPricing";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useSession } from "@/lib/session";
+import { useLang } from "@/lib/i18n";
 import type {
   LiveVendorRecord,
   VendorBadgesState,
@@ -136,6 +137,7 @@ function payoutOf(form: PayoutForm) {
   return account;
 }
 export default function VendorOnboarding() {
+  const { t } = useLang();
   const session = useSession();
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [branchIndex, setBranchIndex] = useState<number>(0);
@@ -680,7 +682,9 @@ export default function VendorOnboarding() {
     return (
       <div className="vob vob-shell">
         <div className="wizard-body" style={{ justifyContent: "center" }}>
-          <p className="step-subtext">Loading your vendor registration workspace...</p>
+          <p className="step-subtext">
+            {t("Loading your vendor registration workspace...", "आपका वेंडर रजिस्ट्रेशन लोड हो रहा है...")}
+          </p>
         </div>
       </div>
     );

@@ -11,6 +11,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/components/ui/cn";
+import { useLang } from "@/lib/i18n";
 
 /* ── Responsive copy: desktop label + compact mobile label ───────────────── */
 export function R({ d, m }: { d: ReactNode; m?: ReactNode }) {
@@ -255,8 +256,8 @@ export const ShellSlots = createContext<{ footer: HTMLElement | null; subnav: HT
 export function FlowFooter({
   onBack,
   onContinue,
-  backLabel = "← Back",
-  continueLabel = "Continue →",
+  backLabel,
+  continueLabel,
   mBackLabel,
   mContinueLabel,
   saving,
@@ -274,6 +275,7 @@ export function FlowFooter({
   center?: ReactNode;
 }) {
   const slot = useContext(ShellSlots).footer;
+  const { t } = useLang();
 
   const bar = (
     <footer className="wizard-footer">
@@ -284,11 +286,11 @@ export function FlowFooter({
         disabled={saving || hideBack || !onBack}
         style={hideBack || !onBack ? { visibility: "hidden" } : undefined}
       >
-        <R d={backLabel} m={mBackLabel} />
+        <R d={backLabel ?? t("← Back", "← पीछे")} m={mBackLabel} />
       </button>
-      <div className="vob-footer-center">{center ?? "Bhojpatra Vendor Onboarding V2"}</div>
+      <div className="vob-footer-center">{center ?? t("Bhojpatra Vendor Onboarding V2", "भोजपत्र वेंडर रजिस्ट्रेशन V2")}</div>
       <button type="button" className="btn-next" onClick={onContinue} disabled={saving || !onContinue}>
-        {saving ? "Saving..." : <R d={continueLabel} m={mContinueLabel} />}
+        {saving ? t("Saving...", "सेव हो रहा है...") : <R d={continueLabel ?? t("Continue →", "आगे बढ़ें →")} m={mContinueLabel} />}
       </button>
     </footer>
   );
