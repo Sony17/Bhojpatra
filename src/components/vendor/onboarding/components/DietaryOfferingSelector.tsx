@@ -3,6 +3,7 @@
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 import { cn } from "@/components/ui/cn";
 import { DietMark, R } from "../ui";
+import { useLang } from "@/lib/i18n";
 
 interface DietaryOfferingSelectorProps {
   value?: VendorDietaryOffering;
@@ -13,24 +14,39 @@ interface DietaryOfferingSelectorProps {
   id?: string;
 }
 
-const OPTIONS: { id: VendorDietaryOffering; title: string; sub: string; mSub: string }[] = [
+/** Each card's copy as English + Hindi pairs (`[en, hi]`). */
+const OPTIONS: {
+  id: VendorDietaryOffering;
+  title: [string, string];
+  sub: [string, string];
+  mSub: [string, string];
+}[] = [
   {
     id: "veg",
-    title: "Pure Vegetarian",
-    sub: "100% vegetarian kitchen with strictly no meat or egg handling.",
-    mSub: "100% vegetarian kitchen",
+    title: ["Pure Vegetarian", "शुद्ध शाकाहारी"],
+    sub: [
+      "100% vegetarian kitchen with strictly no meat or egg handling.",
+      "100% शाकाहारी किचन — मांस या अंडा बिल्कुल नहीं बनता।",
+    ],
+    mSub: ["100% vegetarian kitchen", "100% शाकाहारी किचन"],
   },
   {
     id: "non-veg",
-    title: "Non-Vegetarian Only",
-    sub: "Specialized non-vegetarian kitchen focusing on authentic meat preparations.",
-    mSub: "Specialized non-veg kitchen",
+    title: ["Non-Vegetarian Only", "सिर्फ़ नॉन-वेज"],
+    sub: [
+      "Specialized non-vegetarian kitchen focusing on authentic meat preparations.",
+      "नॉन-वेज किचन, जो असली मांसाहारी पकवानों में माहिर है।",
+    ],
+    mSub: ["Specialized non-veg kitchen", "नॉन-वेज में माहिर किचन"],
   },
   {
     id: "both",
-    title: "Both Veg & Non-Veg",
-    sub: "Strictly separate preparation areas, dedicated fryers, and color-coded utensils.",
-    mSub: "Separated prep zones",
+    title: ["Both Veg & Non-Veg", "वेज और नॉन-वेज दोनों"],
+    sub: [
+      "Strictly separate preparation areas, dedicated fryers, and color-coded utensils.",
+      "बनाने की जगह बिल्कुल अलग, अलग फ्रायर और अलग रंग के बर्तन।",
+    ],
+    mSub: ["Separated prep zones", "बनाने की जगह अलग-अलग"],
   },
 ];
 
@@ -47,6 +63,8 @@ function DietIcon({ id }: { id: VendorDietaryOffering }) {
 
 /** Handover `.diet-selection-section` — "Kitchen Dietary Offering *", mandatory gate on Step 1. */
 export default function DietaryOfferingSelector({ value, onChange, error, disabled, id }: DietaryOfferingSelectorProps) {
+  const { t } = useLang();
+  const heading = t("Kitchen Dietary Offering", "किचन का भोजन प्रकार");
   return (
     <div
       className={cn("diet-selection-section", error && !value && "pulse-error")}
@@ -55,17 +73,19 @@ export default function DietaryOfferingSelector({ value, onChange, error, disabl
     >
       <div className="card-title-row vob-d-flex" style={{ marginBottom: 6 }}>
         <span className="card-title">
-          Kitchen Dietary Offering <span className="required">*</span>
+          {heading} <span className="required">*</span>
         </span>
       </div>
       <span className="form-label vob-m-flex" style={{ marginBottom: 6, gap: 4 }}>
-        Kitchen Dietary Offering <span className="required">*</span>
+        {heading} <span className="required">*</span>
       </span>
       <p className="field-hint vob-d" style={{ marginBottom: 12 }}>
-        Choose your kitchen&apos;s core dietary classification. This determines your catalog classification across all
-        services.
+        {t(
+          "Choose your kitchen's core dietary classification. This determines your catalog classification across all services.",
+          "चुनें कि आपका किचन वेज है, नॉन-वेज है या दोनों। इसी से सभी सेवाओं में आपके कैटलॉग की श्रेणी तय होती है।",
+        )}
       </p>
-      <div className="diet-choice-grid" role="radiogroup" aria-label="Kitchen Dietary Offering">
+      <div className="diet-choice-grid" role="radiogroup" aria-label={heading}>
         {OPTIONS.map((o) => {
           const active = value === o.id;
           return (
@@ -84,9 +104,9 @@ export default function DietaryOfferingSelector({ value, onChange, error, disabl
                 <DietIcon id={o.id} />
                 <div className="diet-choice-radio" />
               </div>
-              <div className="diet-choice-label">{o.title}</div>
+              <div className="diet-choice-label">{t(...o.title)}</div>
               <div className="diet-choice-sub">
-                <R d={o.sub} m={o.mSub} />
+                <R d={t(...o.sub)} m={t(...o.mSub)} />
               </div>
             </button>
           );
@@ -100,8 +120,14 @@ export default function DietaryOfferingSelector({ value, onChange, error, disabl
         >
           ⚠️{" "}
           <R
-            d="Please select your kitchen's dietary offering before proceeding."
-            m="Please select dietary offering before proceeding."
+            d={t(
+              "Please select your kitchen's dietary offering before proceeding.",
+              "आगे बढ़ने से पहले कृपया अपने किचन का भोजन प्रकार चुनें।",
+            )}
+            m={t(
+              "Please select dietary offering before proceeding.",
+              "आगे बढ़ने से पहले भोजन प्रकार चुनें।",
+            )}
           />
         </div>
       )}
