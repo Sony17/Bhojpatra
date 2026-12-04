@@ -13,7 +13,6 @@ import {
   type HomeContent,
   type HomeCategory,
   type HomeOccasion,
-  type HomeBrand,
   type HomeRibbonBrand,
   type HomeGalleryItem,
   type HomeTestimonial,
@@ -663,76 +662,6 @@ export default function HomePageTab() {
         />
       </SectionCard>
 
-      {/* ── Baina Box Brands ────────────────────────────────────────────── */}
-      <SectionCard title="Baina Box Brands">
-        <p className="text-xs text-ink-soft">
-          The &ldquo;Celebrate with Sweetness &amp; Love&rdquo; promo band. Edit
-          the copy and the famous-brand cards (name, logo &amp; photo).
-        </p>
-        <TextRow
-          label="Heading — line 1"
-          en={draft.bainaBoxes.heading}
-          hi={draft.bainaBoxes.headingHi}
-          onEn={(v) => patch("bainaBoxes", { heading: v })}
-          onHi={(v) => patch("bainaBoxes", { headingHi: v })}
-        />
-        <TextRow
-          label="Heading — line 2 (accent)"
-          en={draft.bainaBoxes.headingEm}
-          hi={draft.bainaBoxes.headingEmHi}
-          onEn={(v) => patch("bainaBoxes", { headingEm: v })}
-          onHi={(v) => patch("bainaBoxes", { headingEmHi: v })}
-        />
-        <AreaRow
-          label="Subtitle"
-          en={draft.bainaBoxes.subtitle}
-          hi={draft.bainaBoxes.subtitleHi}
-          onEn={(v) => patch("bainaBoxes", { subtitle: v })}
-          onHi={(v) => patch("bainaBoxes", { subtitleHi: v })}
-        />
-        <TextRow
-          label="Button label"
-          en={draft.bainaBoxes.cta}
-          hi={draft.bainaBoxes.ctaHi}
-          onEn={(v) => patch("bainaBoxes", { cta: v })}
-          onHi={(v) => patch("bainaBoxes", { ctaHi: v })}
-        />
-        <ItemList
-          label="Brand"
-          items={draft.bainaBoxes.brands}
-          onChange={(brands) => patch("bainaBoxes", { brands })}
-          makeNew={(): HomeBrand => ({
-            id: `brand-${Date.now()}`,
-            name: "New brand",
-            nameHi: "नया ब्रांड",
-            logo: "",
-            image: "",
-          })}
-          renderItem={(b, set) => (
-            <>
-              <TextRow
-                label="Name"
-                en={b.name}
-                hi={b.nameHi}
-                onEn={(v) => set({ name: v })}
-                onHi={(v) => set({ nameHi: v })}
-              />
-              <ImageField
-                label="Box photo"
-                value={b.image}
-                onChange={(v) => set({ image: v })}
-              />
-              <ImageField
-                label="Brand logo"
-                value={b.logo}
-                hint="Shown in the circle beside the name. Leave empty to use the name's initials."
-                onChange={(v) => set({ logo: v })}
-              />
-            </>
-          )}
-        />
-      </SectionCard>
-
       {/* ── Baina Box by Bhojpatra ──────────────────────────────────────── */}
       <SectionCard title="Baina Box by Bhojpatra">
         <p className="text-xs text-ink-soft">
@@ -1027,23 +956,6 @@ export default function HomePageTab() {
         />
       </SectionCard>
 
-      {/* ── Booking form ────────────────────────────────────────────────── */}
-      <SectionCard title="Booking Form">
-        <TextRow
-          label="Heading"
-          en={draft.booking.heading}
-          hi={draft.booking.headingHi}
-          onEn={(v) => patch("booking", { heading: v })}
-          onHi={(v) => patch("booking", { headingHi: v })}
-        />
-        <AreaRow
-          label="Subtitle"
-          en={draft.booking.subtitle}
-          hi={draft.booking.subtitleHi}
-          onEn={(v) => patch("booking", { subtitle: v })}
-          onHi={(v) => patch("booking", { subtitleHi: v })}
-        />
-      </SectionCard>
     </div>
   );
 }

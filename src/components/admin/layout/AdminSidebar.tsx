@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import BrandIcon from "@/components/BrandIcon";
 import type { ComponentType, SVGProps } from "react";
-import { adminNav, type NavIconKey } from "@/lib/admin/nav";
+import { adminNavSections, type NavIconKey } from "@/lib/admin/nav";
 import {
   Grid,
   Store,
@@ -105,30 +105,39 @@ export default function AdminSidebar({ open, onClose }: AdminSidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
-        <ul className="space-y-1">
-          {adminNav.map((item) => {
-            const Icon = NAV_ICON[item.iconKey];
-            const active = isActive(item.href);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={onClose}
-                  aria-current={active ? "page" : undefined}
-                  className={
-                    "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors " +
-                    (active
-                      ? "bg-cream/15 font-semibold text-cream"
-                      : "font-medium text-cream/80 hover:bg-cream/10 hover:text-cream")
-                  }
-                >
-                  <Icon className="h-5 w-5 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        {adminNavSections.map((section) => (
+          <div key={section.group} className={section.label ? "mt-4" : undefined}>
+            {section.label && (
+              <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-cream/55">
+                {section.label}
+              </p>
+            )}
+            <ul className="space-y-0.5">
+              {section.items.map((item) => {
+                const Icon = NAV_ICON[item.iconKey];
+                const active = isActive(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={
+                        "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors " +
+                        (active
+                          ? "bg-cream/15 font-semibold text-cream"
+                          : "font-medium text-cream/80 hover:bg-cream/10 hover:text-cream")
+                      }
+                    >
+                      <Icon className="h-5 w-5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       {/* Footer — back to public site */}
