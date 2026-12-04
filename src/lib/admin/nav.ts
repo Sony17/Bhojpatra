@@ -58,8 +58,7 @@ export interface AdminNavItem {
 export const adminNav: AdminNavItem[] = [
   { label: "Dashboard", href: "/admin/dashboard", iconKey: "dashboard", group: "main" },
 
-  { label: "Bookings", href: "/admin/bookings", iconKey: "bookings", group: "operations" },
-  { label: "Customers", href: "/admin/customers", iconKey: "customers", group: "operations" },
+  { label: "Bookings & Customers", href: "/admin/bookings", iconKey: "bookings", group: "operations" },
   { label: "Vendors", href: "/admin/vendors", iconKey: "vendors", group: "operations" },
   { label: "Venues", href: "/admin/venues", iconKey: "venues", group: "operations" },
   { label: "Service Packages", href: "/admin/services", iconKey: "services", group: "operations" },
@@ -71,7 +70,6 @@ export const adminNav: AdminNavItem[] = [
   { label: "Payments", href: "/admin/payments", iconKey: "payments", group: "finance" },
   { label: "Settlements", href: "/admin/settlements", iconKey: "settlements", group: "finance" },
   { label: "Refunds", href: "/admin/refunds", iconKey: "refunds", group: "finance" },
-  { label: "Reports", href: "/admin/reports", iconKey: "reports", group: "finance" },
 
   { label: "Lead Generation", href: "/admin/leads", iconKey: "leads", group: "inbox" },
   { label: "Enquiries", href: "/admin/enquiries", iconKey: "enquiries", group: "inbox" },

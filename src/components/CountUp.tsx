@@ -35,7 +35,9 @@ export default function CountUp({
 }: CountUpProps) {
   const parsed = parse(value);
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [display, setDisplay] = useState<string>(parsed ? "" : value);
+  // Animated text for numeric values only; non-numeric values ("…", "—")
+  // render straight from props so a change between them always shows.
+  const [display, setDisplay] = useState<string>("");
 
   useEffect(() => {
     const node = ref.current;
@@ -92,7 +94,7 @@ export default function CountUp({
 
   return (
     <span ref={ref} className={className}>
-      {display || (parsed ? `${parsed.prefix}0${parsed.suffix}` : value)}
+      {!parsed ? value : display || `${parsed.prefix}0${parsed.suffix}`}
     </span>
   );
 }

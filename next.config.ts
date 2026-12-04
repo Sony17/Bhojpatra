@@ -47,6 +47,17 @@ const nextConfig: NextConfig = {
       { source: "/admin", destination: "/admin/dashboard", permanent: false },
       // Analytics was folded into the dashboard; keep old links working.
       { source: "/admin/analytics", destination: "/admin/dashboard", permanent: false },
+      // Reports now live at the bottom of the dashboard.
+      { source: "/admin/reports", destination: "/admin/dashboard", permanent: false },
+      // Customers merged into the Bookings & Customers workspace. The incoming
+      // query is passed through, so an old `?tab=bookings` link keeps its tab.
+      {
+        source: "/admin/customers",
+        has: [{ type: "query", key: "tab" }],
+        destination: "/admin/bookings",
+        permanent: false,
+      },
+      { source: "/admin/customers", destination: "/admin/bookings?tab=customers", permanent: false },
       // The curated Baina Box brand storefronts were seed data and are gone;
       // old brand links land on the marketplace of live Baina Box vendors.
       { source: "/baina-box/:slug", destination: "/baina-box", permanent: false },

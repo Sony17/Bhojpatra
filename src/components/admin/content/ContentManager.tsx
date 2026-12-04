@@ -5,6 +5,9 @@ import PageHeader from "@/components/admin/shared/PageHeader";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import Tabs, { type TabItem } from "@/components/admin/shared/Tabs";
 import EmptyState from "@/components/admin/shared/EmptyState";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
+import SaveStatus from "@/components/admin/shared/SaveStatus";
+import { useSaveAction } from "@/components/admin/shared/useSaveAction";
 import { StarSolid } from "@/components/admin/shared/icons";
 import { Button } from "@/components/ui";
 import {
@@ -12,6 +15,7 @@ import {
   useHomeContentLoaded,
   saveHomeContent,
 } from "@/lib/homeContent";
+import { saveErrorMessage } from "@/lib/saveErrors";
 import PagesTab from "./PagesTab";
 import ContactInfoTab from "./ContactInfoTab";
 import HomePageTab from "./HomePageTab";
@@ -100,6 +104,10 @@ function TestimonialsTab() {
 
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  // Outcome of the last hide / restore / remove, shown above both lists.
+  const action = useSaveAction();
 
   // Narrow the (potentially long) review list to a recent window, then page
   // through it two rows at a time so the section never dumps everything at once.
@@ -112,7 +120,7 @@ function TestimonialsTab() {
   useEffect(() => {
     let active = true;
     fetch("/api/admin/reviews", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((json) => {
         // Only reviews with a written comment surface as testimonials.
         if (active && json?.reviews) {
@@ -121,7 +129,9 @@ function TestimonialsTab() {
           );
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
       .finally(() => {
         if (active) {
           setLoadedAt(Date.now());
@@ -131,7 +141,13 @@ function TestimonialsTab() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   // Switch window and jump back to the first page in one user action (avoids a
   // page-resetting effect).
@@ -162,17 +178,16 @@ function TestimonialsTab() {
   // Optimistically hide / restore a customer review; roll back on failure.
   const setHidden = async (id: string, hidden: boolean) => {
     const prev = reviews;
-    setReviews((rs) => rs.map((r) => (r.id === id ? { ...r, hidden } : r)));
-    try {
+    const ok = await action.run(async () => {
+      setReviews((rs) => rs.map((r) => (r.id === id ? { ...r, hidden } : r)));
       const res = await fetch(`/api/admin/reviews/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ hidden }),
       });
-      if (!res.ok) throw new Error();
-    } catch {
-      setReviews(prev);
-    }
+      if (!res.ok) throw new Error(await saveErrorMessage(res));
+    });
+    if (!ok) setReviews(prev);
   };
 
   // Drop a curated testimonial from the home content and persist. Guarded on
@@ -182,14 +197,23 @@ function TestimonialsTab() {
     if (!homeLoaded) return;
     if (!window.confirm("Remove this testimonial from the home page?")) return;
     const nextItems = curated.filter((t) => t.id !== id);
-    void saveHomeContent({
-      ...home,
-      testimonials: { ...home.testimonials, items: nextItems },
-    }).catch(() => {});
+    // On failure the shared home cache rolls back, so the card reappears.
+    void action.run(() =>
+      saveHomeContent({
+        ...home,
+        testimonials: { ...home.testimonials, items: nextItems },
+      }),
+    );
   };
 
   return (
     <div className="space-y-8">
+      {action.state === "error" && (
+        <p className="rounded-xl border border-maroon/30 bg-cream-2 px-4 py-3">
+          <SaveStatus state={action.state} message={action.message} />
+        </p>
+      )}
+      {loadError && <LoadErrorNotice what="customer reviews" onRetry={retryLoad} />}
       {/* Live customer reviews */}
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

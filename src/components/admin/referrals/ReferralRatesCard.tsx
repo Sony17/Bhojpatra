@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import { Field, inputClass } from "@/components/admin/shared/FormControls";
 import {
   DEFAULT_REFERRAL_RATES,
@@ -33,21 +34,32 @@ export default function ReferralRatesCard({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
+  // A failed load hides the editor: saving the defaults would wipe the real rates.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/referral-settings")
-      .then((r) => (r.ok ? r.json() : null))
+    fetch("/api/admin/referral-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: ReferralRates | null) => {
         if (active && d) setRates(d);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const set = (role: ReferralRateRole, field: RateField, value: string) => {
     const n = value === "" ? 0 : Math.max(0, Math.round(Number(value)));
@@ -101,6 +113,8 @@ export default function ReferralRatesCard({
 
       {loading ? (
         <p className="text-sm text-ink-soft">Loading…</p>
+      ) : loadError ? (
+        <LoadErrorNotice what="the referral rates" onRetry={retryLoad} />
       ) : (
         <div className="space-y-5">
           {REFERRAL_RATE_ROLES.map((role) => (

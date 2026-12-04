@@ -1,7 +1,8 @@
 /* Bhojpatra PWA service worker — shell + icons only.
    Never cache Next.js hashed JS/CSS chunks (breaks deploys / HMR). */
-const CACHE = "bhojpatra-shell-v3";
-const PRECACHE = ["/", "/bhojpatra-icon.png", "/bhojpatra-logo.png"];
+const CACHE = "bhojpatra-shell-v4";
+const OFFLINE_PAGE = "/offline.html";
+const PRECACHE = ["/", OFFLINE_PAGE, "/bhojpatra-icon.png", "/bhojpatra-logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -31,6 +32,16 @@ self.addEventListener("fetch", (event) => {
 
   if (!isAsset && !isNav) return;
 
+  // Admin pages are never cached: an old copy can't load its styles offline
+  // (bundles aren't cached) and would show stale figures. Offline → the
+  // self-contained offline page.
+  if (isNav && url.pathname.startsWith("/admin")) {
+    event.respondWith(
+      fetch(request).catch(() => caches.match(OFFLINE_PAGE)),
+    );
+    return;
+  }
+
   // Pages: network-first so a deploy shows up on the next visit; the cache is
   // only the offline fallback. Assets: cache-first, refreshed in the background.
   event.respondWith(
@@ -43,7 +54,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached || caches.match("/"));
+        .catch(() => cached || (isNav ? caches.match(OFFLINE_PAGE) : Response.error()));
       return isNav ? network : cached || network;
     }),
   );

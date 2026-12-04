@@ -4,6 +4,9 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import { Field, inputClass } from "@/components/admin/shared/FormControls";
+import SaveStatus from "@/components/admin/shared/SaveStatus";
+import { useSaveAction } from "@/components/admin/shared/useSaveAction";
+import { useUnsavedChangesWarning } from "@/components/admin/shared/useUnsavedChangesWarning";
 import {
   useSiteContent,
   saveSiteContent,
@@ -17,16 +20,22 @@ import {
 export default function ContactInfoTab() {
   const content = useSiteContent();
   const [draft, setDraft] = useState<ContactInfo>(content.contact);
-  const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const saveAction = useSaveAction();
+  useUnsavedChangesWarning(dirty);
 
   const set = (patch: Partial<ContactInfo>) => {
     setDraft((d) => ({ ...d, ...patch }));
-    setSaved(false);
+    setDirty(true);
+    if (!saveAction.saving) saveAction.reset();
   };
 
-  const save = () => {
-    void saveSiteContent({ ...content, contact: draft }).catch(() => {});
-    setSaved(true);
+  // "Saved" only after the server confirms; on failure the edits stay put.
+  const save = async () => {
+    const ok = await saveAction.run(() =>
+      saveSiteContent({ ...content, contact: draft }),
+    );
+    if (ok) setDirty(false);
   };
 
   return (
@@ -40,9 +49,6 @@ export default function ContactInfoTab() {
         >
           View contact page
         </a>
-        {saved && (
-          <span className="text-xs font-medium text-maroon">Saved ✓</span>
-        )}
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -128,8 +134,15 @@ export default function ContactInfoTab() {
         </Field>
       </div>
 
-      <div className="mt-6 flex justify-end">
-        <Button type="button" variant="primary" onClick={save}>
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+        <SaveStatus state={saveAction.state} message={saveAction.message} />
+        <Button
+          type="button"
+          variant="primary"
+          onClick={save}
+          disabled={saveAction.saving}
+          loading={saveAction.saving}
+        >
           Save changes
         </Button>
       </div>

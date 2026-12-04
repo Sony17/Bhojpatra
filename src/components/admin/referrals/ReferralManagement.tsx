@@ -23,6 +23,7 @@ import {
 import type { PartnerRole } from "@/lib/session";
 import type { BookingStatus } from "@/lib/data";
 import { Button } from "@/components/ui";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 
 /* ── Data shapes (mirror the /api/partners and /api/bookings responses) ───── */
 
@@ -116,31 +117,46 @@ export default function ReferralManagement() {
   const [orders, setOrders] = useState<ReferredOrder[]>([]);
   const [rates, setRates] = useState<ReferralRates>(DEFAULT_REFERRAL_RATES);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [q, setQ] = useState("");
   const [type, setType] = useState("All");
   const [selected, setSelected] = useState<LeaderRow | null>(null);
 
   useEffect(() => {
     let active = true;
+    const get = (url: string) =>
+      fetch(url, { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
     Promise.all([
-      fetch("/api/partners").then((r) => (r.ok ? r.json() : { partners: [] })),
-      fetch("/api/bookings").then((r) => (r.ok ? r.json() : { orders: [] })),
-      fetch("/api/admin/referral-settings").then((r) => (r.ok ? r.json() : null)),
+      get("/api/partners"),
+      get("/api/bookings"),
+      get("/api/admin/referral-settings"),
     ])
       .then(([p, b, s]) => {
         if (!active) return;
         setPartners((p?.partners ?? []) as Partner[]);
         setOrders((b?.orders ?? []) as ReferredOrder[]);
         if (s) setRates(s as ReferralRates);
-      })
-      .catch(() => {
-        /* offline — fall through to the empty state */
+        // Name what's missing so zero earnings aren't taken as real.
+        setLoadError(
+          [!p && "partners", !b && "bookings", !s && "referral rates"]
+            .filter(Boolean)
+            .join(", "),
+        );
       })
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError("");
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   // Build one leaderboard row per referral code: seed from registered partners,
   // then fold in every referred order. Orders whose code has no partner record
@@ -355,6 +371,7 @@ export default function ReferralManagement() {
           </Button>
         }
       />
+      {loadError && <LoadErrorNotice what={loadError} onRetry={retryLoad} />}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard

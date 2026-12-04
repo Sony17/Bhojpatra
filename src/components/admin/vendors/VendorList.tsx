@@ -15,6 +15,7 @@ import PushToTopFiveButton from "@/components/admin/vendors/PushToTopFiveButton"
 import { filterAdminVendors } from "@/lib/admin/mockData";
 import { useVendorRatings, statFor } from "@/lib/vendorRatings";
 import type { AdminVendor } from "@/lib/admin/types";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 
 const PAGE_SIZE = 8;
 
@@ -46,15 +47,18 @@ export default function VendorList() {
   // Every managed vendor, loaded once on mount. Empty until the fetch resolves.
   const [vendors, setVendors] = useState<AdminVendor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let active = true;
     fetch("/api/admin/vendors", { cache: "no-store" })
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data: { vendors?: AdminVendor[] }) => {
         if (active) setVendors(data.vendors ?? []);
       })
       .catch(() => {
-        /* leave the list empty; the table shows its empty state */
+        // Say so, rather than an empty table that reads as "no vendors".
+        if (active) setLoadError(true);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -62,7 +66,12 @@ export default function VendorList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   // The search term lives in the URL (`?q=`) so the topbar global search and the
   // in-page search bar share one source of truth.
@@ -191,6 +200,7 @@ export default function VendorList() {
         title="Vendor Management"
         subtitle="Browse, search and manage every caterer on the platform."
       />
+      {loadError && <LoadErrorNotice what="vendors" onRetry={retryLoad} />}
 
       {/* Toolbar — search + filters. EXTENSION POINT: an export button / saved
           views can sit at the right of this row later. */}

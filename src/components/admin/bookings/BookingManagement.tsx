@@ -9,6 +9,11 @@ import DataTable, { type Column } from "@/components/admin/shared/DataTable";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
 import Pagination from "@/components/admin/shared/Pagination";
 import EmptyState from "@/components/admin/shared/EmptyState";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
+import LoadingSkeleton from "@/components/admin/shared/LoadingSkeleton";
+import { exportCsv } from "@/components/admin/shared/exportCsv";
+import { Button } from "@/components/ui";
+import { OFFLINE_SAVE_MESSAGE } from "@/lib/saveErrors";
 import Modal from "@/components/admin/shared/Modal";
 import { Field } from "@/components/admin/shared/FormControls";
 import { money } from "@/components/admin/shared/money";
@@ -83,8 +88,18 @@ function Flag({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function BookingManagement() {
+export default function BookingManagement({
+  embedded = false,
+}: {
+  /** Inside the Bookings & Customers workspace, which owns the page title. */
+  embedded?: boolean;
+} = {}) {
   const [rows, setRows] = useState<AdminBooking[]>([]);
+  // `loading` until the first fetch settles; `loadError` if it failed, so an
+  // empty table is never mistaken for "no bookings".
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
   const [city, setCity] = useState("All");
@@ -100,22 +115,33 @@ export default function BookingManagement() {
     (async () => {
       try {
         const res = await fetch("/api/bookings", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(String(res.status));
         const { orders } = (await res.json()) as { orders?: Record<string, unknown>[] };
-        if (cancelled || !Array.isArray(orders) || orders.length === 0) return;
-        const live = orders.map(toAdminBooking);
-        setRows((prev) => {
-          const liveIds = new Set(live.map((b) => b.id));
-          return [...live, ...prev.filter((b) => !liveIds.has(b.id))];
-        });
+        if (cancelled) return;
+        if (Array.isArray(orders) && orders.length > 0) {
+          const live = orders.map(toAdminBooking);
+          setRows((prev) => {
+            const liveIds = new Set(live.map((b) => b.id));
+            return [...live, ...prev.filter((b) => !liveIds.has(b.id))];
+          });
+        }
       } catch {
-        // Network/parse failure — keep the existing rows.
+        // Network/server failure — keep any rows already shown, and say so.
+        if (!cancelled) setLoadError(true);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const onFilter = (setter: (v: string) => void) => (v: string) => {
     setter(v);
@@ -143,6 +169,45 @@ export default function BookingManagement() {
     return queryBookings({ q, status: "All", city: city as never, page, pageSize: PAGE_SIZE }, declined);
   }, [q, status, city, page, rows]);
 
+  // Every booking matching the current search + filters (all pages), for CSV.
+  const exportFiltered = () => {
+    const source =
+      status === "Declined"
+        ? rows.filter((b) => b.vendorDeclined && b.status !== "Cancelled")
+        : rows;
+    const all = queryBookings(
+      {
+        q,
+        status: (status === "Declined" ? "All" : status) as never,
+        city: city as never,
+        page: 1,
+        pageSize: Math.max(1, source.length),
+      },
+      source,
+    ).data;
+    exportCsv(
+      "bhojpatra-bookings.csv",
+      all.map((b) => ({
+        Booking: b.id,
+        Customer: b.customer,
+        Phone: b.phone ?? "",
+        Email: b.email ?? "",
+        Occasion: b.occasion,
+        Date: b.date,
+        Vendor: b.vendor,
+        City: b.city,
+        Venue: b.venue ?? "",
+        Guests: b.guests,
+        Amount: b.amount,
+        Paid: b.paid,
+        Status: b.status,
+        "Declined by vendor": b.vendorDeclined ? "Yes" : "",
+        Referral: b.referralCode ?? "",
+        "Payment ref": b.paymentRef ?? "",
+      })),
+    );
+  };
+
   const selected = selectedId ? rows.find((b) => b.id === selectedId) ?? null : null;
 
   // Persisted through the admin PATCH (validated transitions). Demo rows that
@@ -154,7 +219,12 @@ export default function BookingManagement() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     }).catch(() => null);
-    if (res && !res.ok && res.status !== 404) {
+    // No answer at all: nothing changed on the server, so don't show it changed.
+    if (!res) {
+      setStatusError(OFFLINE_SAVE_MESSAGE);
+      return;
+    }
+    if (!res.ok && res.status !== 404) {
       const d = (await res.json().catch(() => null)) as { error?: string } | null;
       setStatusError(d?.error ?? "Couldn't update the booking.");
       return;
@@ -213,11 +283,15 @@ export default function BookingManagement() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Admin Panel"
-        title="Bookings"
-        subtitle="Every feast booking — live customer orders ahead of the demo history."
-      />
+      {!embedded && (
+        <PageHeader
+          eyebrow="Admin Panel"
+          title="Bookings"
+          subtitle="Every booking from real customer orders."
+        />
+      )}
+
+      {loadError && <LoadErrorNotice what="bookings" onRetry={retryLoad} />}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Calendar} label="Total Bookings" value={String(stats.total)} />
@@ -232,15 +306,35 @@ export default function BookingManagement() {
           <SelectFilter label="Status" value={status} options={STATUS_OPTIONS} onChange={onFilter(setStatus)} />
           <SelectFilter label="City" value={city} options={cityOptions} onChange={onFilter(setCity)} />
         </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={exportFiltered}
+          disabled={result.total === 0}
+          className="lg:ml-auto"
+        >
+          Export CSV
+        </Button>
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={result.data}
-        getRowKey={(b) => b.id}
-        onRowClick={(b) => setSelectedId(b.id)}
-        empty={<EmptyState title="No bookings found" message="Try a different search term or filters." />}
-      />
+      {loading && rows.length === 0 ? (
+        <LoadingSkeleton rows={6} />
+      ) : (
+        <DataTable
+          columns={columns}
+          rows={result.data}
+          getRowKey={(b) => b.id}
+          onRowClick={(b) => setSelectedId(b.id)}
+          empty={
+            rows.length === 0 && !loadError ? (
+              <EmptyState title="No bookings yet" message="Bookings appear here as customers book." />
+            ) : (
+              <EmptyState title="No bookings found" message="Try a different search term or filters." />
+            )
+          }
+        />
+      )}
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={result.total} onPageChange={setPage} />
 

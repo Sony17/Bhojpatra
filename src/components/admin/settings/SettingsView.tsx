@@ -6,6 +6,7 @@ import WidgetCard from "@/components/admin/shared/WidgetCard";
 import Tabs, { type TabItem } from "@/components/admin/shared/Tabs";
 import { Field, inputClass, PasswordInput } from "@/components/admin/shared/FormControls";
 import { Button } from "@/components/ui";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import { DEFAULT_MERCHANT, isValidVpa } from "@/lib/upi";
 
 /** Cap the uploaded QR file so its base64 form stays within the settings row's
@@ -203,6 +204,10 @@ function NameListTab({
 }) {
   const [rows, setRows] = useState<NameRow[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must never open an empty editor: saving it would replace
+  // the real list.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -210,20 +215,30 @@ function NameListTab({
   // Load the admin-curated list (the API falls back to the seed list).
   useEffect(() => {
     let active = true;
-    fetch(endpoint)
-      .then((r) => (r.ok ? r.json() : null))
+    fetch(endpoint, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d: Record<string, NameRow[]> | null) => {
         const list = d?.[dataKey];
-        if (active && Array.isArray(list)) setRows(list);
+        if (!active) return;
+        if (Array.isArray(list)) setRows(list);
+        else setLoadError(true);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [endpoint, dataKey]);
+  }, [endpoint, dataKey, reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const update = (i: number, key: "name" | "nameHi", value: string) => {
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
@@ -304,6 +319,8 @@ function NameListTab({
       <p className="mb-4 text-sm text-ink-soft">{description}</p>
       {loading ? (
         <p className="text-sm text-ink-soft">Loading…</p>
+      ) : loadError ? (
+        <LoadErrorNotice what={title.toLowerCase()} onRetry={retryLoad} />
       ) : (
         <div className="space-y-3">
           <div className={"hidden gap-3 px-1 sm:grid " + gridCols}>
@@ -399,26 +416,40 @@ function PaymentsTab() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load the persisted merchant identity used by customer checkout.
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/payment-settings")
-      .then((r) => (r.ok ? r.json() : null))
+    fetch("/api/admin/payment-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(
         (d: { vpa?: string; payeeName?: string; qrImage?: string } | null) => {
-          if (active && d?.vpa) {
+          if (!active) return;
+          if (d?.vpa) {
             setVpa(d.vpa);
             setPayeeName(d.payeeName ?? DEFAULT_MERCHANT.payeeName);
             setQrImage(d.qrImage ?? "");
           }
+          setLoaded(true);
         },
       )
-      .catch(() => {});
+      .catch(() => {
+        // Never show the defaults as if they were the stored settings:
+        // saving them would overwrite the real UPI ID / QR.
+        if (active) setLoadError(true);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError(false);
+    setReloadKey((k) => k + 1);
+  };
 
   // Read a chosen QR image file into a data URL we can persist and preview.
   const onPickQr = (file: File | undefined) => {
@@ -465,6 +496,14 @@ function PaymentsTab() {
       setSaving(false);
     }
   };
+
+  if (loadError) {
+    return (
+      <WidgetCard title="UPI Collection">
+        <LoadErrorNotice what="the saved payment settings" onRetry={retryLoad} />
+      </WidgetCard>
+    );
+  }
 
   return (
     <WidgetCard title="UPI Collection">
@@ -554,7 +593,7 @@ function PaymentsTab() {
 
       {error && <p role="alert" className="mt-3 text-sm font-medium text-maroon">{error}</p>}
       <div className="mt-5 flex items-center gap-4">
-        <Button type="button" disabled={saving} onClick={save}>
+        <Button type="button" disabled={saving || !loaded} onClick={save}>
           {saving ? "Saving…" : "Save changes"}
         </Button>
         <SavedChip show={saved} />

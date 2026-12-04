@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>You're offline — Bhojpatra</title>
+<style>
+  /* Self-contained: shown by the service worker when the network is down, so
+     it can't rely on the app's CSS bundle. Brand colours only. */
+  html, body { margin: 0; height: 100%; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: #F0D09E; color: #000000;
+    font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 24px; box-sizing: border-box;
+  }
+  main {
+    width: 100%; max-width: 420px; text-align: center;
+    background: #FFFFFF; border-radius: 20px; padding: 36px 28px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  }
+  img { width: 96px; height: auto; margin: 0 auto 20px; display: block; }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #B92025; }
+  p { margin: 0 0 24px; font-size: 15px; line-height: 1.55; }
+  button {
+    appearance: none; border: 0; cursor: pointer;
+    background: #B92025; color: #FFFFFF;
+    font: inherit; font-weight: 600; font-size: 15px;
+    padding: 12px 28px; border-radius: 999px;
+  }
+  button:focus-visible { outline: 3px solid #000000; outline-offset: 3px; }
+  small { display: block; margin-top: 16px; font-size: 13px; color: rgba(0, 0, 0, 0.6); }
+</style>
+</head>
+<body>
+<main>
+  <img src="/bhojpatra-logo.png" alt="Bhojpatra">
+  <h1>You're offline</h1>
+  <p>This page needs an internet connection. Reconnect and it will load again. Nothing you saved earlier has been lost.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+  <small>This page reloads by itself when you're back online.</small>
+</main>
+<script>
+  window.addEventListener("online", function () { location.reload(); });
+</script>
+</body>
+</html>

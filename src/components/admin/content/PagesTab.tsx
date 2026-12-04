@@ -5,6 +5,9 @@ import { Button } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import Modal from "@/components/admin/shared/Modal";
 import { Field, inputClass } from "@/components/admin/shared/FormControls";
+import SaveStatus from "@/components/admin/shared/SaveStatus";
+import { useSaveAction, type SaveState } from "@/components/admin/shared/useSaveAction";
+import { useUnsavedChangesWarning } from "@/components/admin/shared/useUnsavedChangesWarning";
 import {
   useSiteContent,
   saveSiteContent,
@@ -20,13 +23,25 @@ import {
 export default function PagesTab() {
   const content = useSiteContent();
   const [draft, setDraft] = useState<SitePage | null>(null);
+  const saveAction = useSaveAction();
+  // An open editor counts as unsaved work.
+  useUnsavedChangesWarning(draft !== null);
 
-  const save = (page: SitePage) => {
-    void saveSiteContent({
-      ...content,
-      pages: content.pages.map((p) => (p.slug === page.slug ? page : p)),
-    }).catch(() => {});
-    setDraft(null);
+  const open = (page: SitePage | null) => {
+    saveAction.reset();
+    setDraft(page);
+  };
+
+  // The editor stays open until the server confirms, so a failed save keeps
+  // the edits and says why.
+  const save = async (page: SitePage) => {
+    const ok = await saveAction.run(() =>
+      saveSiteContent({
+        ...content,
+        pages: content.pages.map((p) => (p.slug === page.slug ? page : p)),
+      }),
+    );
+    if (ok) setDraft(null);
   };
 
   return (
@@ -60,7 +75,7 @@ export default function PagesTab() {
                 variant="ghost"
                 size="sm"
                 type="button"
-                onClick={() => setDraft(structuredClone(page))}
+                onClick={() => open(structuredClone(page))}
               >
                 Edit
               </Button>
@@ -71,11 +86,18 @@ export default function PagesTab() {
 
       <Modal
         open={!!draft}
-        onClose={() => setDraft(null)}
+        onClose={() => {
+          if (!saveAction.saving) open(null);
+        }}
         title={draft ? `Edit ${draft.navLabel}` : "Edit Page"}
         footer={
           draft && (
-            <SaveCancel onCancel={() => setDraft(null)} onSave={() => save(draft)} />
+            <SaveCancel
+              onCancel={() => open(null)}
+              onSave={() => void save(draft)}
+              state={saveAction.state}
+              message={saveAction.message}
+            />
           )
         }
       >
@@ -205,17 +227,23 @@ function PageForm({
 function SaveCancel({
   onCancel,
   onSave,
+  state,
+  message,
 }: {
   onCancel: () => void;
   onSave: () => void;
+  state: SaveState;
+  message: string;
 }) {
+  const saving = state === "saving";
   return (
     <>
-      <Button variant="secondary" type="button" onClick={onCancel}>
+      {state === "error" && <SaveStatus state={state} message={message} className="mr-auto" />}
+      <Button variant="secondary" type="button" onClick={onCancel} disabled={saving}>
         Cancel
       </Button>
-      <Button variant="primary" type="button" onClick={onSave}>
-        Save changes
+      <Button variant="primary" type="button" onClick={onSave} disabled={saving} loading={saving}>
+        {saving ? "Saving…" : "Save changes"}
       </Button>
     </>
   );

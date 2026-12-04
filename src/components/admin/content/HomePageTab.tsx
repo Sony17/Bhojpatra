@@ -4,6 +4,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui";
 import { inputClass } from "@/components/admin/shared/FormControls";
 import ImageField from "@/components/admin/shared/ImageField";
+import SaveStatus from "@/components/admin/shared/SaveStatus";
+import { useSaveAction } from "@/components/admin/shared/useSaveAction";
+import { useUnsavedChangesWarning } from "@/components/admin/shared/useUnsavedChangesWarning";
 import {
   useHomeContent,
   saveHomeContent,
@@ -39,7 +42,9 @@ export default function HomePageTab() {
     structuredClone(content),
   );
   const [dirty, setDirty] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const saveAction = useSaveAction();
+  const editCount = useRef(0);
+  useUnsavedChangesWarning(dirty);
 
   // `content` starts at the default snapshot and only resolves to the stored
   // value once it loads from the API. Re-sync the draft to the real stored
@@ -59,33 +64,39 @@ export default function HomePageTab() {
     value: Partial<HomeContent[K]>,
   ) {
     setDraft((d) => ({ ...d, [key]: { ...d[key], ...value } }));
+    editCount.current += 1;
     setDirty(true);
-    setSaved(false);
+    if (saveAction.state !== "saving") saveAction.reset();
   }
 
-  const save = () => {
-    void saveHomeContent(draft).catch(() => {});
-    setDirty(false);
-    setSaved(true);
+  // Keep the draft (and "Unsaved changes") until the server confirms, so a
+  // failed save never looks saved and never throws the edits away.
+  const save = async () => {
+    const snapshot = draft;
+    const editsAtSave = editCount.current;
+    const ok = await saveAction.run(() => saveHomeContent(snapshot));
+    // Edits typed while the request was in flight stay unsaved.
+    if (ok && editCount.current === editsAtSave) setDirty(false);
   };
 
   const cancel = () => {
     setDraft(structuredClone(content));
     setDirty(false);
-    setSaved(false);
+    saveAction.reset();
   };
 
-  const reset = () => {
+  const reset = async () => {
     if (
       !window.confirm(
         "Reset the entire home page to its default content and images? This can't be undone.",
       )
     )
       return;
-    void resetHomeContent().catch(() => {});
-    setDraft(structuredClone(DEFAULT_HOME_CONTENT));
-    setDirty(false);
-    setSaved(false);
+    const ok = await saveAction.run(resetHomeContent);
+    if (ok) {
+      setDraft(structuredClone(DEFAULT_HOME_CONTENT));
+      setDirty(false);
+    }
   };
 
   return (
@@ -101,24 +112,28 @@ export default function HomePageTab() {
           >
             View home page
           </a>
-          {saved && (
-            <span className="text-xs font-medium text-maroon">Saved ✓</span>
-          )}
-          {dirty && (
+          <SaveStatus state={saveAction.state} message={saveAction.message} />
+          {dirty && saveAction.state !== "error" && (
             <span className="text-xs font-medium text-ink-soft">
               Unsaved changes
             </span>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="secondary" size="sm" onClick={reset}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={reset}
+            disabled={saveAction.saving}
+          >
             Reset to defaults
           </Button>
           <Button
             type="button"
             variant="secondary"
             onClick={cancel}
-            disabled={!dirty}
+            disabled={!dirty || saveAction.saving}
           >
             Cancel
           </Button>
@@ -126,9 +141,10 @@ export default function HomePageTab() {
             type="button"
             variant="primary"
             onClick={save}
-            disabled={!dirty}
+            disabled={!dirty || saveAction.saving}
+            loading={saveAction.saving}
           >
-            Save changes
+            {saveAction.saving ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </div>

@@ -3,9 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useAdminSession } from "@/lib/adminAuth";
+import { useAdminSession, useAdminSessionUnreachable } from "@/lib/adminAuth";
 import AdminSidebar from "./AdminSidebar";
 import AdminTopbar from "./AdminTopbar";
+import AdminUnreachable from "./AdminUnreachable";
+import ConnectionBanner from "./ConnectionBanner";
 
 /**
  * Admin application shell. Owns the mobile sidebar open-state and composes the
@@ -20,6 +22,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const admin = useAdminSession();
+  const unreachable = useAdminSessionUnreachable();
   const isLoginRoute = pathname === "/admin/login";
 
   // Gate every admin route except the login page. `undefined` means the
@@ -34,6 +37,12 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // The login page renders full-screen, without the sidebar/topbar chrome.
   if (isLoginRoute) {
     return <>{children}</>;
+  }
+
+  // Session unknown because the check couldn't reach the server: say so
+  // (and keep retrying) rather than showing a blank page or the login form.
+  if (admin === undefined && unreachable) {
+    return <AdminUnreachable />;
   }
 
   // While loading, or redirecting an unauthenticated visitor, render nothing
@@ -68,6 +77,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           <div className="mx-auto max-w-[1400px]">{children}</div>
         </main>
       </div>
+      <ConnectionBanner />
     </div>
   );
 }

@@ -17,6 +17,7 @@ import VendorItemLimitsEditor from "@/components/admin/vendors/VendorItemLimitsE
 import type { AdminVendorItemLimits } from "@/lib/admin/vendors";
 import { Calendar, StarSolid, Users, Wallet } from "@/components/admin/shared/icons";
 import { useVendorRatings, statFor } from "@/lib/vendorRatings";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import {
   sortTiers,
   type AdminBooking,
@@ -25,16 +26,22 @@ import {
 } from "@/lib/admin/types";
 
 /** This vendor's real bookings, matched by vendor id or business name. */
-function useVendorBookings(vendorId: string, business: string): AdminBooking[] {
+function useVendorBookings(
+  vendorId: string,
+  business: string,
+): { rows: AdminBooking[]; failed: boolean; retry: () => void } {
   const [rows, setRows] = useState<AdminBooking[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch("/api/bookings", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(String(res.status));
         const { orders } = (await res.json()) as { orders?: Record<string, unknown>[] };
         if (cancelled || !Array.isArray(orders)) return;
+        setFailed(false);
         setRows(
           orders
             .filter(
@@ -56,14 +63,21 @@ function useVendorBookings(vendorId: string, business: string): AdminBooking[] {
             })),
         );
       } catch {
-        // Network/parse failure — show the empty state.
+        if (!cancelled) setFailed(true);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [vendorId, business]);
-  return rows;
+  }, [vendorId, business, reloadKey]);
+  return {
+    rows,
+    failed,
+    retry: () => {
+      setFailed(false);
+      setReloadKey((k) => k + 1);
+    },
+  };
 }
 
 const TABS: TabItem[] = [
@@ -117,7 +131,11 @@ function VendorDetailView({
   itemLimits: AdminVendorItemLimits | null;
 }) {
   const [tab, setTab] = useState("overview");
-  const bookings = useVendorBookings(vendor.id, vendor.business);
+  const {
+    rows: bookings,
+    failed: bookingsFailed,
+    retry: retryBookings,
+  } = useVendorBookings(vendor.id, vendor.business);
   const tiers = sortTiers(vendor.tiers);
 
   return (
@@ -128,6 +146,9 @@ function VendorDetailView({
       >
         ← Back to Vendors
       </Link>
+      {bookingsFailed && (
+        <LoadErrorNotice what="this vendor's bookings" onRetry={retryBookings} />
+      )}
 
       <PageHeader
         eyebrow={vendor.id}

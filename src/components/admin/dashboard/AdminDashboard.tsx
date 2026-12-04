@@ -19,6 +19,8 @@ import {
 import RecentBookingsTable from "./RecentBookingsTable";
 import PendingApprovalsPanel from "./PendingApprovalsPanel";
 import AnalyticsPanels from "./AnalyticsPanels";
+import ReportsPanel from "./ReportsPanel";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import type {
   AdminBookingRow,
   BookingStatus,
@@ -54,6 +56,11 @@ export default function AdminDashboard() {
   const [bookings, setBookings] = useState<AdminBookingRow[]>([]);
   const [pending, setPending] = useState<PendingVendorApproval[]>([]);
   const [collected, setCollected] = useState(0);
+  const [loading, setLoading] = useState(true);
+  // Names of the sources that failed to load ("bookings", "payments"…), so a
+  // 0 or ₹0 is never shown as if it were real.
+  const [failed, setFailed] = useState<string[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
   // Stable "now" for the period presets/default (avoids re-computing per render).
   const [today] = useState(() => new Date());
   // Selected reporting window. Null until bookings load, then defaulted to a
@@ -63,13 +70,19 @@ export default function AdminDashboard() {
   useEffect(() => {
     let active = true;
     (async () => {
+      const get = (url: string) =>
+        fetch(url, { cache: "no-store" }).catch(() => null);
+      const nextFailed: string[] = [];
       try {
         const [bRes, aRes, pRes] = await Promise.all([
-          fetch("/api/bookings", { cache: "no-store" }),
-          fetch("/api/vendors/applications", { cache: "no-store" }),
-          fetch("/api/payments", { cache: "no-store" }),
+          get("/api/bookings"),
+          get("/api/vendors/applications"),
+          get("/api/payments"),
         ]);
-        if (bRes.ok) {
+        if (!bRes?.ok) nextFailed.push("bookings");
+        if (!aRes?.ok) nextFailed.push("vendor approvals");
+        if (!pRes?.ok) nextFailed.push("payments");
+        if (bRes?.ok) {
           const { orders } = (await bRes.json()) as {
             orders?: Record<string, unknown>[];
           };
@@ -82,14 +95,14 @@ export default function AdminDashboard() {
             setPeriod((prev) => prev ?? defaultPeriod(dates, today));
           }
         }
-        if (aRes.ok) {
+        if (aRes?.ok) {
           const { applications } = (await aRes.json()) as {
             applications?: VendorApplication[];
           };
           if (active && Array.isArray(applications))
             setPending(applications.filter((a) => a.status === "Pending"));
         }
-        if (pRes.ok) {
+        if (pRes?.ok) {
           const { payments } = (await pRes.json()) as {
             payments?: { amount?: number; status?: string }[];
           };
@@ -102,13 +115,28 @@ export default function AdminDashboard() {
             );
         }
       } catch {
-        // Network/parse failure — the empty states below stand in.
+        // A response that wasn't valid JSON — treat everything as unloaded.
+        nextFailed.splice(0, nextFailed.length, "dashboard data");
+      }
+      if (active) {
+        setFailed(nextFailed);
+        setLoading(false);
       }
     })();
     return () => {
       active = false;
     };
-  }, [today]);
+  }, [today, reloadKey]);
+
+  // A figure is "…" while loading and "—" if its source failed, never a fake 0.
+  const figure = (source: string, value: string) =>
+    loading ? "…" : failed.includes(source) || failed.includes("dashboard data") ? "—" : value;
+
+  const retryLoad = () => {
+    setFailed([]);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   // Each booking paired with its parsed event date (null when unreadable).
   const dated = useMemo(
@@ -155,6 +183,10 @@ export default function AdminDashboard() {
         subtitle="Your marketplace at a glance."
       />
 
+      {failed.length > 0 && (
+        <LoadErrorNotice what={failed.join(", ")} onRetry={retryLoad} />
+      )}
+
       {/* Reporting window — filters Total Bookings + Recent Bookings below. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-soft">
@@ -171,7 +203,7 @@ export default function AdminDashboard() {
         <StatCard
           icon={Calendar}
           label="Total Bookings"
-          value={String(periodBookings.length)}
+          value={figure("bookings", String(periodBookings.length))}
           trend={bookingsTrend}
           sub={
             effectivePeriod.kind === "all"
@@ -182,13 +214,16 @@ export default function AdminDashboard() {
         <StatCard
           icon={ShieldCheck}
           label="Pending Vendor Approvals"
-          value={String(pending.length)}
+          value={figure("vendor approvals", String(pending.length))}
         />
-        <StatCard icon={Wallet} label="Advance Collected" value={money(collected)} />
+        <StatCard icon={Wallet} label="Advance Collected" value={figure("payments", money(collected))} />
         <StatCard
           icon={TrendingUp}
           label="Booking Value"
-          value={money(periodBookings.reduce((s, b) => s + (b.amount || 0), 0))}
+          value={figure(
+            "bookings",
+            money(periodBookings.reduce((s, b) => s + (b.amount || 0), 0)),
+          )}
           sub={
             effectivePeriod.kind === "all"
               ? "All time"
@@ -199,7 +234,7 @@ export default function AdminDashboard() {
 
       <RecentBookingsTable
         rows={periodBookings.slice(0, 6)}
-        seeAllHref="/admin/customers?tab=bookings"
+        seeAllHref="/admin/bookings"
       />
 
       <PendingApprovalsPanel
@@ -210,6 +245,9 @@ export default function AdminDashboard() {
       {/* Trend charts over the full booking history — the period filter above
           doesn't apply here (a one-month window can't show a trend). */}
       <AnalyticsPanels bookings={dated} />
+
+      {/* Former Reports page: month / vendor / city tables with CSV export. */}
+      <ReportsPanel bookings={bookings} loading={loading} />
     </div>
   );
 }

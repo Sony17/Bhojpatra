@@ -34,17 +34,70 @@ function emit(): void {
 }
 
 async function load(): Promise<void> {
+  let res: Response;
   try {
-    const res = await fetch("/api/auth/session", { cache: "no-store" });
-    const json = (await res.json().catch(() => null)) as
-      | { user?: SessionUser | null }
-      | null;
-    const user = (res.ok && json?.user) || null;
-    cache = user && user.role === "admin" ? { email: user.email } : null;
+    res = await fetch("/api/auth/session", { cache: "no-store" });
   } catch {
-    cache = null;
+    // Network down: we don't know the session, so don't sign the admin out.
+    markUnreachable();
+    return;
   }
+  if (!res.ok) {
+    // Server/database trouble is not a signed-out answer either.
+    markUnreachable();
+    return;
+  }
+  const json = (await res.json().catch(() => null)) as
+    | { user?: SessionUser | null }
+    | null;
+  const user = json?.user ?? null;
+  unreachable = false;
+  cache = user && user.role === "admin" ? { email: user.email } : null;
   emit();
+}
+
+/* ── Unreachable session (offline / server error) ─────────────────────────── */
+
+// True while the last session check couldn't get an answer. The cached
+// session (if any) is kept, and the check retries on reconnect.
+let unreachable = false;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+function retrySoon(): void {
+  if (inflight) return;
+  inflight = load().finally(() => {
+    inflight = null;
+  });
+}
+
+function markUnreachable(): void {
+  unreachable = true;
+  emit();
+  if (typeof window === "undefined") return;
+  window.addEventListener("online", retrySoon, { once: true });
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (unreachable && navigator.onLine) retrySoon();
+  }, 15_000);
+}
+
+/** Whether the last admin-session check failed to reach the server. */
+export function useAdminSessionUnreachable(): boolean {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const rerender = () => force((n) => n + 1);
+    listeners.add(rerender);
+    return () => {
+      listeners.delete(rerender);
+    };
+  }, []);
+  return unreachable;
+}
+
+/** Try the session check again now (e.g. from a Retry button). */
+export function retryAdminSession(): void {
+  retrySoon();
 }
 
 function ensureLoaded(): void {

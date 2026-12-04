@@ -8,6 +8,9 @@ import DataTable, { type Column } from "@/components/admin/shared/DataTable";
 import StatusBadge from "@/components/admin/shared/StatusBadge";
 import Pagination from "@/components/admin/shared/Pagination";
 import EmptyState from "@/components/admin/shared/EmptyState";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
+import { exportCsv } from "@/components/admin/shared/exportCsv";
+import { Button } from "@/components/ui";
 import Modal from "@/components/admin/shared/Modal";
 import { Field, inputClass } from "@/components/admin/shared/FormControls";
 import { money } from "@/components/admin/shared/money";
@@ -27,6 +30,10 @@ export default function CustomerManagement() {
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [bookings, setBookings] = useState<AdminBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  // Which loads failed (customers / booking history), so empty figures aren't
+  // mistaken for real ones.
+  const [loadError, setLoadError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [q, setQ] = useState("");
   const [city, setCity] = useState("All");
   const [status, setStatus] = useState("All");
@@ -49,12 +56,23 @@ export default function CustomerManagement() {
       if (!active) return;
       if (cRes?.data) setCustomers(cRes.data as AdminCustomer[]);
       if (bRes?.orders) setBookings(bRes.orders as AdminBooking[]);
+      const failed = [
+        !cRes?.data && "customers",
+        !bRes?.orders && "booking history",
+      ].filter(Boolean);
+      setLoadError(failed.join(" and "));
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
+
+  const retryLoad = () => {
+    setLoadError("");
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
 
   const onFilter = (setter: (v: string) => void) => (v: string) => {
     setter(v);
@@ -98,6 +116,35 @@ export default function CustomerManagement() {
     ? customers.find((c) => c.id === selectedId) ?? null
     : null;
 
+  // Every customer matching the current search + filters (all pages).
+  const exportFiltered = () => {
+    const needle = q.trim().toLowerCase();
+    exportCsv(
+      "bhojpatra-customers.csv",
+      customers
+        .filter(
+          (c) =>
+            (!needle ||
+              c.name.toLowerCase().includes(needle) ||
+              c.email.toLowerCase().includes(needle) ||
+              c.phone.toLowerCase().includes(needle)) &&
+            (city === "All" || c.city === city) &&
+            (status === "All" || c.status === status),
+        )
+        .map((c) => ({
+          Customer: c.name,
+          Email: c.email,
+          Phone: c.phone,
+          City: c.city,
+          Joined: c.joined,
+          Bookings: c.totalBookings,
+          Active: c.activeBookings,
+          "Lifetime spend": c.lifetimeSpend,
+          Status: c.status,
+        })),
+    );
+  };
+
   const cityOptions = useMemo(() => {
     const cities = Array.from(new Set(customers.map((c) => c.city))).sort();
     return [
@@ -131,6 +178,8 @@ export default function CustomerManagement() {
 
   return (
     <div className="space-y-6">
+      {loadError && <LoadErrorNotice what={loadError} onRetry={retryLoad} />}
+
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Users} label="Total Customers" value={String(stats.total)} />
         <StatCard icon={Users} label="Active" value={String(stats.active)} />
@@ -144,6 +193,16 @@ export default function CustomerManagement() {
           <SelectFilter label="City" value={city} options={cityOptions} onChange={onFilter(setCity)} />
           <SelectFilter label="Status" value={status} options={STATUS_OPTIONS} onChange={onFilter(setStatus)} />
         </div>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={exportFiltered}
+          disabled={result.total === 0}
+          className="lg:ml-auto"
+        >
+          Export CSV
+        </Button>
       </div>
 
       <DataTable

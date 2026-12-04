@@ -34,6 +34,12 @@ import {
 
 export * from "@/lib/homeContentData";
 
+import {
+  OFFLINE_SAVE_MESSAGE,
+  isNetworkError,
+  saveErrorMessage,
+} from "@/lib/saveErrors";
+
 const ENDPOINT = "/api/content/home";
 
 /* ── Shared client cache (fetch once, notify all subscribers) ─────────────── */
@@ -92,32 +98,49 @@ export function HomeContentSeed({
 /** Persist the next content (admin) and notify every subscriber. Optimistic:
  *  the cache updates immediately so the live page reflects the edit at once. */
 export async function saveHomeContent(next: HomeContent): Promise<void> {
+  const previous = cache;
+  const previousLoaded = loaded;
   cache = next;
   loaded = true;
   emit();
-  const res = await fetch(ENDPOINT, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(next),
-  });
-  if (!res.ok) {
-    throw new Error("Failed to save home content.");
-  }
-  const json = (await res.json().catch(() => null)) as
-    | { content?: Partial<HomeContent> }
-    | null;
-  if (json?.content) {
-    cache = reconcile(json.content);
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    if (!res.ok) {
+      throw new Error(await saveErrorMessage(res));
+    }
+    const json = (await res.json().catch(() => null)) as
+      | { content?: Partial<HomeContent> }
+      | null;
+    if (json?.content) {
+      cache = reconcile(json.content);
+      emit();
+    }
+  } catch (err) {
+    // Not stored: put the live copy back so nothing shows an edit that a
+    // reload would silently undo.
+    cache = previous;
+    loaded = previousLoaded;
     emit();
+    throw isNetworkError(err) ? new Error(OFFLINE_SAVE_MESSAGE) : err;
   }
 }
 
 /** Reset the home page back to the seed content (admin). */
 export async function resetHomeContent(): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(ENDPOINT, { method: "DELETE" });
+  } catch {
+    throw new Error(OFFLINE_SAVE_MESSAGE);
+  }
+  if (!res.ok) throw new Error(await saveErrorMessage(res));
   cache = DEFAULT_HOME_CONTENT;
   loaded = true;
   emit();
-  await fetch(ENDPOINT, { method: "DELETE" }).catch(() => {});
 }
 
 /** Read the live home content. Re-renders when the API loads or an admin saves. */

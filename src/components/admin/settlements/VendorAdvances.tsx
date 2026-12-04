@@ -23,6 +23,7 @@ import { Banknote, Wallet, Store } from "@/components/admin/shared/icons";
 import { Button, Card, Field, Input, SegmentedControl } from "@/components/ui";
 import PayoutModal from "./PayoutModal";
 import type { VendorAdvanceRow } from "@/lib/admin/types";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import {
   DEFAULT_VENDOR_ADVANCE_RULE,
   MAX_ADVANCE_PERCENT,
@@ -63,13 +64,15 @@ export default function VendorAdvances() {
   // Bumped to refetch — e.g. after a RazorpayX send failed server-side.
   const [reloadKey, setReloadKey] = useState(0);
   const reload = () => setReloadKey((k) => k + 1);
+  // A failed load shows the default rule, which must not pass for the real one.
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
         const res = await fetch("/api/settlements/advances", { cache: "no-store" });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as {
           rule?: VendorAdvanceRule;
           advances?: VendorAdvanceRow[];
@@ -83,8 +86,9 @@ export default function VendorAdvances() {
           setDraftValue(String(data.rule.value));
         }
         if (Array.isArray(data.advances)) setRows(data.advances);
+        setLoadError(false);
       } catch {
-        // Network/parse failure — show the empty state.
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoaded(true);
       }
@@ -304,6 +308,15 @@ export default function VendorAdvances() {
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <LoadErrorNotice
+          what="vendor advances and the advance rule"
+          onRetry={() => {
+            setLoadError(false);
+            reload();
+          }}
+        />
+      )}
       <Card className="p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-1">

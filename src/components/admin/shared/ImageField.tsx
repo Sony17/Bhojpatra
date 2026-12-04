@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import Image from "next/image";
 import { isUnoptimized } from "@/lib/homeContent";
 import { inputClass } from "./FormControls";
+import { saveErrorMessage } from "@/lib/saveErrors";
 
 /**
  * Admin image picker. Shows a live thumbnail of the current image and lets the
@@ -72,20 +73,27 @@ function fileToDataUrl(
   });
 }
 
-/** Store the image server-side and return its short media URL. If the upload
- *  fails, keep the data URL — the content save moves it out server-side. */
+/** Store the image server-side and return its short media URL. Throws with a
+ *  readable message on failure, so the field keeps its current image instead
+ *  of silently embedding a multi-megabyte data URL into the content. */
 async function uploadImage(dataUrl: string): Promise<string> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    throw new Error("You're offline. Reconnect, then upload the image again.");
+  }
+  let res: Response;
   try {
-    const res = await fetch("/api/content/media", {
+    res = await fetch("/api/content/media", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataUrl }),
     });
-    const json = (await res.json().catch(() => null)) as { url?: string } | null;
-    return res.ok && json?.url ? json.url : dataUrl;
   } catch {
-    return dataUrl;
+    throw new Error("Upload failed — check your connection and try again.");
   }
+  if (!res.ok) throw new Error(await saveErrorMessage(res));
+  const json = (await res.json().catch(() => null)) as { url?: string } | null;
+  if (!json?.url) throw new Error("Upload failed. Please try again.");
+  return json.url;
 }
 
 export default function ImageField({
@@ -112,14 +120,23 @@ export default function ImageField({
     if (!file) return;
     setBusy(true);
     setError(null);
+    let dataUrl: string;
     try {
-      const dataUrl = await fileToDataUrl(file, {
+      dataUrl = await fileToDataUrl(file, {
         maxDim: highQuality ? HQ_MAX_DIM : MAX_DIM,
         highQuality,
       });
-      onChange(await uploadImage(dataUrl));
     } catch {
       setError("Couldn't process that image. Try a JPG or PNG.");
+      setBusy(false);
+      return;
+    }
+    try {
+      onChange(await uploadImage(dataUrl));
+    } catch (err) {
+      setError(
+        `${err instanceof Error ? err.message : "Upload failed."} The previous image is unchanged.`,
+      );
     } finally {
       setBusy(false);
     }
@@ -163,7 +180,7 @@ export default function ImageField({
               disabled={busy}
               className="rounded-full border border-cream-3 px-4 py-1.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-cream-2 disabled:opacity-60"
             >
-              {busy ? "Processing…" : "Upload"}
+              {busy ? "Uploading…" : "Upload"}
             </button>
             <input
               ref={inputRef}
@@ -177,7 +194,7 @@ export default function ImageField({
             />
             {hint && <span className="text-xs text-ink-soft">{hint}</span>}
           </div>
-          {error && <p className="text-xs font-medium text-maroon">{error}</p>}
+          {error && <p role="alert" className="text-xs font-medium text-maroon">{error}</p>}
         </div>
       </div>
     </div>
