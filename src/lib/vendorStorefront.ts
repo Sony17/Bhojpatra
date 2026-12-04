@@ -25,6 +25,7 @@ import {
   type VendorListing,
 } from "@/lib/data";
 import { isStallTypeId } from "@/lib/stallTypes";
+import { VENDOR_ESSENTIAL_SERVICE_ID, vendorEssentialPackage } from "@/lib/vendorListingRules";
 
 /** A vendor-name slug ("Awadhi Royal Caterers" → "awadhi-royal-caterers"). */
 function slugify(name: string): string {
@@ -317,6 +318,8 @@ export function storefrontCta(input: {
   stall: { fromPerPlate: number } | null | undefined;
   bainaHref?: string;
   counter?: string;
+  /** A live caterer: a feast CTA pre-picks them (`?caterer=`). */
+  caterer?: boolean;
 }): ListingCta {
   const { categories: cats, stall } = input;
   if (cats.includes("single-stall") && stall !== null) {
@@ -335,6 +338,7 @@ export function storefrontCta(input: {
     return { kind: "baina", href: input.bainaHref };
   }
   if (cats.includes("full-catering")) {
+    if (input.caterer) return { kind: "feast", href: catererFeastHref(input) };
     const qs = new URLSearchParams(cityParams(input.city)).toString();
     return { kind: "feast", href: `/book${qs ? `?${qs}` : ""}` };
   }
@@ -358,7 +362,51 @@ export function listingCta(
     // samples have no such panel on theirs.
     ...(listing.sample ? {} : { bainaHref: `/vendors/${listing.id}#baina-order` }),
     counter: opts.counter,
+    caterer: !listing.sample,
   });
+}
+
+/** One service a guest can book from a vendor's card. */
+export type BookOptionKind = "stall" | "feast" | "live" | "baina" | "service";
+export interface BookOption {
+  kind: BookOptionKind;
+  href: string;
+  /** Per-plate stall rate, when the roster priced it. */
+  price?: number;
+}
+
+/**
+ * Every service a catalog listing can be booked for — only what the vendor
+ * opted into (declared `serviceCategories`, or derived for curated seeds), in
+ * a fixed order. The card's "Book" asks the guest to pick one of these when
+ * there is more than one. Same gates as `storefrontCta`: Single Stall needs a
+ * bookable stall in the roster, Baina Box needs the vendor's own order panel.
+ */
+export function listingBookOptions(
+  listing: VendorListing,
+  opts: { counter?: string } = {},
+): BookOption[] {
+  const cats = listingCateringCategories(listing);
+  const out: BookOption[] = [];
+  if (cats.includes("single-stall") && listing.stall !== null) {
+    const rate = listing.stall?.fromPerPlate;
+    out.push({
+      kind: "stall",
+      href: stallBookHref({ vendorId: listing.id, city: listing.city, counter: opts.counter }),
+      ...(rate && rate > 0 ? { price: rate } : {}),
+    });
+  }
+  const qs = new URLSearchParams(cityParams(listing.city)).toString();
+  // A live caterer's card books a feast with THEM (pre-picked); a curated
+  // sample listing has no account behind it, so it opens the plain wizard.
+  const feastHref = listing.sample ? `/book${qs ? `?${qs}` : ""}` : catererFeastHref(listing);
+  if (cats.includes("full-catering")) out.push({ kind: "feast", href: feastHref });
+  if (cats.includes("live-stall")) out.push({ kind: "live", href: feastHref });
+  if (cats.includes("baina-box") && !listing.sample) {
+    out.push({ kind: "baina", href: `/vendors/${listing.id}#baina-order` });
+  }
+  if (cats.includes("essential")) out.push({ kind: "service", href: SERVICE_HREF });
+  return out;
 }
 
 /** Bilingual label for a CTA kind. */
@@ -419,6 +467,7 @@ export function profileCta(
   profile: {
     id: string;
     city: string;
+    business?: string;
     serviceCategories: { id: string }[];
     bainaBoxes: unknown[];
     essentialService: unknown;
@@ -428,7 +477,7 @@ export function profileCta(
 ): ListingCta {
   const declared = profile.serviceCategories.map((c) => c.id);
   const hasBoxes = profile.bainaBoxes.length > 0;
-  return storefrontCta({
+  const cta = storefrontCta({
     id: profile.id,
     city: profile.city,
     categories: declared.length
@@ -441,4 +490,74 @@ export function profileCta(
     stall,
     bainaHref: hasBoxes ? bainaHref : undefined,
   });
+  // On the vendor's own page, a feast or crew booking is with THIS vendor.
+  if (cta.kind === "feast") return { ...cta, href: catererFeastHref(profile) };
+  if (cta.kind === "service") return { ...cta, href: vendorServiceHref(profile, stall) };
+  return cta;
+}
+
+/** `/book?caterer=<id>&…city` — the feast wizard with this caterer pre-picked
+ *  on every course they serve (`?vendor=` is the Single Stall hand-off). */
+export function catererFeastHref(profile: { id: string; city?: string }): string {
+  const sp = new URLSearchParams({ caterer: profile.id, ...cityParams(profile.city) });
+  return `/book?${sp.toString()}`;
+}
+
+/** Every service a vendor's profile page can book — the profile counterpart
+ *  of `listingBookOptions`, from the same declared (or inferred) categories
+ *  `profileCta` reads. Baina Box points at the profile's own order panel. */
+export function profileBookOptions(
+  profile: {
+    id: string;
+    city: string;
+    business?: string;
+    serviceCategories: { id: string }[];
+    bainaBoxes: unknown[];
+    essentialService: unknown;
+    counters: unknown[];
+  },
+  stall: { fromPerPlate: number } | null,
+  { bainaHref = "#baina-order" }: { bainaHref?: string } = {},
+): BookOption[] {
+  const declared = profile.serviceCategories.map((c) => c.id);
+  const hasBoxes = profile.bainaBoxes.length > 0;
+  const cats = declared.length
+    ? declared
+    : [
+        ...(stall ? ["single-stall"] : []),
+        ...(hasBoxes ? ["baina-box"] : []),
+        ...(profile.counters.length ? ["live-stall"] : []),
+        ...(profile.essentialService ? ["essential"] : []),
+      ];
+  const out: BookOption[] = [];
+  if (cats.includes("single-stall") && stall) {
+    out.push({
+      kind: "stall",
+      href: stallBookHref({ vendorId: profile.id, city: profile.city }),
+      ...(stall.fromPerPlate > 0 ? { price: stall.fromPerPlate } : {}),
+    });
+  }
+  const feastHref = catererFeastHref(profile);
+  if (cats.includes("full-catering")) out.push({ kind: "feast", href: feastHref });
+  if (cats.includes("live-stall")) out.push({ kind: "live", href: feastHref });
+  if (cats.includes("baina-box") && hasBoxes) out.push({ kind: "baina", href: bainaHref });
+  if (cats.includes("essential")) out.push({ kind: "service", href: vendorServiceHref(profile, stall) });
+  return out;
+}
+
+/** Where "Book Essentials" on a vendor's own page goes: their crew package in
+ *  the Single Stall wizard when they sell a stall and price the crew per guest
+ *  (it's offered beside the stall, re-priced from their record); otherwise a
+ *  quote request naming them — never the generic platform packages, which
+ *  would book someone else's crew. */
+export function vendorServiceHref(
+  profile: { id: string; city: string; business?: string; essentialService: unknown },
+  stall: { fromPerPlate: number } | null,
+): string {
+  const e = profile.essentialService as Parameters<typeof vendorEssentialPackage>[1];
+  if (stall && vendorEssentialPackage(profile.business ?? "", e)) {
+    return `${stallBookHref({ vendorId: profile.id, city: profile.city })}&service=${VENDOR_ESSENTIAL_SERVICE_ID}`;
+  }
+  const item = `${profile.business ? `${profile.business} — ` : ""}crew & setup`;
+  return `${ENQUIRY_HREF}?topic=essentials&item=${encodeURIComponent(item)}`;
 }

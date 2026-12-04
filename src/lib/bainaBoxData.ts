@@ -34,7 +34,7 @@ export function bainaProductsFromVendorBoxes(
 ): BainaBoxProduct[] {
   return boxes.flatMap((box, i) => {
     const sizes: { key: string; label: string; price: number }[] = [
-      { key: "half", label: "½ kg box", price: box.price },
+      { key: "half", label: `${box.sizeLabel?.trim() || "½ kg"} box`, price: box.price },
       ...(box.price1kg != null && box.price1kg > 0
         ? [{ key: "full", label: "1 kg box", price: box.price1kg }]
         : []),

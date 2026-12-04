@@ -7,6 +7,7 @@ import {
 import { findApplicationForOwner } from "@/lib/vendorApplications";
 import {
   DISH_MAX_PHOTOS,
+  deleteVendorPhoto,
   GALLERY_MAX_PHOTOS,
   PHOTO_ALLOWED_TYPES,
   PHOTO_MAX_BYTES,
@@ -84,9 +85,17 @@ export async function POST(request: Request) {
       }
     }
 
+    // One logo per vendor: a new upload replaces the previous one(s).
+    const oldLogos = kind === "logo" ? await listPhotosByOwner(guard.id, "logo") : [];
+
     const bytes = Buffer.from(await file.arrayBuffer());
     const photo = await saveVendorPhoto(guard.id, bytes, file.type, kind);
     const url = photoUrl(photo);
+    for (const old of oldLogos) {
+      await deleteVendorPhoto(old).catch((err) =>
+        console.error("Failed to remove replaced logo", err),
+      );
+    }
 
     if (kind === "card") {
       const vendor = await findVendorByOwner(guard.id);

@@ -8,7 +8,7 @@ import { DIET_NAMES } from "../VendorContextHeader";
 import { BADGE_DEFINITIONS } from "../components/BadgeApplicationModal";
 import { COURSES_INFO } from "../builders/catering/Step5CCourseHierarchy";
 import { isExtraOffering, isLiveCounterOffering } from "../builders/catering/CounterModal";
-import { ESSENTIAL_CHIPS, hasEssential } from "../builders/catering/Step5GServiceCrew";
+import { ESSENTIAL_CHIPS, essentialPricingOf, hasEssential } from "../builders/catering/Step5GServiceCrew";
 import { TABLEWARE_PACKAGES } from "../builders/catering/Step5HTablewareAddons";
 import { stallCategoryName, stallDishes } from "../builders/stall/Step6AStallWorkspace";
 import { PACKAGING_STYLES } from "../builders/baina/Step7CPackaging";
@@ -21,7 +21,8 @@ export type ReviewJump =
   | { step: "details" | "offerings" }
   | { step: "catering"; section: string }
   | { step: "stall"; section: string }
-  | { step: "baina"; section: string };
+  | { step: "baina"; section: string }
+  | { step: "counters" | "essentials" };
 
 interface Step8Props {
   data: OnboardingState;
@@ -86,6 +87,85 @@ const ESSENTIAL_REVIEW_LABEL: Record<string, string> = {
   "Continuous Cleaning & Hygiene Crew": "Continuous Cleaning Crew",
 };
 
+/** One storefront readiness line on the review screen. */
+interface ReadinessItem {
+  label: string;
+  ok: boolean;
+  /** Blocks Submit (the server would refuse it too); otherwise a tip. */
+  required?: boolean;
+  fix: ReviewJump;
+}
+
+/** What the customer storefront (Menu · Baina · Live counters · Services ·
+ *  Reviews) will show for this listing, as a checklist. Required lines mirror
+ *  the server's submit rules (`validateSubmission`). */
+export function storefrontReadiness(data: OnboardingState): ReadinessItem[] {
+  const has = (id: string) => data.serviceCategories.includes(id);
+  const feast = has("full-catering");
+  const comps = data.cateringComponents || {};
+  const items: ReadinessItem[] = [];
+  const feastDishes = data.menu
+    .filter((s) => COURSES_INFO.some((c) => c.id === s.categoryId))
+    .flatMap((s) => s.items);
+  const stallIds = data.stallConfig.categories ?? [];
+  const stallItems = stallIds.flatMap((id) => stallDishes(data.stallConfig, data.menu, id));
+  const liveCounters = data.counters.filter((c) => isLiveCounterOffering(c.id));
+
+  items.push({ label: "Brand logo for your storefront header", ok: Boolean(data.logo), fix: { step: "details" } });
+  items.push({ label: "Cover photo for your catalog card", ok: Boolean(data.image), fix: { step: "details" } });
+  if (data.googleRating)
+    items.push({ label: "Google Maps link for your rating", ok: Boolean(data.googlePlaceUrl), required: true, fix: { step: "details" } });
+  if (feast) {
+    items.push({ label: "Silver per-plate rate", ok: data.priceFrom > 0, required: true, fix: { step: "catering", section: "5B" } });
+    items.push({ label: "Feast dishes on your menu", ok: feastDishes.length > 0, required: true, fix: { step: "catering", section: "5D" } });
+  }
+  if (has("single-stall")) {
+    items.push({ label: "At least one stall with dishes", ok: stallItems.length > 0, required: true, fix: { step: "stall", section: "6A" } });
+    items.push({
+      label: "Booking notice for your stall",
+      ok: data.stallNoticeDays !== undefined,
+      fix: { step: "stall", section: "6B" },
+    });
+  }
+  const dishes = [...feastDishes, ...stallItems];
+  if (dishes.length) {
+    const withPhoto = dishes.filter((d) => d.photo).length;
+    items.push({
+      label: `Dish photos (${withPhoto} of ${dishes.length} dishes)`,
+      ok: withPhoto === dishes.length,
+      fix: feast ? { step: "catering", section: "5D" } : { step: "stall", section: "6A" },
+    });
+  }
+  if (has("live-stall") || (feast && comps.counters !== false)) {
+    items.push({
+      label: "Live counters in your catalog",
+      ok: liveCounters.length > 0,
+      required: has("live-stall"),
+      fix: feast && comps.counters !== false ? { step: "catering", section: "5E" } : { step: "counters" },
+    });
+  }
+  if (has("essential") || (feast && comps.essentials !== false)) {
+    const e = data.essentialService;
+    const priced = e.perGuest > 0 || Boolean(e.onRequest) || feast;
+    items.push({
+      label: "Essentials: what's included and how it's priced",
+      ok: e.includes.length > 0 && priced,
+      required: has("essential"),
+      fix: feast && comps.essentials !== false ? { step: "catering", section: "5G" } : { step: "essentials" },
+    });
+  }
+  if (has("baina-box")) {
+    items.push({ label: "Baina boxes in your catalog", ok: data.bainaBoxes.length > 0, required: true, fix: { step: "baina", section: "7B" } });
+    if (data.bainaBoxes.length)
+      items.push({
+        label: `Baina box photos (${data.bainaBoxes.filter((b) => b.photo).length} of ${data.bainaBoxes.length})`,
+        ok: data.bainaBoxes.every((b) => b.photo),
+        fix: { step: "baina", section: "7B" },
+      });
+  }
+  return items;
+}
+
 export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPreview, saving }: Step8Props) {
   const hasFeast = data.serviceCategories.includes("full-catering");
   const hasStall = data.serviceCategories.includes("single-stall");
@@ -131,6 +211,12 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
   const badgeKeys: RecognitionBadgeKey[] = ["verified", "icon", "heritage"];
   const appliedCount = badgeKeys.filter((k) => data.badges.applied?.includes(k) || data.badges.granted?.includes(k)).length;
   const showComponents = comps.counters !== false || comps.extras !== false || comps.essentials !== false || comps.addons !== false;
+  const standaloneCounters =
+    data.serviceCategories.includes("live-stall") && !(hasFeast && comps.counters !== false);
+  const standaloneEssentials =
+    data.serviceCategories.includes("essential") && !(hasFeast && comps.essentials !== false);
+  const readiness = storefrontReadiness(data);
+  const blockers = readiness.filter((i) => i.required && !i.ok);
 
   return (
     <div className="animate-in fade-in duration-200">
@@ -144,6 +230,35 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
       />
 
       <div className="review-master-container">
+        {/* 0. Storefront readiness */}
+        <Section icon="✅" title={`Storefront Readiness (${readiness.filter((i) => i.ok).length} of ${readiness.length})`} edit="Preview ✎" onEdit={onPreview}>
+          <ul style={{ display: "flex", flexDirection: "column", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
+            {readiness.map((it) => (
+              <li key={it.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
+                <span aria-hidden style={{ fontWeight: 800, color: it.ok ? "var(--color-black)" : "var(--color-red)" }}>
+                  {it.ok ? "✓" : it.required ? "✕" : "!"}
+                </span>
+                <span style={{ flex: 1, color: "var(--color-black)" }}>
+                  {it.label}
+                  {!it.ok && (
+                    <span style={{ ...LBL, marginLeft: 6 }}>{it.required ? "Required" : "Recommended"}</span>
+                  )}
+                </span>
+                {!it.ok && (
+                  <button type="button" className="btn-review-edit" onClick={() => onEdit(it.fix)}>
+                    Fix ✎
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {blockers.length > 0 && (
+            <p role="alert" style={{ marginTop: 10, fontSize: 12, fontWeight: 700, color: "var(--color-red)" }}>
+              Fix the required items above to submit your registration.
+            </p>
+          )}
+        </Section>
+
         {/* 1. Vendor Identity & Operations Review */}
         <Section icon="🏛️" title="Vendor Identity & Kitchen Operations" edit="Edit Details ✎" onEdit={() => onEdit({ step: "details" })}>
           <div className="form-grid-2">
@@ -466,11 +581,38 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                   <div style={{ fontSize: 12, fontWeight: 700 }}>{b.name}</div>
                   <p style={{ fontSize: 11, color: "var(--color-black-60)" }}>{b.contents}</p>
                   <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-                    <span className="review-pill">½ kg: ₹{b.price}</span>
+                    <span className="review-pill">{b.sizeLabel || "½ kg"}: ₹{b.price}</span>
                     {b.price1kg ? <span className="review-pill">1 kg: ₹{b.price1kg}</span> : null}
                   </div>
                 </div>
               ))}
+            </div>
+          </Section>
+        )}
+
+        {/* 4b. Stand-alone Live Counters / Event Essentials */}
+        {standaloneCounters && (
+          <Section icon="🍳" title={`Live Counters (${live.length})`} edit="Edit Counters ✎" onEdit={() => onEdit({ step: "counters" })}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras)) : NONE_PILL}
+            </div>
+          </Section>
+        )}
+        {standaloneEssentials && (
+          <Section icon="🧑‍🍳" title="Event Essentials" edit="Edit Essentials ✎" onEdit={() => onEdit({ step: "essentials" })}>
+            <div className="review-pills-row">
+              {data.essentialService.includes.length
+                ? data.essentialService.includes.map((i) => (
+                    <span key={i} className="review-pill">
+                      {ESSENTIAL_REVIEW_LABEL[i] ?? i}
+                    </span>
+                  ))
+                : NONE_PILL}
+            </div>
+            <div style={{ ...DASHED_TOP, marginTop: 10, fontSize: 12.5, fontWeight: 700 }}>
+              {essentialPricingOf(data.essentialService) === "per-guest"
+                ? `₹${data.essentialService.perGuest.toLocaleString("en-IN")} / guest`
+                : "Rate on request"}
             </div>
           </Section>
         )}
@@ -544,7 +686,19 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         </div>
       </div>
 
-      <FlowFooter onBack={onBack} onContinue={onSubmit} saving={saving} continueLabel="Submit for Approval →" mContinueLabel="Submit →" />
+      <FlowFooter
+        onBack={onBack}
+        onContinue={() => {
+          if (blockers.length) {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+          }
+          onSubmit();
+        }}
+        saving={saving}
+        continueLabel="Submit for Approval →"
+        mContinueLabel="Submit →"
+      />
     </div>
   );
 }

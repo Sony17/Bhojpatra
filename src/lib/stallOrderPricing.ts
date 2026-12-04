@@ -13,7 +13,8 @@ import {
   servicePackages,
   type ServicePackage,
 } from "@/lib/data";
-import { assembleMenuCategories } from "@/lib/vendorMenus";
+import { assembleMenuCategories, findVendorById, publishedView } from "@/lib/vendorMenus";
+import { VENDOR_ESSENTIAL_SERVICE_ID, vendorEssentialPackage } from "@/lib/vendorListingRules";
 import { readSingleton } from "@/lib/store";
 import {
   computeOrderTotals,
@@ -77,6 +78,15 @@ async function readServices(): Promise<ServicePackage[]> {
   ).catch(() => null);
   const list = stored?.services;
   return Array.isArray(list) && list.length ? list : servicePackages;
+}
+
+/** The stall vendor's own crew package (published view only), or undefined. */
+async function vendorEssentialFor(stallId: string) {
+  const record = await findVendorById(stallId);
+  const live = record ? publishedView(record) : null;
+  return live
+    ? (vendorEssentialPackage(live.business, live.essentialService) ?? undefined)
+    : undefined;
 }
 
 /** Live referral percentages — the same singleton the wizard reads. */
@@ -182,9 +192,13 @@ export async function expectedStallTotal(
     .filter((a) => claim.addOnIds.includes(a.id))
     .reduce((sum, a) => sum + (a.perPlate ? a.price * guests : a.price), 0);
 
-  const service = claim.serviceId
-    ? (await readServices()).find((s) => s.id === claim.serviceId)
-    : undefined;
+  // The stall vendor's own crew package is priced from their published
+  // Event Essentials rate; every other id is an admin service package.
+  const service = !claim.serviceId
+    ? undefined
+    : claim.serviceId === VENDOR_ESSENTIAL_SERVICE_ID
+      ? await vendorEssentialFor(claim.stallId)
+      : (await readServices()).find((s) => s.id === claim.serviceId);
   const serviceCharge = service ? serviceTotal(service, guests) : 0;
 
   const { grandTotal } = computeOrderTotals({

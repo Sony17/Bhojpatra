@@ -203,6 +203,18 @@ export interface VendorOfferSummary {
   stalls: { name: string; perPlate?: number; minPax?: number }[];
   bainaBoxes: { name: string; price: number }[];
   counters: number;
+  /** Caterer's own Gold rate (₹/plate), when set. */
+  goldRate?: number;
+  /** Brand logo URL, when uploaded. */
+  logo?: string;
+  /** Vendor-declared Google rating + the Maps link to check it against. */
+  googleRating?: number;
+  googleReviews?: number;
+  googlePlaceUrl?: string;
+  /** Event Essentials: inclusions + how it's priced, for the reviewer. */
+  essentials?: { includes: string[]; pricing: string };
+  /** Single Stall booking notice (days), when set. */
+  stallNoticeDays?: number;
   moderation: string;
   /** GST on food the vendor picked (18 / 5 / 0; absent = never picked). */
   gstRatePicked?: number;

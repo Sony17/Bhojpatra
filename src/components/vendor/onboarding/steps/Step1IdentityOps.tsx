@@ -9,8 +9,9 @@ import {
 } from "@/lib/vendorDashboardFlags";
 import { normalizePhone, PHONE_RE } from "@/lib/validate";
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
+import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 import DietaryOfferingSelector from "../components/DietaryOfferingSelector";
-import { ChipAddInput, ChoiceChip, ContentCard, FieldError, FlowFooter, R, StepHeading } from "../ui";
+import { ChipAddInput, ChoiceChip, ContentCard, FieldError, FieldHint, FlowFooter, R, StepHeading } from "../ui";
 import PhotoUploadButton from "../builders/common/PhotoUploadButton";
 
 export interface Step1Data {
@@ -25,6 +26,10 @@ export interface Step1Data {
   dietaryOffering?: VendorDietaryOffering;
   googleRating?: number;
   googleReviews?: number;
+  /** Google Maps / Business profile link backing the rating. */
+  googlePlaceUrl?: string;
+  /** Brand logo for the storefront hero. */
+  logo?: string;
   accountId?: string;
   /** Storefront cover photo (catalog card + detail hero). Upload or https link. */
   image?: string;
@@ -100,6 +105,10 @@ export default function Step1IdentityOps({
     if (SHOW_COVERAGE_CITIES_FIELD && !data.serviceCities?.length)
       e.serviceCities = "Select at least one serviceable coverage city.";
     if (SHOW_CUISINES_FIELD && !data.cuisines?.length) e.cuisines = "Select at least one cuisine.";
+    if (data.googlePlaceUrl?.trim() && !cleanGooglePlaceUrl(data.googlePlaceUrl))
+      e.googlePlaceUrl = "Paste your Google Maps link (https://maps.app.goo.gl/… or https://www.google.com/maps/…).";
+    if (data.googleRating && !data.googlePlaceUrl?.trim())
+      e.googlePlaceUrl = "Add your Google Maps link so our team can confirm your rating.";
     setErrors(e);
     const first = Object.keys(e)[0];
     if (first) {
@@ -476,6 +485,25 @@ export default function Step1IdentityOps({
             />
           </div>
         </div>
+        <div className="form-group" id="field-googlePlaceUrl" style={{ marginTop: 4 }}>
+          <label className="form-label" htmlFor="d-google-place">
+            <R d="Google Maps / Business Profile Link" m="Google Maps Link" />
+          </label>
+          <input
+            id="d-google-place"
+            type="url"
+            inputMode="url"
+            className="form-input"
+            value={data.googlePlaceUrl ?? ""}
+            onChange={(e) => {
+              onChange({ googlePlaceUrl: e.target.value });
+              if (errors.googlePlaceUrl) setErrors((p) => ({ ...p, googlePlaceUrl: "" }));
+            }}
+            placeholder="https://maps.app.goo.gl/…"
+          />
+          <FieldHint>Needed when you add a Google rating — our team checks it while reviewing your registration.</FieldHint>
+          <FieldError>{errors.googlePlaceUrl}</FieldError>
+        </div>
 
         <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
           <label className="form-label" style={{ marginBottom: 8, display: "block" }}>
@@ -490,6 +518,22 @@ export default function Step1IdentityOps({
             helperText="Shown on your catalog card and storefront. Upload a photo of your food or stall, or paste an image link. Without one, a stock photo is used."
             onPhotoUploaded={(url) => onChange({ image: url })}
             onPhotoRemoved={() => onChange({ image: undefined })}
+          />
+        </div>
+
+        <div style={{ marginTop: 10, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
+          <label className="form-label" style={{ marginBottom: 8, display: "block" }}>
+            <R d="Brand Logo" m="Logo" />
+          </label>
+          <PhotoUploadButton
+            currentPhoto={data.logo}
+            kind="logo"
+            allowLink
+            aspectRatio="square"
+            label="Upload Logo 🏷️"
+            helperText="Shown beside your name at the top of your storefront. A square logo on a plain background works best. Without one, your cover photo is used."
+            onPhotoUploaded={(url) => onChange({ logo: url })}
+            onPhotoRemoved={() => onChange({ logo: undefined })}
           />
         </div>
       </ContentCard>

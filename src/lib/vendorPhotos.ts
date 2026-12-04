@@ -36,7 +36,7 @@ export const PHOTO_ALLOWED_TYPES: Record<string, string> = {
 
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
-export type VendorPhotoKind = "card" | "dish" | "gallery" | "venue";
+export type VendorPhotoKind = "card" | "dish" | "gallery" | "venue" | "logo";
 
 export const GALLERY_MAX_PHOTOS = 8;
 /** Hard backstop for dish photos (one per dish; 8 sections × 24 dishes). */
@@ -45,7 +45,7 @@ export const DISH_MAX_PHOTOS = 192;
 export const VENUE_OWNER_MAX_PHOTOS = 80;
 
 export function isPhotoKind(v: unknown): v is VendorPhotoKind {
-  return v === "card" || v === "dish" || v === "gallery" || v === "venue";
+  return v === "card" || v === "dish" || v === "gallery" || v === "venue" || v === "logo";
 }
 
 export interface VendorPhoto {

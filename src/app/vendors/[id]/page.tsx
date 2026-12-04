@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PublicShell from "@/components/app/PublicShell";
-import VendorProfile from "@/components/vendors/VendorProfile";
+import VendorStorefront from "@/components/vendors/VendorStorefront";
 import VendorDetail from "@/components/vendors/VendorDetail";
 import { loadStorefront } from "./storefront";
 
@@ -53,7 +53,7 @@ export default async function VendorProfilePage({
   return (
     <PublicShell detail>
       {store.kind === "live" ? (
-        <VendorProfile profile={store.profile} stall={store.stall} />
+        <VendorStorefront profile={store.profile} stall={store.stall} />
       ) : (
         <VendorDetail id={id} stall={store.stall} />
       )}

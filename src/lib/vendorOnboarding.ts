@@ -155,6 +155,25 @@ export function validateSubmission(vendor: LiveVendorRecord): Result<true> {
   if (services.includes("baina-box") && !vendor.bainaBoxes?.length) {
     return { ok: false, error: "Add at least one Baina Box to your catalog." };
   }
+  if (services.includes("live-stall") && !vendor.counters?.length) {
+    return { ok: false, error: "Add at least one live counter, or untick Live Counters." };
+  }
+  if (services.includes("essential")) {
+    const e = vendor.essentialService;
+    if (!e?.includes.length) {
+      return { ok: false, error: "Pick what your Event Essentials crew includes." };
+    }
+    if (
+      !services.includes("full-catering") &&
+      !(e.perGuest > 0) &&
+      !e.onRequest
+    ) {
+      return {
+        ok: false,
+        error: "Set your Event Essentials rate per guest, or choose “Rate on request”.",
+      };
+    }
+  }
   return { ok: true, value: true };
 }
 

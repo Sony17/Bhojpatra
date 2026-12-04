@@ -6,7 +6,7 @@ import { isLinkedPhotoUrl } from "@/lib/photoLinks";
 
 interface PhotoUploadButtonProps {
   currentPhoto?: string;
-  kind?: "card" | "dish" | "gallery";
+  kind?: "card" | "dish" | "gallery" | "logo";
   onPhotoUploaded: (url: string) => void;
   onPhotoRemoved?: () => void;
   /** Text on the `.btn-upload-photo` button. */
