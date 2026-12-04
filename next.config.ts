@@ -58,6 +58,17 @@ const nextConfig: NextConfig = {
         permanent: false,
       },
       { source: "/admin/customers", destination: "/admin/bookings?tab=customers", permanent: false },
+      // Consoles grouped into tabbed workspaces. The incoming query is passed
+      // through, so deep links like /admin/menus?vendor=<id> keep working.
+      { source: "/admin/leads", destination: "/admin/inbox?tab=leads", permanent: false },
+      { source: "/admin/enquiries", destination: "/admin/inbox?tab=enquiries", permanent: false },
+      { source: "/admin/support", destination: "/admin/inbox?tab=support", permanent: false },
+      { source: "/admin/vendor-approvals", destination: "/admin/approvals?tab=vendors", permanent: false },
+      { source: "/admin/venue-approvals", destination: "/admin/approvals?tab=venues", permanent: false },
+      { source: "/admin/menus", destination: "/admin/approvals?tab=menus", permanent: false },
+      { source: "/admin/payments", destination: "/admin/finance?tab=payments", permanent: false },
+      { source: "/admin/settlements", destination: "/admin/finance?tab=settlements", permanent: false },
+      { source: "/admin/refunds", destination: "/admin/finance?tab=refunds", permanent: false },
       // The curated Baina Box brand storefronts were seed data and are gone;
       // old brand links land on the marketplace of live Baina Box vendors.
       { source: "/baina-box/:slug", destination: "/baina-box", permanent: false },

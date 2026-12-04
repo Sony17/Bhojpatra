@@ -239,7 +239,7 @@ export default function AdminDashboard() {
 
       <PendingApprovalsPanel
         approvals={pending.slice(0, 5)}
-        seeAllHref="/admin/vendor-approvals"
+        seeAllHref="/admin/approvals"
       />
 
       {/* Trend charts over the full booking history — the period filter above

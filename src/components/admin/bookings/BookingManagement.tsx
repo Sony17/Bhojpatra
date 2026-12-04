@@ -358,7 +358,7 @@ export default function BookingManagement({
                 {selected.declineReason && <p className="mt-1">Reason: {selected.declineReason}</p>}
                 <p className="mt-1 text-ink-soft">
                   Reassign the order, or set its status to Cancelled below and refund anything paid from{" "}
-                  <a href="/admin/refunds" className="font-semibold text-maroon underline underline-offset-2">Refunds</a>.
+                  <a href="/admin/finance?tab=refunds" className="font-semibold text-maroon underline underline-offset-2">Refunds</a>.
                 </p>
               </div>
             )}

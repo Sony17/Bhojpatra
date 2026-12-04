@@ -29,21 +29,11 @@ export type NavIconKey =
   | "settings";
 
 /** Sidebar sections, in display order. `main` renders without a heading. */
-export type AdminNavGroup =
-  | "main"
-  | "operations"
-  | "approvals"
-  | "finance"
-  | "inbox"
-  | "marketing"
-  | "site";
+export type AdminNavGroup = "main" | "operations" | "marketing" | "site";
 
 export const ADMIN_NAV_GROUP_LABEL: Record<AdminNavGroup, string | null> = {
   main: null,
   operations: "Operations",
-  approvals: "Approvals",
-  finance: "Finance",
-  inbox: "Inbox",
   marketing: "Marketing",
   site: "Website & Settings",
 };
@@ -56,24 +46,16 @@ export interface AdminNavItem {
 }
 
 export const adminNav: AdminNavItem[] = [
+  // Daily to-dos first.
   { label: "Dashboard", href: "/admin/dashboard", iconKey: "dashboard", group: "main" },
+  { label: "Inbox", href: "/admin/inbox", iconKey: "enquiries", group: "main" },
+  { label: "Approvals", href: "/admin/approvals", iconKey: "approvals", group: "main" },
 
   { label: "Bookings & Customers", href: "/admin/bookings", iconKey: "bookings", group: "operations" },
+  { label: "Finance", href: "/admin/finance", iconKey: "payments", group: "operations" },
   { label: "Vendors", href: "/admin/vendors", iconKey: "vendors", group: "operations" },
   { label: "Venues", href: "/admin/venues", iconKey: "venues", group: "operations" },
   { label: "Service Packages", href: "/admin/services", iconKey: "services", group: "operations" },
-
-  { label: "Vendor Approvals", href: "/admin/vendor-approvals", iconKey: "approvals", group: "approvals" },
-  { label: "Venue Approvals", href: "/admin/venue-approvals", iconKey: "approvals", group: "approvals" },
-  { label: "Menu Moderation", href: "/admin/menus", iconKey: "menus", group: "approvals" },
-
-  { label: "Payments", href: "/admin/payments", iconKey: "payments", group: "finance" },
-  { label: "Settlements", href: "/admin/settlements", iconKey: "settlements", group: "finance" },
-  { label: "Refunds", href: "/admin/refunds", iconKey: "refunds", group: "finance" },
-
-  { label: "Lead Generation", href: "/admin/leads", iconKey: "leads", group: "inbox" },
-  { label: "Enquiries", href: "/admin/enquiries", iconKey: "enquiries", group: "inbox" },
-  { label: "Support Tickets", href: "/admin/support", iconKey: "support", group: "inbox" },
 
   { label: "Coupons", href: "/admin/coupons", iconKey: "coupons", group: "marketing" },
   { label: "Campaigns", href: "/admin/campaigns", iconKey: "campaigns", group: "marketing" },

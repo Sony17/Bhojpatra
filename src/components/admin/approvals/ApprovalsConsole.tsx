@@ -687,7 +687,7 @@ function OfferSummary({ app }: { app: VendorApplication }) {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Offerings</p>
         <a
-          href={`/admin/menus?vendor=${encodeURIComponent(s.vendorId)}`}
+          href={`/admin/approvals?tab=menus&vendor=${encodeURIComponent(s.vendorId)}`}
           className="text-sm font-semibold text-maroon hover:underline"
         >
           Open full menu in Menu Moderation →

@@ -210,7 +210,7 @@ export default function VenueManagement() {
             <Button
               size="sm"
               variant="secondary"
-              href={`/admin/venue-approvals?venue=${encodeURIComponent(v.id)}`}
+              href={`/admin/approvals?tab=venues&venue=${encodeURIComponent(v.id)}`}
               leftIcon={<ShieldCheck className="h-4 w-4" />}
             >
               Verify to publish

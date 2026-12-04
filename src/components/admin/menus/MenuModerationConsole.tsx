@@ -116,7 +116,7 @@ export default function MenuModerationConsole() {
       .then((data: { vendors?: ModerationVendor[] }) => {
         if (!active) return;
         setVendors(data.vendors ?? []);
-        // Deep link from Vendor Approvals: /admin/menus?vendor=<id>.
+        // Deep link from Vendor Approvals: /admin/approvals?tab=menus&vendor=<id>.
         const wanted = new URLSearchParams(window.location.search).get("vendor");
         if (wanted && data.vendors?.some((v) => v.id === wanted)) setSelectedId(wanted);
       })

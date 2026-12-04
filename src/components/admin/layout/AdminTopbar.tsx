@@ -12,7 +12,10 @@ import { logoutAdmin } from "@/lib/adminAuth";
 const SEGMENT_LABEL: Record<string, string> = {
   admin: "Admin",
   dashboard: "Dashboard",
-  bookings: "Bookings",
+  bookings: "Bookings & Customers",
+  inbox: "Inbox",
+  approvals: "Approvals",
+  finance: "Finance",
   vendors: "Vendors",
   "vendor-approvals": "Vendor Approvals",
   venues: "Venues",

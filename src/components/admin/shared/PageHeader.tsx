@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useEmbeddedInWorkspace } from "./workspaceContext";
 
 /**
  * Standard admin page header — eyebrow + display title + script subtitle, with
@@ -18,6 +21,15 @@ export default function PageHeader({
   subtitle,
   actions,
 }: PageHeaderProps) {
+  // Inside a tabbed workspace the workspace shows the title; keep the actions.
+  const embedded = useEmbeddedInWorkspace();
+  if (embedded) {
+    return actions ? (
+      <div className="flex flex-nowrap justify-end gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0">
+        {actions}
+      </div>
+    ) : null;
+  }
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
