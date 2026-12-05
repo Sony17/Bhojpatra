@@ -4,6 +4,7 @@ import { findVendorByOwner } from "@/lib/vendorMenus";
 import type { StoredOrder } from "@/app/api/bookings/route";
 import { orderMatchesVendor, toVendorOrderSummary } from "@/lib/vendorOrders";
 import { sendVendorDeclinedAlert, sendVendorDeclinedToCustomer } from "@/lib/email";
+import { pushVendorAccepted, pushVendorDeclined } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -105,6 +106,14 @@ export async function PATCH(
     }
 
     await bookingStore.upsert(next);
+
+    // Mobile-app push (after the response, never throws): an acceptance tells
+    // the customer; a decline goes to admins only — the team reassigns.
+    if (action === "decline") {
+      pushVendorDeclined(next, vendor.business);
+    } else if (!order.vendorAcknowledged) {
+      pushVendorAccepted(next, vendor.business);
+    }
 
     // Decline → tell the customer and the owners. Best-effort: the response is
     // already saved; a mail failure is logged, never surfaced to the vendor.
