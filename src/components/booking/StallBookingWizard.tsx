@@ -505,10 +505,11 @@ export default function StallBookingWizard({
   // Optional feast-wide service package (crew, buffet setup). Unlike the tiered
   // flow this is not mandatory — a single stall often needs nothing extra.
   const platformServices = useServices();
-  // Essentials open on Package A (pitched "For Single Stall & Small
-  // Functions"); "" = the guest dropped the service.
+  // No service until the guest opts in (a Book link from /service-packages
+  // may pre-pick one); "" = no service. Never add a paid package unasked —
+  // the server re-prices from the same claim, so the two stay in step.
   const [serviceId, setServiceId] = useState<string>(
-    initialQuery.serviceId ?? "essential",
+    initialQuery.serviceId ?? "",
   );
 
   // Step 3 — confirm.
