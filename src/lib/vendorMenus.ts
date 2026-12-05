@@ -210,6 +210,9 @@ export interface VendorEssentialService {
 export interface VendorCounter {
   /** One of the platform offering ids (`vendorOfferingIds`). */
   id: string;
+  /** The vendor's own station name (e.g. "Live Tandoor & Wok" on the generic
+   *  "Live Counters" offering). Absent = the platform offering's name. */
+  name?: string;
   /** Vendor's own price (₹); falls back to the platform default when absent. */
   price?: number;
   /** Which sub-items of the counter's platform set menu (`addOnMenus[id]`) this
@@ -1280,8 +1283,9 @@ export function resolveVendorCounters(
     return [
       {
         id: o.id,
-        name: o.name,
-        nameHi: o.nameHi,
+        // A vendor-named station reads the same in both languages.
+        name: c.name || o.name,
+        nameHi: c.name || o.nameHi,
         icon: o.icon,
         price: c.price ?? o.price,
         perPlate: o.perPlate,
@@ -2240,8 +2244,11 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
         Array.isArray(c.items) &&
         picked.length + extras.length > 0 &&
         (picked.length < allowed.size || extras.length > 0);
+      const ownName = cleanString(c.name, 60);
+      const platformName = vendorOfferings.find((o) => o.id === id)?.name;
       counters.push({
         id,
+        ...(ownName && ownName !== platformName ? { name: ownName } : {}),
         ...(price ? { price } : {}),
         ...(c.hidden === true ? { hidden: true } : {}),
         ...(pin ? { items: picked } : {}),

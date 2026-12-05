@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
 import CounterModal from "./CounterModal";
-import type { VendorCounter } from "@/lib/vendorMenus";
+import type { VendorCounter, VendorDietaryOffering } from "@/lib/vendorMenus";
 import { vendorOfferings, addOnMenus, addOns } from "@/lib/data";
 import { cn } from "@/components/ui/cn";
 import { ContentCard, R, StepHeading } from "../../ui";
@@ -19,7 +19,10 @@ export interface CatalogIdea {
   flat?: boolean;
   desc: string;
   mDesc: string;
-  spread?: string[];
+  /** The idea's dishes — names on the platform set menu are ticked, the rest
+   *  added as the vendor's own items. Non-veg ones are left out for a pure-veg
+   *  kitchen. */
+  spread?: { name: string; diet?: "veg" | "non-veg" }[];
 }
 
 interface CatalogBuilderStepProps {
@@ -40,12 +43,25 @@ interface CatalogBuilderStepProps {
   onContinue: () => void;
   onSaveDraft?: () => void;
   saving?: boolean;
+  /** Kitchen dietary offering — a pure-veg kitchen sees no non-veg ideas/dishes. */
+  dietaryOffering?: VendorDietaryOffering;
+  /** Counters sold without Feast Booking (stand-alone builder). */
+  standalone?: boolean;
 }
 
 const money = (n: number) => n.toLocaleString("en-IN");
 
 export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
-  const [modal, setModal] = useState<{ edit?: VendorCounter; presetId?: string; presetPrice?: number } | null>(null);
+  const [modal, setModal] = useState<{
+    edit?: VendorCounter;
+    presetId?: string;
+    presetPrice?: number;
+    presetName?: string;
+    presetItems?: string[];
+    presetExtras?: { name: string; diet?: "veg" | "non-veg" }[];
+  } | null>(null);
+  const vegOnly = p.dietaryOffering === "veg";
+  const spreadOf = (idea: CatalogIdea) => (idea.spread ?? []).filter((d) => !(vegOnly && d.diet === "non-veg"));
   const mine = p.counters.filter((c) => p.belongs(c.id));
   const takenIds = p.counters.map((c) => c.id);
 
@@ -115,7 +131,7 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
                 ...(c.extras || []).map((e) => e.name),
               ];
               const price = c.price ?? o?.price ?? 0;
-              const title = o?.name ?? c.id;
+              const title = c.name || o?.name || c.id;
               return (
                 <div key={c.id} className="vendor-catalog-card">
                   <div className="vendor-catalog-card-media">
@@ -202,8 +218,25 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
               const unavailable = !idea.id;
               const open = () => {
                 if (!idea.id) return;
-                if (added) setModal({ edit: p.counters.find((x) => x.id === idea.id) });
-                else setModal({ presetId: idea.id, presetPrice: idea.rate });
+                if (added) {
+                  setModal({ edit: p.counters.find((x) => x.id === idea.id) });
+                  return;
+                }
+                // The idea's own name and dishes — not the generic platform
+                // offering's default spread.
+                const spread = spreadOf(idea);
+                const platform = new Set((addOnMenus[idea.id] || []).map((m) => m.name));
+                setModal({
+                  presetId: idea.id,
+                  presetPrice: idea.rate,
+                  presetName: idea.name,
+                  ...(spread.length
+                    ? {
+                        presetItems: spread.filter((d) => platform.has(d.name)).map((d) => d.name),
+                        presetExtras: spread.filter((d) => !platform.has(d.name)),
+                      }
+                    : {}),
+                });
               };
               const status = added ? (
                 <span style={{ display: "block", fontSize: 10, fontWeight: 700, color: "var(--color-red)", marginTop: 4 }}>
@@ -246,13 +279,17 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
                         {idea.icon} {idea.mName} ({rate})
                       </div>
                       <p className="counter-desc">
-                        <R d={idea.desc} m={idea.mDesc} />
+                        {vegOnly && idea.spread?.some((d) => d.diet === "non-veg") ? (
+                          spreadOf(idea).map((d) => d.name).join(", ")
+                        ) : (
+                          <R d={idea.desc} m={idea.mDesc} />
+                        )}
                       </p>
                       {idea.spread && (
                         <div className="counter-spread-chips vob-d-flex">
-                          {idea.spread.map((sp) => (
-                            <span key={sp} className="spread-chip">
-                              {sp}
+                          {spreadOf(idea).map((sp) => (
+                            <span key={sp.name} className="spread-chip">
+                              {sp.name}
                             </span>
                           ))}
                         </div>
@@ -301,6 +338,11 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
         counterToEdit={modal?.edit ?? null}
         presetId={modal?.presetId}
         presetPrice={modal?.presetPrice}
+        presetName={modal?.presetName}
+        presetItems={modal?.presetItems}
+        presetExtras={modal?.presetExtras}
+        dietaryOffering={p.dietaryOffering}
+        standalone={p.standalone}
         takenIds={takenIds}
         onClose={() => setModal(null)}
         onSave={save}

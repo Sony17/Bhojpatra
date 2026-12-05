@@ -196,12 +196,12 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
     .filter((s) => COURSES_INFO.some((c) => c.id === s.categoryId))
     .reduce((n, s) => n + s.items.length, 0);
   const tableware = TABLEWARE_PACKAGES.find((t) => t.id === data.cutleryTier);
-  const counterRow = (id: string, price?: number, items?: string[], extras?: { name: string }[]) => {
+  const counterRow = (id: string, price?: number, items?: string[], extras?: { name: string }[], ownName?: string) => {
     const o = vendorOfferings.find((x) => x.id === id);
     const a = addOns.find((x) => x.id === id);
     const p = price ?? o?.price ?? 0;
     const names = [...(items ?? (addOnMenus[id] || []).map((m) => m.name)), ...(extras || []).map((e) => e.name)];
-    const catName = o?.name ?? id;
+    const catName = ownName || o?.name || id;
     const photo = a?.image;
     return (
       <div key={id} style={CATALOG_ROW}>
@@ -481,7 +481,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                       <span aria-hidden>🍳</span> <span>Live Counters ({live.length}):</span>
                     </div>
                     <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
-                      {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras)) : NONE_PILL}
+                      {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
                     </div>
                   </div>
                 )}
@@ -492,7 +492,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                       <span aria-hidden>✨</span> <span>Feast Hospitality Extras ({extras.length}):</span>
                     </div>
                     <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
-                      {extras.length ? extras.map((c) => counterRow(c.id, c.price, c.items, c.extras)) : NONE_PILL}
+                      {extras.length ? extras.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
                     </div>
                   </div>
                 )}
@@ -672,7 +672,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         {standaloneCounters && (
           <Section icon="🍳" title={`Live Counters (${live.length})`} edit="Edit Counters ✎" onEdit={() => onEdit({ step: "counters" })}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras)) : NONE_PILL}
+              {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
             </div>
           </Section>
         )}

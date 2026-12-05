@@ -261,6 +261,8 @@ export default function MenuBuilder() {
   const [counterHidden, setCounterHidden] = useState<Record<string, boolean>>(
     {},
   );
+  // The vendor's own station names (offering id → name), from onboarding.
+  const [counterNames, setCounterNames] = useState<Record<string, string>>({});
   // Draft "add your own" row per counter — the typed name and its veg/non-veg
   // mark, cleared back into `counterExtras` when the vendor adds it.
   const [extraDraft, setExtraDraft] = useState<Record<string, string>>({});
@@ -376,6 +378,13 @@ export default function MenuBuilder() {
               setCounterHidden(
                 Object.fromEntries(
                   src.counters.filter((c) => c.hidden).map((c) => [c.id, true]),
+                ),
+              );
+              // The vendor's own station names (set in onboarding) — kept so
+              // a dashboard save never drops them.
+              setCounterNames(
+                Object.fromEntries(
+                  src.counters.filter((c) => c.name).map((c) => [c.id, c.name!]),
                 ),
               );
             }
@@ -1114,6 +1123,7 @@ export default function MenuBuilder() {
               (picked.length < setMenu.length || extras.length > 0);
             return {
               id: o.id,
+              ...(counterNames[o.id] ? { name: counterNames[o.id] } : {}),
               ...(price > 0 ? { price } : {}),
               ...(counterHidden[o.id] ? { hidden: true } : {}),
               ...(pin ? { items: picked } : {}),

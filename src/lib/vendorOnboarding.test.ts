@@ -602,3 +602,24 @@ test("feastTiersOf: no Feast bands for a vendor who didn't choose Full Catering"
   // Nothing declared (seeds, legacy) keeps the price-derived default.
   assert.deepEqual(feastTiersOf(vendor({ serviceCategories: undefined, priceFrom: 900 })), ["Silver", "Gold"]);
 });
+
+test("a live counter keeps the vendor's own station name (idea name)", () => {
+  const check = validateVendorMenuInput({
+    business: "Awadh Kitchen",
+    city: "Lucknow",
+    state: "Uttar Pradesh",
+    priceFrom: 0,
+    menu: [],
+    counters: [
+      { id: "live", name: "Live Tandoor & Wok", items: ["Tandoori Paneer Tikka"], extras: [{ name: "Seekh Kebab", diet: "non-veg" }] },
+      { id: "chaat", name: "Chaat Station" }, // same as the platform name → not stored
+    ],
+  });
+  assert.ok(check.ok);
+  if (!check.ok) return;
+  const live = check.value.counters?.find((c) => c.id === "live");
+  assert.equal(live?.name, "Live Tandoor & Wok");
+  assert.deepEqual(live?.items, ["Tandoori Paneer Tikka"]);
+  assert.equal(live?.extras?.[0].diet, "non-veg");
+  assert.equal(check.value.counters?.find((c) => c.id === "chaat")?.name, undefined);
+});

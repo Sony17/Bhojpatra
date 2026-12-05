@@ -208,6 +208,7 @@ export default function CateringBuilder({
 
       {activeSection === "5E" && (
         <Step5ELiveCounters
+          dietaryOffering={dietaryOffering}
           counters={data.counters}
           onChangeCounters={(counters) => onChange({ counters })}
           onBack={handlePrevSection}

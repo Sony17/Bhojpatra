@@ -1062,6 +1062,7 @@ export default function VendorOnboarding() {
         <ServiceAddonsBuilder
           key={currentBranch}
           kind={currentBranch}
+          dietaryOffering={formData.dietaryOffering}
           counters={formData.counters}
           essentialService={formData.essentialService}
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
