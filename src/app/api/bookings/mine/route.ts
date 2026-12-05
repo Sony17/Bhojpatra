@@ -27,7 +27,8 @@ export async function GET() {
   if (guard instanceof Response) return guard;
   const user = guard;
 
-  const mine = (await store.list()).filter((o) => o.userId === user.id);
+  // Filtered in Postgres — never pull every customer's orders to find ours.
+  const mine = await store.listWhere("userId", user.id);
 
   // Auto-complete past-event confirmed orders (persisted, so it sticks). The
   // paid check also guards legacy rows that were stored Confirmed with ₹0.

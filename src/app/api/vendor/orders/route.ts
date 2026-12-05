@@ -34,7 +34,11 @@ export async function GET() {
       });
     }
 
-    const allBookings = (await bookingStore.list()).slice().reverse();
+    // Only this vendor's orders leave Postgres (the id filter below still
+    // runs, so the match rule stays orderMatchesVendor's).
+    const allBookings = (
+      await bookingStore.listWithItem("vendors", "id", vendor.id)
+    ).reverse();
     // An order that's only an open checkout (nothing paid or reported yet)
     // isn't the vendor's business until the customer actually places it.
     const vendorBookings = allBookings.filter(

@@ -30,7 +30,7 @@ export async function readVendorAvailability(
   now: Date = new Date(),
   excludeOrderId = "",
 ): Promise<VendorAvailability> {
-  const all = await bookingStore.list();
+  const all = await bookingStore.listWithItem("vendors", "id", vendor.id);
   const orders = excludeOrderId ? all.filter((o) => o.id !== excludeOrderId) : all;
   return {
     blocked: cleanBlockedDates(vendor.blockedDates, todayIsoIST(now)),
@@ -86,7 +86,7 @@ export async function checkoutSlotProblem(
   if (cleanBlockedDates(vendor?.blockedDates, "").includes(booking.eventDateISO)) {
     return `${name} isn't taking orders on this date any more. Please pick another date or another stall.`;
   }
-  const conflict = slotConflict(await bookingStore.list(), {
+  const conflict = slotConflict(await bookingStore.listWithItem("vendors", "id", vendorId), {
     id: booking.id,
     vendorId,
     eventDateISO: booking.eventDateISO,
