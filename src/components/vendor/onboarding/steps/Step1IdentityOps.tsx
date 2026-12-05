@@ -39,6 +39,10 @@ export interface Step1Data {
 
 interface Step1IdentityOpsProps {
   data: Step1Data;
+  /** Whether the vendor's chosen services include food — undefined until
+   *  they've picked services (Step 3). Dietary offering is required for food,
+   *  hidden for Essentials-only, and optional (enforced at Step 3) before. */
+  foodServices?: boolean;
   onChange: (updated: Partial<Step1Data>) => void;
   onContinue: () => void;
   saving?: boolean;
@@ -70,6 +74,7 @@ function withExtras(base: string[], selected: string[]) {
 
 export default function Step1IdentityOps({
   data,
+  foodServices,
   onChange,
   onContinue,
   saving = false,
@@ -99,7 +104,7 @@ export default function Step1IdentityOps({
 
   const handleContinue = () => {
     const e: Record<string, string> = {};
-    if (!data.dietaryOffering) e.dietaryOffering = t(
+    if (foodServices === true && !data.dietaryOffering) e.dietaryOffering = t(
         "Please select your kitchen's dietary offering before proceeding.",
         "आगे बढ़ने से पहले कृपया अपने किचन का भोजन प्रकार चुनें।",
       );
@@ -194,16 +199,20 @@ export default function Step1IdentityOps({
 
   return (
     <div className="animate-in fade-in duration-200">
-      {/* Kitchen dietary classification — first field in onboarding (mandatory). */}
-      <DietaryOfferingSelector
-        id="field-dietaryOffering"
-        value={data.dietaryOffering}
-        onChange={(diet) => {
-          onChange({ dietaryOffering: diet });
-          if (errors.dietaryOffering) setErrors((p) => ({ ...p, dietaryOffering: "" }));
-        }}
-        error={errors.dietaryOffering}
-      />
+      {/* Kitchen dietary classification — first field in onboarding; required
+          for food services, not shown to an Essentials-only vendor. */}
+      {foodServices !== false && (
+        <DietaryOfferingSelector
+          id="field-dietaryOffering"
+          value={data.dietaryOffering}
+          optional={foodServices === undefined}
+          onChange={(diet) => {
+            onChange({ dietaryOffering: diet });
+            if (errors.dietaryOffering) setErrors((p) => ({ ...p, dietaryOffering: "" }));
+          }}
+          error={errors.dietaryOffering}
+        />
+      )}
 
       <StepHeading
         eyebrow={t("Vendor Identity & Operations", "वेंडर पहचान और कामकाज")}

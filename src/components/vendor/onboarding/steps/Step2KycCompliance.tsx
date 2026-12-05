@@ -47,6 +47,10 @@ interface Step2KycComplianceProps {
   onBack: () => void;
   onContinue: () => void;
   saving?: boolean;
+  /** Whether the vendor's services include food — undefined until picked
+   *  (Step 3). FSSAI is required for food, hidden for Essentials-only, and
+   *  optional before services are chosen (Step 3 then insists on it). */
+  foodServices?: boolean;
 }
 
 /** Handover: Document Uploads — GST Certificate, PAN, Aadhaar, FSSAI Licence. */
@@ -76,7 +80,11 @@ export default function Step2KycCompliance({
   onBack,
   onContinue,
   saving = false,
+  foodServices,
 }: Step2KycComplianceProps) {
+  const fssaiRequired = foodServices === true;
+  // Essentials-only vendors never see FSSAI (unless one is already on file).
+  const showFssai = foodServices !== false || Boolean(data.fssaiNumber) || Boolean(data.documents.fssai?.id);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [ifscLookup, setIfscLookup] = useState<IfscLookup>("idle");
   const payout = data.payout;
@@ -152,8 +160,9 @@ export default function Step2KycCompliance({
     }
     if (data.gstRate === undefined) e.gstRate = "Choose the GST you charge customers.";
     else if (data.gstRate > 0 && !isValidGst(gst)) e.gstRate = "Without a GSTIN you can't charge GST — choose No GST.";
-    if (!fssai) e.fssaiNumber = "FSSAI Licence is required.";
-    else if (!/^\d{14}$/.test(fssai)) e.fssaiNumber = "FSSAI licence must be exactly 14 digits.";
+    if (!fssai) {
+      if (fssaiRequired) e.fssaiNumber = "FSSAI Licence is required to sell food.";
+    } else if (!/^\d{14}$/.test(fssai)) e.fssaiNumber = "FSSAI licence must be exactly 14 digits.";
     for (const [field, msg] of Object.entries(payoutAccountErrors({ ...payout, confirmAccountNumber: payout.confirmAccountNumber ?? "" }))) {
       if (msg) e[`payout.${field}`] = msg;
     }
@@ -232,8 +241,8 @@ export default function Step2KycCompliance({
 
       <ContentCard>
         <p className="field-hint" style={{ display: "block", marginBottom: 12 }}>
-          Enter your <strong>GSTIN</strong>, <em>or</em> your <strong>PAN and Aadhaar</strong> if you
-          aren&apos;t GST-registered. *
+          Enter your <strong>GSTIN</strong>, <em>or</em> your <strong>PAN and Aadhaar</strong>{" "}
+          if you aren&apos;t GST-registered. *
         </p>
         <div className="form-grid-2">
           <div className="form-group">
@@ -303,9 +312,14 @@ export default function Step2KycCompliance({
             <FieldError>{errors.aadhaarNumber}</FieldError>
             <span className="field-hint">Customers only ever see the last 4 digits.</span>
           </div>
+          {showFssai && (
           <div className="form-group">
             <label className="form-label" htmlFor="d-fssai">
-              <R d="FSSAI Food Safety Licence (14 Digits) *" m="FSSAI Licence *" />
+              {fssaiRequired ? (
+                <R d="FSSAI Food Safety Licence (14 Digits) *" m="FSSAI Licence *" />
+              ) : (
+                <R d="FSSAI Food Safety Licence (14 Digits)" m="FSSAI Licence" />
+              )}
             </label>
             <input
               id="d-fssai"
@@ -322,7 +336,15 @@ export default function Step2KycCompliance({
               aria-invalid={Boolean(errors.fssaiNumber) || undefined}
             />
             <FieldError>{errors.fssaiNumber}</FieldError>
+            {!fssaiRequired && (
+              <span className="field-hint">
+                {foodServices === false
+                  ? "Optional — Event Essentials alone doesn't need a food licence."
+                  : "Required if you sell food (Feast, Single Stall, Live Counters, Baina Boxes)."}
+              </span>
+            )}
           </div>
+          )}
         </div>
 
         {/* GST on food — billed on every customer booking and payment. Only a
@@ -359,7 +381,7 @@ export default function Step2KycCompliance({
             Document Uploads
           </span>
           <div className="form-grid-2">
-            {DOCS.map((d) => renderDocTile(d))}
+            {DOCS.filter((d) => d.key !== "fssai" || showFssai).map((d) => renderDocTile(d))}
           </div>
           <FieldError>{errors.documents}</FieldError>
         </div>

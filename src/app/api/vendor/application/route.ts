@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const complete = validateSubmission(vendor);
+    const complete = validateSubmission(vendor, identity.value);
     if (!complete.ok) {
       return Response.json({ error: complete.error }, { status: 400 });
     }

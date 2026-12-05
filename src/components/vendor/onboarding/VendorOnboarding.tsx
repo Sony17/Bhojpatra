@@ -39,7 +39,7 @@ import { ShellSlots } from "./ui";
 import { readDraft } from "./draft";
 import { isStockVendorImage } from "@/lib/photoLinks";
 import { FIXED_PRIMARY_KITCHEN_CITY } from "@/lib/vendorDashboardFlags";
-import { impliedServiceCategories } from "@/lib/vendorListingRules";
+import { impliedServiceCategories, sellsFood } from "@/lib/vendorListingRules";
 import "./onboarding.css";
 
 export interface OnboardingState {
@@ -251,6 +251,9 @@ export default function VendorOnboarding() {
   );
 
   const activeBranches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
+  /** Food services picked? undefined until services are chosen (Step 3) —
+   *  dietary offering + FSSAI are only required for food. */
+  const foodServices = formData.serviceCategories.length ? sellsFood(formData.serviceCategories) : undefined;
   const currentBranch = activeBranches[branchIndex] || activeBranches[0] || "catering";
 
   // Load the saved draft (or application prefill) ONCE. A later session
@@ -944,6 +947,7 @@ export default function VendorOnboarding() {
             // The real application id once there is one — never a made-up code.
             accountId: application?.id,
           }}
+          foodServices={foodServices}
           onChange={(patch) =>
             setFormData((prev) => ({ ...prev, ...patch, city: FIXED_PRIMARY_KITCHEN_CITY }))
           }
@@ -970,6 +974,7 @@ export default function VendorOnboarding() {
           onDocChange={(key, doc) =>
             setFormData((prev) => ({ ...prev, documents: { ...prev.documents, [key]: doc } }))
           }
+          foodServices={foodServices}
           onBack={() => goStep(1)}
           onContinue={handleStep2Continue}
           saving={saving}
@@ -987,6 +992,16 @@ export default function VendorOnboarding() {
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
           onBack={() => goStep(2)}
           onFinishStep3={handleStep3Finish}
+          checkBeforeFinish={(cats) => {
+            if (!sellsFood(cats)) return null;
+            const missing = [
+              ...(!formData.dietaryOffering ? ["your kitchen's dietary offering (Identity step)"] : []),
+              ...(!/^\d{14}$/.test(formData.fssaiNumber.trim()) ? ["a 14-digit FSSAI licence (KYC step)"] : []),
+            ];
+            return missing.length
+              ? `Food services need ${missing.join(" and ")}. Go back and add ${missing.length > 1 ? "them" : "it"} to continue.`
+              : null;
+          }}
           saving={saving}
         />
       )}

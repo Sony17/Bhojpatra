@@ -24,6 +24,9 @@ interface Step3OfferingsProps {
   onBack: () => void;
   onFinishStep3: () => void;
   saving?: boolean;
+  /** Extra gate run on Continue with the picked services — returns an error
+   *  to show (e.g. food services picked without a dietary offering / FSSAI). */
+  checkBeforeFinish?: (serviceCategories: string[]) => string | null;
 }
 
 type ServiceId = "full-catering" | "single-stall" | "baina-box" | "live-stall" | "essential";
@@ -156,7 +159,14 @@ const onActivateKey = (fn: () => void) => (e: KeyboardEvent<HTMLElement>) => {
   }
 };
 
-export default function Step3Offerings({ data, onChange, onBack, onFinishStep3, saving = false }: Step3OfferingsProps) {
+export default function Step3Offerings({
+  data,
+  onChange,
+  onBack,
+  onFinishStep3,
+  saving = false,
+  checkBeforeFinish,
+}: Step3OfferingsProps) {
   const [error, setError] = useState("");
   const [badgeModal, setBadgeModal] = useState<RecognitionBadgeKey | null>(null);
   const [expanded, setExpanded] = useState<Partial<Record<RecognitionBadgeKey, boolean>>>({});
@@ -175,6 +185,11 @@ export default function Step3Offerings({ data, onChange, onBack, onFinishStep3, 
   const handleContinue = () => {
     if (!selected.some((s) => SERVICES.some((x) => x.id === s))) {
       setError("Please select at least one service offering to proceed.");
+      return;
+    }
+    const gate = checkBeforeFinish?.(selected);
+    if (gate) {
+      setError(gate);
       return;
     }
     onFinishStep3();

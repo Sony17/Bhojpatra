@@ -91,3 +91,13 @@ export function vendorEssentialPackage(
     perPlate: true,
   };
 }
+
+/** The services that put food on a plate — any of these needs an FSSAI
+ *  licence and a kitchen dietary declaration. Event Essentials (service crew,
+ *  tableware) is the only non-food service. */
+export const FOOD_SERVICE_IDS = ["full-catering", "single-stall", "live-stall", "baina-box"] as const;
+
+/** True when the vendor's declared services include a food service. */
+export function sellsFood(serviceCategories: readonly string[] | undefined): boolean {
+  return (serviceCategories ?? []).some((id) => (FOOD_SERVICE_IDS as readonly string[]).includes(id));
+}
