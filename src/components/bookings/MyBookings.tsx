@@ -41,7 +41,7 @@ import InvoicePreview from "./InvoicePreview";
 import StarInput from "@/components/reviews/StarInput";
 import { money, perPlateCost } from "@/lib/money";
 import { orderUnit } from "@/lib/orderUnit";
-import { advanceDue, amountDueNow } from "@/lib/bookingRules";
+import { advanceDue, amountDueNow, eventDayReachedIST } from "@/lib/bookingRules";
 import {
   startRazorpayCheckout,
   RazorpayCheckoutError,
@@ -396,6 +396,8 @@ function CompleteToggle({ booking }: { booking: StoredBooking }) {
     return null;
   }
   const completing = booking.status === "Confirmed";
+  // A future event can't be "complete" yet — the toggle appears on the day.
+  if (completing && !eventDayReachedIST(booking)) return null;
   const nextStatus: BookingStatus = completing ? "Completed" : "Confirmed";
 
   const apply = async () => {
@@ -571,12 +573,44 @@ function ConfirmAction({
  * from the booking; the booking only changes once the gateway-verified payment
  * lands in the ledger. Without the gateway the team collects it instead.
  */
+/** The booked vendor turned this (still open) order down. The status stays
+ *  Pending/Confirmed — the decline is a flag the team acts on — so the card
+ *  says so plainly instead of asking for an advance. */
+function vendorDeclinedOpen(booking: StoredBooking): boolean {
+  return (
+    !!booking.vendorDeclined &&
+    (booking.status === "Pending" || booking.status === "Confirmed")
+  );
+}
+
+function VendorDeclinedNote() {
+  const { t } = useLang();
+  return (
+    <div
+      role="status"
+      className="mt-4 rounded-xl border border-maroon/30 bg-cream/40 p-4 text-sm text-ink"
+    >
+      <p className="font-semibold text-maroon">
+        {t("The caterer couldn't take this booking", "कैटरर यह बुकिंग नहीं ले सके")}
+      </p>
+      <p className="mt-1 text-ink-soft">
+        {t(
+          "Don't worry — Bhojpatra will offer you another caterer for the same date and call you to confirm. Nothing to pay until then.",
+          "चिंता न करें — भोजपत्र उसी तारीख़ के लिए आपको दूसरा कैटरर देगा और पुष्टि के लिए कॉल करेगा। तब तक कोई भुगतान नहीं।",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function PayBalanceButton({ booking }: { booking: StoredBooking }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const due = amountDueNow(booking.amount, booking.paid);
-  if (due <= 0) return null;
+  // A declined order is being re-assigned by the team — nothing to pay until a
+  // new caterer is confirmed.
+  if (due <= 0 || vendorDeclinedOpen(booking)) return null;
   const advanceShort = booking.paid < advanceDue(booking.amount);
 
   const pay = async () => {
@@ -1155,6 +1189,11 @@ function BookingCard({
               {t(booking.occasion, OCCASION_HI[booking.occasion] ?? booking.occasion)}
             </h3>
             <StatusBadge status={booking.status} />
+            {vendorDeclinedOpen(booking) && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-maroon px-3 py-1 text-xs font-semibold text-maroon">
+                {t("Finding another caterer", "दूसरा कैटरर ढूँढ रहे हैं")}
+              </span>
+            )}
             {booking.referralCode && (
               <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-xs font-semibold text-cream">
                 <span aria-hidden="true">★</span>
@@ -1234,12 +1273,15 @@ function BookingCard({
                 {money(booking.paid)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between text-sm">
-              <span className="text-ink-soft">{t("Balance", "बकाया")}</span>
-              <span className="font-medium text-ink">
-                {money(balance)}
-              </span>
-            </div>
+            {/* A cancelled order owes nothing — refunds are tracked below. */}
+            {!cancelled && (
+              <div className="mt-1.5 flex items-baseline justify-between text-sm">
+                <span className="text-ink-soft">{t("Balance", "बकाया")}</span>
+                <span className="font-medium text-ink">
+                  {money(balance)}
+                </span>
+              </div>
+            )}
 
             {/* Paid / total progress bar */}
             <div
@@ -1261,6 +1303,8 @@ function BookingCard({
           </div>
         </div>
       </div>
+
+      {vendorDeclinedOpen(booking) && <VendorDeclinedNote />}
 
       {/* Instalment plan, for a Pending EMI order. */}
       {(booking.status === "Pending" || booking.status === "Confirmed") &&
@@ -1465,7 +1509,8 @@ function BookingDetailsModal({
 
   const shareUrl = invoiceShareUrl(invoice);
   const unit = orderUnit(booking.occasion);
-  const balance = Math.max(0, booking.amount - booking.paid);
+  const balance =
+    booking.status === "Cancelled" ? 0 : Math.max(0, booking.amount - booking.paid);
   const waMessage =
     `${t("Here's my Bhojpatra invoice", "यह मेरा भोजपत्र इनवॉइस है")} — ${booking.occasion} (${booking.id})\n` +
     `${t("Date", "तिथि")}: ${booking.date} · ${booking.guests} ${t(unit.count.en.toLowerCase(), unit.count.hi)}\n` +

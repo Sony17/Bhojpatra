@@ -15,6 +15,7 @@ import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { Button } from "@/components/ui";
 import { OFFLINE_SAVE_MESSAGE } from "@/lib/saveErrors";
 import Modal from "@/components/admin/shared/Modal";
+import ConfirmDialog from "@/components/admin/shared/ConfirmDialog";
 import { Field } from "@/components/admin/shared/FormControls";
 import { money } from "@/components/admin/shared/money";
 import { Calendar, ShieldCheck, Wallet } from "@/components/admin/shared/icons";
@@ -75,8 +76,16 @@ function toAdminBooking(o: Record<string, unknown>): AdminBooking {
             : {}),
         }
       : {}),
+    ...(o.vendorAcknowledged === true ? { vendorAcknowledged: true } : {}),
     ...(o.awaitingPayment === true ? { awaitingPayment: true } : {}),
   };
+}
+
+/** The booked vendor's portal response, in words. */
+function vendorResponse(b: AdminBooking): string {
+  if (b.vendorDeclined) return "Declined";
+  if (b.vendorAcknowledged) return "Accepted";
+  return "Awaiting response";
 }
 
 /** Small brand-toned flag next to a booking (declined / checkout open). */
@@ -202,6 +211,7 @@ export default function BookingManagement({
         Paid: b.paid,
         Status: b.status,
         "Declined by vendor": b.vendorDeclined ? "Yes" : "",
+        "Vendor response": vendorResponse(b),
         Referral: b.referralCode ?? "",
         "Payment ref": b.paymentRef ?? "",
       })),
@@ -209,6 +219,16 @@ export default function BookingManagement({
   };
 
   const selected = selectedId ? rows.find((b) => b.id === selectedId) ?? null : null;
+  // Confirming an order with nothing paid skips the advance that normally
+  // confirms it — ask the admin to say so explicitly first.
+  const [unpaidConfirm, setUnpaidConfirm] = useState<string | null>(null);
+  const requestStatus = (b: AdminBooking, next: BookingStatus) => {
+    if (next === "Confirmed" && b.status !== "Confirmed" && b.paid <= 0) {
+      setUnpaidConfirm(b.id);
+      return;
+    }
+    void setBookingStatus(b.id, next);
+  };
 
   // Persisted through the admin PATCH (validated transitions). Demo rows that
   // aren't in the database only change locally.
@@ -372,6 +392,11 @@ export default function BookingManagement({
                 <Field label="Email"><p className="text-sm break-all text-ink">{selected.email}</p></Field>
               )}
               <Field label="Vendor"><p className="text-sm text-ink">{selected.vendor}</p></Field>
+              <Field label="Vendor response">
+                <p className={"text-sm font-semibold " + (selected.vendorDeclined ? "text-maroon" : "text-ink")}>
+                  {vendorResponse(selected)}
+                </p>
+              </Field>
               <Field label="Occasion"><p className="text-sm text-ink">{selected.occasion}</p></Field>
               <Field label="Date"><p className="text-sm text-ink">{selected.date}</p></Field>
               {servingTimeLabel(selected.mealTime, selected.eventTime) && (
@@ -425,7 +450,7 @@ export default function BookingManagement({
                   label="Update Status"
                   value={selected.status}
                   options={STATUS_SET.map((s) => ({ label: s, value: s }))}
-                  onChange={(v) => void setBookingStatus(selected.id, v as BookingStatus)}
+                  onChange={(v) => requestStatus(selected, v as BookingStatus)}
                 />
               </Field>
               {statusError && <p className="mt-2 text-xs font-medium text-maroon">{statusError}</p>}
@@ -433,6 +458,20 @@ export default function BookingManagement({
           </div>
         )}
       </Modal>
+
+      <ConfirmDialog
+        open={unpaidConfirm !== null}
+        title="Confirm with nothing paid?"
+        message="No advance has been received for this booking (₹0 paid). Confirming locks the date for the customer without payment. Only do this if the team has agreed to it."
+        confirmLabel="Confirm anyway"
+        tone="danger"
+        onConfirm={() => {
+          const id = unpaidConfirm;
+          setUnpaidConfirm(null);
+          if (id) void setBookingStatus(id, "Confirmed");
+        }}
+        onCancel={() => setUnpaidConfirm(null)}
+      />
     </div>
   );
 }

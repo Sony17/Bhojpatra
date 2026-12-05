@@ -4,7 +4,7 @@ import type { BookingStatus } from "@/lib/data";
 import type { InvoiceData } from "@/lib/invoice";
 import type { BookedVendor, BookingVendorReview } from "@/lib/bookings";
 import type { StoredOrder } from "../route";
-import { bookingStatusFor } from "@/lib/bookingRules";
+import { bookingStatusFor, eventDayReachedIST } from "@/lib/bookingRules";
 import { pushBookingCancelled, pushOrderConfirmed } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
@@ -113,6 +113,17 @@ export async function PATCH(
       bookingStatusFor(order.amount, order.paid) !== "Confirmed"
     ) {
       return Response.json({ error: "Not allowed." }, { status: 403 });
+    }
+    // An event can't be marked complete before its day has come.
+    if (
+      body.status === "Completed" &&
+      order.status === "Confirmed" &&
+      !eventDayReachedIST(order)
+    ) {
+      return Response.json(
+        { error: "You can mark this event complete once its date has arrived." },
+        { status: 409 },
+      );
     }
   }
 

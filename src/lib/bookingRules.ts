@@ -99,6 +99,18 @@ export function isPastEventIST(
   return iso < istTodayISO(now);
 }
 
+/** True once the event's day has arrived in IST (today or earlier) — the
+ *  earliest a customer may mark the event complete. Unparseable dates read as
+ *  arrived, so legacy orders are never stuck un-completable. */
+export function eventDayReachedIST(
+  order: { eventDateISO?: string; date?: string },
+  now: Date = new Date(),
+): boolean {
+  const iso = parseEventDate(order.eventDateISO) ?? parseEventDate(order.date);
+  if (!iso) return true;
+  return iso <= istTodayISO(now);
+}
+
 /* ── Money → status ───────────────────────────────────────────────────── */
 
 /** The advance (10%) that confirms a booking of `amount` rupees. */

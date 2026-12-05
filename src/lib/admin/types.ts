@@ -280,6 +280,8 @@ export interface AdminBooking {
    *  — the team follows up: reassign, or cancel + refund. */
   vendorDeclined?: boolean;
   declineReason?: string;
+  /** The booked vendor accepted it from the Vendor Portal. */
+  vendorAcknowledged?: boolean;
   /** Only an open checkout so far (created before payment, nothing paid). */
   awaitingPayment?: boolean;
 }
