@@ -303,6 +303,10 @@ export default function AuthForm({ mode }: { mode: Mode }) {
               phone: String(form.get("mobile") ?? ""),
               email,
               gst: String(form.get("gst") ?? ""),
+              // A venue owner's venue name — prefills their first listing.
+              ...(isVenuePartner && String(form.get("venueName") ?? "").trim()
+                ? { businessName: String(form.get("venueName")).trim() }
+                : {}),
             }),
           }).catch(() => {});
         } else {

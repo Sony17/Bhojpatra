@@ -1074,6 +1074,22 @@ function VenueScreen({
               {t("About this venue", "इस वेन्यू के बारे में")}
             </h2>
             <p className="text-[13.5px] leading-relaxed text-ink">{venueDescription(venue, lang)}</p>
+            {/* The owner's own words + facilities, when they gave them. */}
+            {venue.description && (
+              <p className="mt-2 whitespace-pre-line text-[13.5px] leading-relaxed text-ink">{venue.description}</p>
+            )}
+            {venue.amenities?.length ? (
+              <>
+                <h3 className="mt-3 text-[13px] font-bold text-ink">{t("Facilities", "सुविधाएँ")}</h3>
+                <ul className="mt-1.5 flex flex-wrap gap-2">
+                  {venue.amenities.map((a) => (
+                    <li key={a} className="rounded-full bg-cream/30 px-2.5 py-1 text-xs text-ink">
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
             <ul className="mt-3 flex flex-wrap gap-2">
               {suitsFor(venue.type, t).map((c) => (
                 <li key={c} className="rounded-full border border-cream px-2.5 py-1 text-xs text-ink">

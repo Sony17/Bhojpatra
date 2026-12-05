@@ -11,6 +11,8 @@ import {
   VENUE_MAX_UNITS,
   VENUE_MAX_SPACE_UNITS,
   isVenueCatering,
+  cleanVenueAmenities,
+  VENUE_DESCRIPTION_MAX,
   type VenueRecord,
   type VenueSpacePrice,
 } from "@/lib/venues";
@@ -171,6 +173,9 @@ export async function POST(request: Request) {
     }
   }
   const gallery = [...new Set(images)].slice(0, VENUE_MAX_IMAGES);
+  // Optional owner copy + facilities (jsonb fields, absent when not given).
+  const description = str(b.description)?.slice(0, VENUE_DESCRIPTION_MAX);
+  const amenities = cleanVenueAmenities(b.amenities);
 
   const venues = await store.list();
 
@@ -210,6 +215,8 @@ export async function POST(request: Request) {
     ...(gallery.length ? { images: gallery } : {}),
     ...(spaces ? { spaces } : {}),
     ...(isVenueCatering(b.catering) ? { catering: b.catering } : {}),
+    ...(description ? { description } : {}),
+    ...(amenities.length ? { amenities } : {}),
     ownerCode,
     ownerName: str(b.ownerName),
     phone: str(b.phone),
