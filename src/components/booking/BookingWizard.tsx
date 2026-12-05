@@ -755,6 +755,12 @@ export default function BookingWizard() {
   const [confirming, setConfirming] = useState<boolean>(false);
   const [confirmError, setConfirmError] = useState<string>("");
   const [confirmed, setConfirmed] = useState<boolean>(false);
+  // The order's status as the server decided it (`bookingStatusFor` — an
+  // unpaid Connect order is Pending, never "Confirmed"). Drives the success
+  // screen's headline and copy.
+  const [orderStatus, setOrderStatus] = useState<"Pending" | "Confirmed">(
+    "Pending",
+  );
   // Amount the guest has settled up front via UPI/QR — the 10% advance, the
   // full total, or 0 if they book without paying.
   const [paidAmount, setPaidAmount] = useState<number>(0);
@@ -2459,6 +2465,19 @@ export default function BookingWizard() {
         setConfirming(false);
         return;
       }
+      // Trust the server's status over the one we asked for: it re-prices the
+      // order and derives Pending/Confirmed from what was actually paid.
+      const saved = (await res.json().catch(() => null)) as
+        | { order?: { status?: string } }
+        | null;
+      const serverStatus = saved?.order?.status;
+      setOrderStatus(
+        serverStatus === "Confirmed" || serverStatus === "Pending"
+          ? serverStatus
+          : orderPaid > 0 && !emiPlan
+            ? "Confirmed"
+            : "Pending",
+      );
     } catch {
       setConfirmError(
         t(
@@ -2992,16 +3011,17 @@ export default function BookingWizard() {
               t={t}
               bookingId={bookingId}
               occasion={resolveOccasion(occasionId)}
-              eventDate={eventDate}
+              eventDate={eventDate ? formatEventDate(eventDate) : ""}
               city={resolveCity(cityId)}
               venue={venue}
               guests={guests}
               grandTotal={grandTotal}
               paidAmount={paidAmount}
               paymentRef={paymentRef}
-              referrerName={referrerName}
+              referrerName={selfReferral ? "" : referrerName}
               onDownload={downloadMenu}
               whatsappHref={whatsappHref}
+              status={orderStatus}
             />
           )}
         </div>
