@@ -111,6 +111,14 @@ export async function listPhotosByOwner(
   );
 }
 
+/** Every photo an account uploaded, of any kind (account deletion). */
+export async function listAllPhotosByOwner(
+  ownerUserId: string,
+): Promise<VendorPhoto[]> {
+  const rows = await store.list();
+  return rows.filter((p) => p.ownerUserId === ownerUserId);
+}
+
 /** Persist the bytes (private Blob in production, disk locally). Returns the
  *  Blob URL to record, or `undefined` for the disk fallback. */
 async function storePhotoFile(

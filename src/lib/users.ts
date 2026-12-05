@@ -44,6 +44,9 @@ export interface UserRecord {
   /** Password-reset flow: hashed token + expiry. Never exposed. */
   resetTokenHash?: string;
   resetExpires?: string;
+  /** Set when the person deleted their account. The row is anonymised, not
+   *  removed, so their orders and invoices stay valid. */
+  deletedAt?: string;
 }
 
 /** The client-safe shape returned by every auth endpoint. */
