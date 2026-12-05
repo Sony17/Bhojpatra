@@ -288,6 +288,8 @@ export default function MenuBuilder() {
   // "Rate on request" chosen at onboarding — kept on save (the server drops
   // it as soon as a per-guest rate is set).
   const [essentialOnRequest, setEssentialOnRequest] = useState(false);
+  // Per-guest-band crew prices set in onboarding — kept on a dashboard save.
+  const [essentialTiers, setEssentialTiers] = useState<VendorEssentialService["guestTiers"]>(undefined);
   const [essentialDraft, setEssentialDraft] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -435,6 +437,7 @@ export default function MenuBuilder() {
                 setEssentialRate(String(src.essentialService.perGuest));
               setEssentialIncludes(src.essentialService.includes);
               setEssentialOnRequest(Boolean(src.essentialService.onRequest));
+              setEssentialTiers(src.essentialService.guestTiers);
             }
           }
           if (d.gallery) setGallery(d.gallery);
@@ -1163,6 +1166,7 @@ export default function MenuBuilder() {
           perGuest: Number(essentialRate) || 0,
           includes: essentialIncludes,
           ...(essentialOnRequest ? { onRequest: true } : {}),
+          ...(essentialTiers?.length && Number(essentialRate) > 0 ? { guestTiers: essentialTiers } : {}),
         },
       };
       const res = await fetch("/api/vendor/menu", {

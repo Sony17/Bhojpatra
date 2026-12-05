@@ -17,6 +17,7 @@
  * that prefix to drop a de-selected vendor's items (multi-vendor tiers).
  */
 import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl } from "@/lib/photoLinks";
+import { normalizeGuestTiers } from "@/lib/servicePricing";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 export { cleanGooglePlaceUrl, impliedServiceCategories } from "@/lib/vendorListingRules";
 import { cleanPayoutAccount, type VendorPayoutAccount } from "@/lib/payoutAccount";
@@ -201,6 +202,10 @@ export interface VendorEssentialService {
   /** The vendor quotes this per event ("Rate on request") instead of a fixed
    *  per-guest rate — set explicitly, so ₹0 is never an accidental default. */
   onRequest?: boolean;
+  /** Optional per-guest price for each of the admin's Essentials guest bands
+   *  (same shape the platform packages use, priced via `lib/servicePricing`).
+   *  Only alongside a per-guest rate; absent = `perGuest` for every head-count. */
+  guestTiers?: { minGuests: number; maxGuests: number | null; price: number }[];
 }
 
 /** A live counter / service the vendor declares they run — one of the platform
@@ -1634,8 +1639,17 @@ export function cleanEssentialService(
     })
     .slice(0, MAX_ESSENTIAL_INCLUDES);
   const onRequest = e.onRequest === true && perGuest === 0;
+  // Guest-band prices ride only on a per-guest rate, and every band needs a
+  // real price (a ₹0 band would book the crew for free).
+  const guestTiers =
+    perGuest > 0 ? normalizeGuestTiers(e.guestTiers).filter((t) => t.price > 0 && t.price <= 10000) : [];
   return perGuest > 0 || includes.length > 0 || onRequest
-    ? { perGuest, includes, ...(onRequest ? { onRequest } : {}) }
+    ? {
+        perGuest,
+        includes,
+        ...(onRequest ? { onRequest } : {}),
+        ...(guestTiers.length ? { guestTiers } : {}),
+      }
     : undefined;
 }
 
