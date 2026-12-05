@@ -91,19 +91,21 @@ export async function POST(request: Request) {
     const bytes = Buffer.from(await file.arrayBuffer());
     const photo = await saveVendorPhoto(guard.id, bytes, file.type, kind);
     const url = photoUrl(photo);
-    for (const old of oldLogos) {
-      await deleteVendorPhoto(old).catch((err) =>
-        console.error("Failed to remove replaced logo", err),
-      );
-    }
+    await Promise.all(
+      oldLogos.map((old) =>
+        deleteVendorPhoto(old).catch((err) => console.error("Failed to remove replaced logo", err)),
+      ),
+    );
 
     if (kind === "card") {
-      const vendor = await findVendorByOwner(guard.id);
+      const [vendor, app] = await Promise.all([
+        findVendorByOwner(guard.id),
+        findApplicationForOwner(guard),
+      ]);
       if (vendor) {
         // The card photo is public content: same moderation rule as a menu
         // save (a live vendor stays live on their approved photo meanwhile).
         const next = { ...vendor, image: url, updatedAt: new Date().toISOString() };
-        const app = await findApplicationForOwner(guard);
         await saveVendor({
           ...next,
           approvedSnapshot: undefined,

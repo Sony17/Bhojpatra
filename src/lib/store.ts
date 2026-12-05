@@ -132,6 +132,10 @@ export interface RecordStore<T> {
   list(): Promise<T[]>;
   /** One record by its id-field value, or null. */
   get(id: string): Promise<T | null>;
+  /** Records whose top-level string field equals `value` (oldest-first) —
+   *  filtered in Postgres, so a per-owner lookup doesn't pull every row.
+   *  `caseInsensitive` compares lower(trim(field)) with lower(trim(value)). */
+  listWhere(field: string, value: string, opts?: { caseInsensitive?: boolean }): Promise<T[]>;
   /** Insert or replace a single record (idempotent on its id-field). */
   upsert(record: T): Promise<void>;
   /** Insert-or-replace many; used where a route rewrote the whole array after
@@ -172,6 +176,19 @@ export function createStore<T>(opts: {
         [id],
       );
       return rows.length ? (rows[0].data as T) : null;
+    },
+
+    async listWhere(field, value, opts) {
+      const rows = opts?.caseInsensitive
+        ? await runQuery(
+            `select data from ${table} where lower(trim(data->>$1)) = lower(trim($2)) order by seq asc`,
+            [field, value],
+          )
+        : await runQuery(
+            `select data from ${table} where data->>$1 = $2 order by seq asc`,
+            [field, value],
+          );
+      return rows.map((r) => (r as { data: T }).data);
     },
 
     async upsert(record) {

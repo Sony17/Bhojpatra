@@ -182,7 +182,14 @@ export async function findApplicationForOwner(owner: {
   id: string;
   email: string;
 }): Promise<VendorApplicationRecord | null> {
-  return applicationForOwner(await readVendorApplications(), owner);
+  // Filtered in Postgres (by account, then the legacy email match) instead of
+  // reading every application on each vendor save.
+  const mine = await store.listWhere("ownerUserId", owner.id);
+  if (mine.length) return applicationForOwner(mine, owner);
+  const byEmail = owner.email.trim()
+    ? await store.listWhere("email", owner.email, { caseInsensitive: true })
+    : [];
+  return applicationForOwner(byEmail, owner);
 }
 
 // Callers mutate the array in place then write it back; upsertMany replays

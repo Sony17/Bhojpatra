@@ -685,8 +685,12 @@ export async function ensureSeededVendors(): Promise<LiveVendorRecord[]> {
 export async function findVendorByOwner(
   userId: string,
 ): Promise<LiveVendorRecord | null> {
-  const rows = await ensureSeededVendors();
-  return rows.find((r) => r.ownerUserId === userId) ?? null;
+  // One row filtered in Postgres — this runs on every wizard / dashboard save,
+  // and the full-table read (ensureSeededVendors) moved every menu in the
+  // marketplace per Continue. Owner records are never seeds, so the seed
+  // top-up doesn't apply; the legacy dish-name repair still does.
+  const rows = await store.listWhere("ownerUserId", userId);
+  return rows.length ? normalizeVendorItems(rows[0]) : null;
 }
 
 export async function findVendorById(
