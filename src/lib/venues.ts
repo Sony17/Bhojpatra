@@ -111,6 +111,10 @@ export interface VenueRecord {
   spaces?: VenueSpacePrice[];
   /** Catering arrangement the owner allows (see `VenueCatering`). */
   catering?: VenueCatering;
+  /** The owner's own words about the venue (optional, ≤ VENUE_DESCRIPTION_MAX). */
+  description?: string;
+  /** Facilities the owner ticked, from {@link VENUE_AMENITIES}. */
+  amenities?: string[];
   /** Referral code of the Venue-Owner partner who published this venue. */
   ownerCode: string;
   ownerName?: string;
@@ -137,10 +141,34 @@ export interface BookableVenue extends Venue {
   images?: string[];
   spaces?: VenueSpacePrice[];
   catering?: VenueCatering;
+  description?: string;
+  amenities?: string[];
   ownerCode?: string;
   ownerName?: string;
   phone?: string;
   registered?: boolean;
+}
+
+/** Owner-written venue description cap (characters). */
+export const VENUE_DESCRIPTION_MAX = 1000;
+
+/** Facilities a venue owner can tick on their listing. */
+export const VENUE_AMENITIES = [
+  "Parking",
+  "Air conditioning",
+  "Power backup",
+  "Bridal room",
+  "Stage",
+  "DJ / sound allowed",
+  "Wheelchair access",
+  "Valet",
+] as const;
+
+/** Keep only known amenities, de-duplicated, in catalogue order. */
+export function cleanVenueAmenities(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const picked = new Set(v.filter((x): x is string => typeof x === "string"));
+  return VENUE_AMENITIES.filter((a) => picked.has(a));
 }
 
 /** Fallback venue photo used when an owner submits no (or an unusable) image URL. */
@@ -522,6 +550,8 @@ export function recordToBookable(r: VenueRecord): BookableVenue {
     images: r.images,
     spaces: r.spaces,
     catering: r.catering,
+    ...(r.description ? { description: r.description } : {}),
+    ...(r.amenities?.length ? { amenities: r.amenities } : {}),
     price: r.price,
     ownerCode: r.ownerCode,
     ownerName: r.ownerName,

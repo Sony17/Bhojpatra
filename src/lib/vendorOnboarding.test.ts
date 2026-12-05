@@ -148,6 +148,41 @@ test("validateSubmission requires a service, city, dietary offering and per-serv
   );
 });
 
+test("FSSAI + dietary offering are required for food services only", () => {
+  // A blank FSSAI parses (any number given must still be valid)…
+  assert.ok(parseSubmissionIdentity({ ...IDENTITY, fssaiNumber: "" }).ok);
+  // …but a food vendor can't submit without one.
+  const noFssai = { fssaiNumber: "" };
+  assert.equal(validateSubmission(vendor(), noFssai).ok, false);
+  assert.ok(validateSubmission(vendor(), IDENTITY).ok);
+  // An Essentials-only vendor needs neither a dietary offering nor FSSAI.
+  const essentials = vendor({
+    serviceCategories: ["essential"],
+    priceFrom: 0,
+    dietaryOffering: undefined,
+    essentialService: { perGuest: 120, includes: ["waiters"] },
+  });
+  assert.ok(validateSubmission(essentials, noFssai).ok);
+  const app = buildApplication({
+    existing: null,
+    id: "VND-ESS",
+    vendor: essentials,
+    identity: { ...IDENTITY, fssaiNumber: "" },
+    owner: OWNER,
+    now: NOW,
+  });
+  assert.equal(app.documents.some((d) => d.kind === "FSSAI"), false);
+});
+
+test("cleanOnboardingDraft keeps a valid builder position only", () => {
+  assert.deepEqual(cleanOnboardingDraft({ step: 4, branch: "stall", section: "6B" }), {
+    step: 4,
+    branch: "stall",
+    section: "6B",
+  });
+  assert.deepEqual(cleanOnboardingDraft({ step: 4, branch: "hack", section: "<x>" }), { step: 4 });
+});
+
 /* ── One application per account ───────────────────────────────────────── */
 
 test("buildApplication creates a Pending application bound to the account", () => {
@@ -566,4 +601,25 @@ test("feastTiersOf: no Feast bands for a vendor who didn't choose Full Catering"
   assert.deepEqual(feastTiersOf(vendor({ serviceCategories: ["full-catering"], tiers: ["Gold"] })), ["Gold"]);
   // Nothing declared (seeds, legacy) keeps the price-derived default.
   assert.deepEqual(feastTiersOf(vendor({ serviceCategories: undefined, priceFrom: 900 })), ["Silver", "Gold"]);
+});
+
+test("a live counter keeps the vendor's own station name (idea name)", () => {
+  const check = validateVendorMenuInput({
+    business: "Awadh Kitchen",
+    city: "Lucknow",
+    state: "Uttar Pradesh",
+    priceFrom: 0,
+    menu: [],
+    counters: [
+      { id: "live", name: "Live Tandoor & Wok", items: ["Tandoori Paneer Tikka"], extras: [{ name: "Seekh Kebab", diet: "non-veg" }] },
+      { id: "chaat", name: "Chaat Station" }, // same as the platform name → not stored
+    ],
+  });
+  assert.ok(check.ok);
+  if (!check.ok) return;
+  const live = check.value.counters?.find((c) => c.id === "live");
+  assert.equal(live?.name, "Live Tandoor & Wok");
+  assert.deepEqual(live?.items, ["Tandoori Paneer Tikka"]);
+  assert.equal(live?.extras?.[0].diet, "non-veg");
+  assert.equal(check.value.counters?.find((c) => c.id === "chaat")?.name, undefined);
 });

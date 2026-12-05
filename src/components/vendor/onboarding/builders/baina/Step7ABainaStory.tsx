@@ -38,6 +38,10 @@ export default function Step7ABainaStory({
     const e: Record<string, string> = {};
     if (!bainaDetails.studioName?.trim()) e.studioName = "Gifting Studio Brand Name is required.";
     if (!bainaDetails.leadDays || bainaDetails.leadDays < 1) e.leadDays = "Production Notice must be at least 1 day.";
+    const minBoxes = bainaDetails.minOrderBoxes;
+    if (minBoxes !== undefined && (!Number.isInteger(minBoxes) || minBoxes < 1 || minBoxes > 10000)) {
+      e.minOrderBoxes = "Minimum order must be a whole number of boxes (1 or more).";
+    }
     setErrors(e);
     if (!Object.keys(e).length) onContinue();
   };
@@ -84,6 +88,25 @@ export default function Step7ABainaStory({
               className="form-input"
             />
             <FieldError>{errors.leadDays}</FieldError>
+          </div>
+          <div className="form-group">
+            <FormLabel htmlFor="baina-min-boxes">Minimum Order (Boxes)</FormLabel>
+            <input
+              id="baina-min-boxes"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={10000}
+              step={1}
+              value={bainaDetails.minOrderBoxes ?? ""}
+              onChange={(ev) =>
+                set({ minOrderBoxes: ev.target.value === "" ? undefined : Number(ev.target.value) })
+              }
+              placeholder="25"
+              className="form-input"
+            />
+            <FieldError>{errors.minOrderBoxes}</FieldError>
+            <span className="field-hint">The fewest boxes a customer can order. Leave blank for the default 25.</span>
           </div>
         </div>
 

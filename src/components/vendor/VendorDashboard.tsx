@@ -322,6 +322,7 @@ export default function VendorDashboard() {
     pending,
     services,
     galleryCount: gallery.length,
+    application,
     status,
     onReview: setReview,
     onDecline: (o) => setDeclining(o),
@@ -725,6 +726,8 @@ interface HomeCtx {
   pending?: VendorOrderSummary;
   services: ServiceCard[];
   galleryCount: number;
+  /** The vendor's KYC application (undefined while loading, null if none). */
+  application?: VendorApplicationView | null;
   /** Application / listing status shown in the banner. */
   status: VendorStatus;
   onReview: (o: VendorOrderSummary) => void;
@@ -755,7 +758,14 @@ function serviceHasContent(v: LiveVendorRecord | null, id: VendorServiceId): boo
   }
 }
 
-function useHomeStats({ vendor, orders, galleryCount, opted }: Pick<HomeCtx, "vendor" | "orders" | "galleryCount" | "opted">) {
+function useHomeStats({
+  vendor,
+  orders,
+  galleryCount,
+  opted,
+  application,
+  live,
+}: Pick<HomeCtx, "vendor" | "orders" | "galleryCount" | "opted" | "application" | "live">) {
   const { t } = useLang();
   const payout = orders.pendingPayout;
   const rating = vendor?.rating || vendor?.googleRating;
@@ -764,13 +774,35 @@ function useHomeStats({ vendor, orders, galleryCount, opted }: Pick<HomeCtx, "ve
   // whichever add-on services they have.
   const headline = opted.ids.filter((id) => id === "feast" || id === "stall" || id === "baina");
   const named = (headline.length ? headline : opted.ids).map((id) => VENDOR_SERVICE_NAMES[id]);
-  const packagesLabel = named.length
-    ? t(`${named.map((n) => n.en).join(" & ")} published`, `${named.map((n) => n.hi).join(" और ")} प्रकाशित`)
-    : t("Choose your services & publish them", "अपनी सेवाएं चुनें और प्रकाशित करें");
+  // "Published" means customers can see it: content saved AND the listing
+  // approved (live) — a listing still waiting for review says so instead.
+  const hasContent = opted.ids.some((id) => serviceHasContent(vendor, id));
+  const serviceNames = {
+    en: named.map((n) => n.en).join(" & "),
+    hi: named.map((n) => n.hi).join(" और "),
+  };
+  const packagesLabel = !named.length
+    ? t("Choose your services & publish them", "अपनी सेवाएं चुनें और प्रकाशित करें")
+    : hasContent && live
+      ? t(`${serviceNames.en} published`, `${serviceNames.hi} प्रकाशित`)
+      : hasContent
+        ? t(`${serviceNames.en} saved · goes live after approval`, `${serviceNames.hi} सेव · स्वीकृति के बाद लाइव`)
+        : t(`Add your ${serviceNames.en} menu`, `अपना ${serviceNames.hi} मेन्यू जोड़ें`);
+  // KYC ticks once submitted (the application exists); the label tells
+  // "under review" from "verified".
+  const kycSubmitted = Boolean(application && application.stage !== "not-submitted");
+  const kycLabel =
+    application?.stage === "verified" || vendor?.verified
+      ? t("GST & FSSAI documents verified", "GST और FSSAI दस्तावेज़ सत्यापित")
+      : application?.stage === "changes-requested"
+        ? t("GST & FSSAI submitted · changes requested", "GST और FSSAI जमा · बदलाव मांगे गए")
+        : kycSubmitted
+          ? t("GST & FSSAI submitted · under review", "GST और FSSAI जमा · समीक्षा में")
+          : t("Submit GST & FSSAI documents", "GST और FSSAI दस्तावेज़ जमा करें");
   const checklist: { done: boolean; label: string; weight: number }[] = [
     { done: Boolean(vendor?.about && vendor?.business), label: t("Business bio & contact phone verified", "बिज़नेस परिचय और फ़ोन नंबर सत्यापित"), weight: 30 },
-    { done: Boolean(vendor?.verified), label: t("GST & FSSAI statutory documents submitted", "GST और FSSAI दस्तावेज़ जमा"), weight: 25 },
-    { done: opted.ids.some((id) => serviceHasContent(vendor, id)), label: packagesLabel, weight: 25 },
+    { done: kycSubmitted || Boolean(vendor?.verified), label: kycLabel, weight: 25 },
+    { done: hasContent && live, label: packagesLabel, weight: 25 },
     { done: galleryCount >= 3, label: t("Upload 3 kitchen gallery photos (+20%)", "किचन की 3 फ़ोटो अपलोड करें (+20%)"), weight: 20 },
   ];
   const completeness = checklist.reduce((n, c) => n + (c.done ? c.weight : 0), 0);

@@ -9,6 +9,7 @@ import {
 import { VENDOR_PAYOUT_METHODS, type VendorPayoutMethod } from "@/lib/vendorAdvance";
 import { isRazorpayXConfigured } from "@/lib/razorpay";
 import { sendVendorPayout, type PayoutTarget } from "@/lib/vendorPayouts";
+import { pushVendorPayout } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -131,6 +132,8 @@ export async function PATCH(
       { status: 502 },
     );
   }
+
+  pushVendorPayout(record.vendor, record.amount, { kind: "settlement", period: record.period });
 
   return Response.json({
     ok: true,

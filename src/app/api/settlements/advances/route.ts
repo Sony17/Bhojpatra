@@ -9,6 +9,7 @@ import {
 import { VENDOR_PAYOUT_METHODS, type VendorPayoutMethod } from "@/lib/vendorAdvance";
 import { isRazorpayXConfigured } from "@/lib/razorpay";
 import { sendVendorPayout, syncProcessingPayouts, type PayoutTarget } from "@/lib/vendorPayouts";
+import { pushVendorPayout } from "@/lib/bookingPush";
 
 // Derived from live bookings + persisted advances on every read.
 export const dynamic = "force-dynamic";
@@ -147,6 +148,8 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
+
+  pushVendorPayout(record.vendor, record.amount, { kind: "advance", bookingId });
 
   return Response.json({
     ok: true,

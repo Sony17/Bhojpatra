@@ -3,10 +3,14 @@
 /** Handover: "09. Registration successfully submitted!" (view-complete). */
 export default function Step9Complete({
   vendorId,
+  applicationId,
   onPreview,
   onBack,
 }: {
-  vendorId: string;
+  /** The vendor record's real id (e.g. VEN-1A2B3C4D) — shown verbatim. */
+  vendorId?: string;
+  /** The submitted application's id, as admin support sees it. */
+  applicationId?: string;
   onPreview: () => void;
   onBack: () => void;
 }) {
@@ -50,8 +54,17 @@ export default function Step9Complete({
             margin: "0 auto 24px auto",
           }}
         >
-          <div style={{ fontSize: 11, color: "var(--color-black-60)" }}>Assigned Bhojpatra Vendor ID</div>
-          <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-red)", letterSpacing: 1, marginTop: 2 }}>{vendorId}</div>
+          {vendorId && (
+            <>
+              <div style={{ fontSize: 11, color: "var(--color-black-60)" }}>Assigned Bhojpatra Vendor ID</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-red)", letterSpacing: 1, marginTop: 2 }}>{vendorId}</div>
+            </>
+          )}
+          {applicationId && (
+            <div style={{ fontSize: 11, color: "var(--color-black-60)", marginTop: vendorId ? 6 : 0 }}>
+              Application ID: <strong>{applicationId}</strong>
+            </div>
+          )}
           <div style={{ fontSize: 11, color: "var(--color-black-80)", marginTop: 6 }}>
             KYC Status: <strong style={{ color: "var(--color-veg)" }}>Under Express Review (12–24h)</strong>
           </div>
@@ -80,7 +93,10 @@ export default function Step9Complete({
           ✓
         </div>
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Registration Submitted!</h2>
-        <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 6 }}>Vendor ID: {vendorId}</p>
+        {vendorId && <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 6 }}>Vendor ID: {vendorId}</p>}
+        {applicationId && (
+          <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 2 }}>Application ID: {applicationId}</p>
+        )}
         <a
           href="/vendor/dashboard"
           className="btn-next"

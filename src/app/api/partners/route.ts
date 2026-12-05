@@ -1,4 +1,4 @@
-import { requireRole } from "@/lib/auth";
+import { getSessionUser, requireRole } from "@/lib/auth";
 import type { PartnerRole } from "@/lib/session";
 import { createStore } from "@/lib/store";
 import { isValidGst, normalizeGst, parseListQuery } from "@/lib/validate";
@@ -97,6 +97,15 @@ export async function POST(request: Request) {
 
   if (typeof code !== "string" || !/^REF-/.test(code)) {
     return Response.json({ error: "Missing referral code." }, { status: 400 });
+  }
+  // Only the signed-in partner holding this code (set at signup, just before
+  // this call) or an admin may write it — the code itself is public.
+  const user = await getSessionUser();
+  const holds =
+    user?.role === "admin" ||
+    (user?.partnerRoles ?? []).some((m) => m.referralCode === code);
+  if (!holds) {
+    return Response.json({ error: "Not allowed." }, { status: 403 });
   }
   if (!isPartnerRole(type)) {
     return Response.json({ error: "Invalid partner type." }, { status: 400 });

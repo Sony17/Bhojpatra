@@ -769,11 +769,16 @@ function VenueCard({
           <h2 className="break-words font-sans text-[15px] font-bold leading-snug text-ink sm:line-clamp-1 sm:text-lg">
             {venue.name}
           </h2>
-          {rating > 0 && (
+          {rating > 0 && count > 0 ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-cream/60 px-2 py-0.5 text-[12.5px] text-ink sm:px-2.5 sm:text-sm">
               <span aria-hidden="true" className="text-maroon">★</span>
               <span className="font-semibold">{rating.toFixed(1)}</span>
-              {count > 0 && <span>({count})</span>}
+              <span>({count})</span>
+            </span>
+          ) : (
+            // No reviews yet — "New", never a default star score.
+            <span className="inline-flex shrink-0 items-center rounded-full bg-cream/60 px-2 py-0.5 text-[12.5px] font-semibold text-ink sm:px-2.5 sm:text-sm">
+              {t("New", "नया")}
             </span>
           )}
         </div>

@@ -93,7 +93,7 @@ const kindOf = (p: VendorPhoto): VendorPhotoKind => p.kind ?? "card";
 export async function findPhotoByOwner(
   ownerUserId: string,
 ): Promise<VendorPhoto | null> {
-  const rows = await store.list();
+  const rows = await store.listWhere("ownerUserId", ownerUserId);
   return (
     rows.find((p) => p.ownerUserId === ownerUserId && kindOf(p) === "card") ??
     null
@@ -105,10 +105,23 @@ export async function listPhotosByOwner(
   ownerUserId: string,
   kind: VendorPhotoKind,
 ): Promise<VendorPhoto[]> {
-  const rows = await store.list();
+  const rows = await store.listWhere("ownerUserId", ownerUserId);
   return rows.filter(
     (p) => p.ownerUserId === ownerUserId && kindOf(p) === kind,
   );
+}
+
+/** Every photo an account uploaded, of any kind (account deletion). */
+export async function listAllPhotosByOwner(
+  ownerUserId: string,
+): Promise<VendorPhoto[]> {
+  return store.listWhere("ownerUserId", ownerUserId);
+}
+
+/** Split one owner's photos by kind — lets a caller that needs several kinds
+ *  (the menu save) read the store once instead of once per kind. */
+export function photosOfKind(photos: VendorPhoto[], kind: VendorPhotoKind): VendorPhoto[] {
+  return photos.filter((p) => kindOf(p) === kind);
 }
 
 /** Persist the bytes (private Blob in production, disk locally). Returns the
@@ -209,9 +222,16 @@ export async function saveVendorPhoto(
 export async function pruneDishPhotos(
   ownerUserId: string,
   referencedIds: Set<string>,
+  /** The owner's dish photos when the caller already read them. */
+  known?: VendorPhoto[],
 ): Promise<void> {
-  const dishes = await listPhotosByOwner(ownerUserId, "dish");
-  for (const p of dishes) {
-    if (!referencedIds.has(p.id)) await deleteVendorPhoto(p);
-  }
+  const dishes = known ?? (await listPhotosByOwner(ownerUserId, "dish"));
+  // A photo uploaded in the last hour may still sit in an open dish / box
+  // editor that hasn't reached the menu yet (the wizard autosaves while the
+  // vendor works) — leave it for a later save to judge.
+  const graceStart = Date.now() - 60 * 60 * 1000;
+  const orphans = dishes.filter(
+    (p) => !referencedIds.has(p.id) && !(Date.parse(p.uploadedAt) > graceStart),
+  );
+  await Promise.all(orphans.map((p) => deleteVendorPhoto(p)));
 }

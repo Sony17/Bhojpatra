@@ -261,6 +261,8 @@ export default function MenuBuilder() {
   const [counterHidden, setCounterHidden] = useState<Record<string, boolean>>(
     {},
   );
+  // The vendor's own station names (offering id → name), from onboarding.
+  const [counterNames, setCounterNames] = useState<Record<string, string>>({});
   // Draft "add your own" row per counter — the typed name and its veg/non-veg
   // mark, cleared back into `counterExtras` when the vendor adds it.
   const [extraDraft, setExtraDraft] = useState<Record<string, string>>({});
@@ -286,6 +288,8 @@ export default function MenuBuilder() {
   // "Rate on request" chosen at onboarding — kept on save (the server drops
   // it as soon as a per-guest rate is set).
   const [essentialOnRequest, setEssentialOnRequest] = useState(false);
+  // Per-guest-band crew prices set in onboarding — kept on a dashboard save.
+  const [essentialTiers, setEssentialTiers] = useState<VendorEssentialService["guestTiers"]>(undefined);
   const [essentialDraft, setEssentialDraft] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -378,6 +382,13 @@ export default function MenuBuilder() {
                   src.counters.filter((c) => c.hidden).map((c) => [c.id, true]),
                 ),
               );
+              // The vendor's own station names (set in onboarding) — kept so
+              // a dashboard save never drops them.
+              setCounterNames(
+                Object.fromEntries(
+                  src.counters.filter((c) => c.name).map((c) => [c.id, c.name!]),
+                ),
+              );
             }
             // Categories likewise carry over from the saved profile or, first
             // time in, from the registration application.
@@ -426,6 +437,7 @@ export default function MenuBuilder() {
                 setEssentialRate(String(src.essentialService.perGuest));
               setEssentialIncludes(src.essentialService.includes);
               setEssentialOnRequest(Boolean(src.essentialService.onRequest));
+              setEssentialTiers(src.essentialService.guestTiers);
             }
           }
           if (d.gallery) setGallery(d.gallery);
@@ -1114,6 +1126,7 @@ export default function MenuBuilder() {
               (picked.length < setMenu.length || extras.length > 0);
             return {
               id: o.id,
+              ...(counterNames[o.id] ? { name: counterNames[o.id] } : {}),
               ...(price > 0 ? { price } : {}),
               ...(counterHidden[o.id] ? { hidden: true } : {}),
               ...(pin ? { items: picked } : {}),
@@ -1153,6 +1166,7 @@ export default function MenuBuilder() {
           perGuest: Number(essentialRate) || 0,
           includes: essentialIncludes,
           ...(essentialOnRequest ? { onRequest: true } : {}),
+          ...(essentialTiers?.length && Number(essentialRate) > 0 ? { guestTiers: essentialTiers } : {}),
         },
       };
       const res = await fetch("/api/vendor/menu", {

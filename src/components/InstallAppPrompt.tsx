@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/lib/i18n";
 import { useBookingBarState } from "@/lib/bookingBar";
@@ -30,6 +31,26 @@ type InstallPromptEvent = Event & {
 const SNOOZE_KEY = "bhojpatra:install-prompt-snoozed-until";
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000; // two weeks
 const REVEAL_DELAY_MS = 4500;
+
+/** Form flows with their own sticky Back / Continue bars (vendor onboarding,
+ *  dashboards, booking + checkout, sign-in). The prompt sat on top of their
+ *  primary action on desktop, so it never shows on these. */
+const FORM_ROUTE_PREFIXES = [
+  "/vendor",
+  "/partner/dashboard",
+  "/admin",
+  "/book",
+  "/cart",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+];
+
+function isFormRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return FORM_ROUTE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
 
 function snoozed(): boolean {
   try {
@@ -71,6 +92,8 @@ function isIosSafari(): boolean {
 export default function InstallAppPrompt() {
   const { t } = useLang();
   const dock = useBookingBarState();
+  const pathname = usePathname();
+  const onForm = isFormRoute(pathname);
   const [deferred, setDeferred] = useState<InstallPromptEvent | null>(null);
   const [iosHint, setIosHint] = useState(false);
   const [open, setOpen] = useState(false);
@@ -170,7 +193,8 @@ export default function InstallAppPrompt() {
     }
   }, [deferred]);
 
-  if (!open) return null;
+  // Kept (not snoozed) on a form route — it can still appear on a later page.
+  if (!open || onForm) return null;
 
   return (
     <div

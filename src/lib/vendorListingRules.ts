@@ -62,6 +62,8 @@ export interface VendorEssentialPackage {
   priceMin: number;
   priceMax: number;
   perPlate: boolean;
+  /** The vendor's own per-guest price per admin guest band, when set. */
+  guestTiers?: { minGuests: number; maxGuests: number | null; price: number }[];
 }
 
 /**
@@ -71,7 +73,15 @@ export interface VendorEssentialPackage {
  */
 export function vendorEssentialPackage(
   vendorName: string,
-  e: { perGuest: number; includes: string[]; onRequest?: boolean } | null | undefined,
+  e:
+    | {
+        perGuest: number;
+        includes: string[];
+        onRequest?: boolean;
+        guestTiers?: { minGuests: number; maxGuests: number | null; price: number }[];
+      }
+    | null
+    | undefined,
 ): VendorEssentialPackage | null {
   if (!e || e.onRequest || !(e.perGuest > 0) || !e.includes.length) return null;
   const rate = Math.round(e.perGuest);
@@ -87,7 +97,19 @@ export function vendorEssentialPackage(
     notIncluded: [],
     bestFor: [],
     priceMin: rate,
-    priceMax: rate,
+    priceMax: e.guestTiers?.length ? Math.max(rate, ...e.guestTiers.map((t) => t.price)) : rate,
     perPlate: true,
+    // Priced per head-count band by lib/servicePricing (wizard AND server).
+    ...(e.guestTiers?.length ? { guestTiers: e.guestTiers } : {}),
   };
+}
+
+/** The services that put food on a plate — any of these needs an FSSAI
+ *  licence and a kitchen dietary declaration. Event Essentials (service crew,
+ *  tableware) is the only non-food service. */
+export const FOOD_SERVICE_IDS = ["full-catering", "single-stall", "live-stall", "baina-box"] as const;
+
+/** True when the vendor's declared services include a food service. */
+export function sellsFood(serviceCategories: readonly string[] | undefined): boolean {
+  return (serviceCategories ?? []).some((id) => (FOOD_SERVICE_IDS as readonly string[]).includes(id));
 }

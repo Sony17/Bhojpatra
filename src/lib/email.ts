@@ -582,7 +582,7 @@ export async function sendEnquiryAlert(record: EnquiryRecord): Promise<void> {
       ...(record.email
         ? [{ label: "Email", value: record.email }]
         : [{ label: "Email", value: "—" }]),
-      { label: "Phone", value: `+91 ${record.phone}` },
+      { label: "Phone", value: record.phone ? `+91 ${record.phone}` : "—" },
       { label: "Source", value: record.source },
       ...(isFeast
         ? [

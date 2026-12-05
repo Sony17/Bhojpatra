@@ -60,3 +60,26 @@ test("normalizeGuestTiers sorts, clamps and drops overlaps", () => {
     ],
   );
 });
+
+test("a vendor's own Essentials guest bands price their crew package", async () => {
+  const { vendorEssentialPackage } = await import("@/lib/vendorListingRules");
+  const { cleanEssentialService } = await import("@/lib/vendorMenus");
+  const e = cleanEssentialService({
+    perGuest: 60,
+    includes: ["Uniformed Stewards & Service Captain"],
+    guestTiers: [
+      { minGuests: 0, maxGuests: 100, price: 60 },
+      { minGuests: 101, maxGuests: null, price: 45 },
+      { minGuests: 50, maxGuests: 80, price: 0 }, // overlaps / free → dropped
+    ],
+  });
+  assert.deepEqual(e?.guestTiers, [
+    { minGuests: 0, maxGuests: 100, price: 60 },
+    { minGuests: 101, maxGuests: null, price: 45 },
+  ]);
+  const pkg = vendorEssentialPackage("Awadh", e)!;
+  assert.equal(serviceTotal(pkg, 80), 80 * 60);
+  assert.equal(serviceTotal(pkg, 200), 200 * 45);
+  // No per-guest rate → no bands kept.
+  assert.equal(cleanEssentialService({ perGuest: 0, includes: ["x"], onRequest: true, guestTiers: [{ minGuests: 0, maxGuests: null, price: 50 }] })?.guestTiers, undefined);
+});

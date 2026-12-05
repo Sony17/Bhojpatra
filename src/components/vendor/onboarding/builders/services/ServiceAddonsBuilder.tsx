@@ -10,7 +10,7 @@
  */
 
 import { useState } from "react";
-import type { VendorCounter, VendorEssentialService } from "@/lib/vendorMenus";
+import type { VendorCounter, VendorDietaryOffering, VendorEssentialService } from "@/lib/vendorMenus";
 import Step5ELiveCounters from "../catering/Step5ELiveCounters";
 import Step5GServiceCrew from "../catering/Step5GServiceCrew";
 import { isLiveCounterOffering } from "../catering/CounterModal";
@@ -26,6 +26,7 @@ interface ServiceAddonsBuilderProps {
   onFinish: () => void;
   onSaveDraft?: () => void;
   saving?: boolean;
+  dietaryOffering?: VendorDietaryOffering;
 }
 
 export default function ServiceAddonsBuilder({
@@ -37,6 +38,7 @@ export default function ServiceAddonsBuilder({
   onFinish,
   onSaveDraft,
   saving = false,
+  dietaryOffering,
 }: ServiceAddonsBuilderProps) {
   const [error, setError] = useState("");
 
@@ -58,6 +60,7 @@ export default function ServiceAddonsBuilder({
           </div>
         )}
         <Step5ELiveCounters
+          dietaryOffering={dietaryOffering}
           counters={counters}
           onChangeCounters={(next) => {
             setError("");

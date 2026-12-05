@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import BuilderNav from "../common/BuilderNav";
 import type { VendorEssentialService } from "@/lib/vendorMenus";
 import { CardTitle, ChoiceChip, ContentCard, FieldError, FieldHint, FormLabel, R, StepHeading } from "../../ui";
@@ -12,6 +12,11 @@ type HeadingCopy = {
   mEyebrow: string;
   mHeading: string;
 };
+
+/** One of the admin's Essentials guest bands (Admin → Service Packages). */
+type GuestBand = { minGuests: number; maxGuests: number | null };
+const bandKey = (b: GuestBand) => `${b.minGuests}-${b.maxGuests ?? "up"}`;
+const bandLabel = (b: GuestBand) => (b.maxGuests === null ? `${b.minGuests}+ guests` : `${b.minGuests}–${b.maxGuests} guests`);
 
 /** How the vendor prices their crew & setup. */
 export type EssentialPricing = "per-guest" | "included" | "on-request";
@@ -66,6 +71,44 @@ export default function Step5GServiceCrew({
     return standalone && p === "included" && includes.length === 0 ? "per-guest" : p;
   });
 
+  // The admin's guest bands (the "essential" package's, else the first
+  // package that has a table) — a vendor may price their crew per band.
+  const [bands, setBands] = useState<GuestBand[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/admin/services")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { services?: { id: string; guestTiers?: GuestBand[] }[] } | null) => {
+        const list = d?.services ?? [];
+        const pkg =
+          list.find((x) => x.id === "essential" && x.guestTiers?.length) ?? list.find((x) => x.guestTiers?.length);
+        if (live && pkg?.guestTiers) {
+          setBands(pkg.guestTiers.map(({ minGuests, maxGuests }) => ({ minGuests, maxGuests })));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  /** Band prices the vendor typed (blank = their per-guest rate). */
+  const [bandInputs, setBandInputs] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      (essentialService.guestTiers ?? [])
+        .filter((t) => t.price !== essentialService.perGuest)
+        .map((t) => [bandKey(t), String(t.price)]),
+    ),
+  );
+  /** Every admin band priced — typed price, else the per-guest rate — or
+   *  nothing when no band price was typed (one rate for every head-count). */
+  const tiersFrom = (perGuest: number, inputs: Record<string, string>) => {
+    if (!bands.length || !(perGuest > 0) || !Object.values(inputs).some((v) => Number(v) > 0)) return undefined;
+    return bands.map((b) => {
+      const typed = Math.round(Number(inputs[bandKey(b)]));
+      return { ...b, price: typed > 0 ? typed : perGuest };
+    });
+  };
+
   const pick = (p: EssentialPricing) => {
     setPricing(p);
     setError("");
@@ -73,6 +116,7 @@ export default function Step5GServiceCrew({
       ...essentialService,
       perGuest: p === "per-guest" ? essentialService.perGuest : 0,
       onRequest: p === "on-request" ? true : undefined,
+      guestTiers: p === "per-guest" ? essentialService.guestTiers : undefined,
     });
   };
 
@@ -162,14 +206,50 @@ export default function Step5GServiceCrew({
                 placeholder="e.g. 60"
                 onChange={(e) => {
                   setError("");
+                  const perGuest = Math.max(0, parseInt(e.target.value, 10) || 0);
                   onChangeEssentialService({
                     ...essentialService,
-                    perGuest: Math.max(0, parseInt(e.target.value, 10) || 0),
+                    perGuest,
                     onRequest: undefined,
+                    guestTiers: tiersFrom(perGuest, bandInputs),
                   });
                 }}
                 className="form-input"
               />
+            </div>
+          )}
+          {pricing === "per-guest" && bands.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <FormLabel>Price by guest count (optional)</FormLabel>
+              <FieldHint>
+                Bhojpatra&apos;s guest bands. Leave a band blank to charge your rate above for it.
+              </FieldHint>
+              <div className="form-grid-2" style={{ marginTop: 6 }}>
+                {bands.map((b) => (
+                  <div key={bandKey(b)} className="form-group">
+                    <label className="form-label" htmlFor={`crew-band-${bandKey(b)}`}>
+                      {bandLabel(b)} (₹/guest)
+                    </label>
+                    <input
+                      id={`crew-band-${bandKey(b)}`}
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      value={bandInputs[bandKey(b)] ?? ""}
+                      placeholder={essentialService.perGuest ? String(essentialService.perGuest) : "—"}
+                      onChange={(e) => {
+                        const next = { ...bandInputs, [bandKey(b)]: e.target.value.replace(/\D/g, "") };
+                        setBandInputs(next);
+                        onChangeEssentialService({
+                          ...essentialService,
+                          guestTiers: tiersFrom(essentialService.perGuest, next),
+                        });
+                      }}
+                      className="form-input"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           <FieldHint>

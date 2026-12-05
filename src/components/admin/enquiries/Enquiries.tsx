@@ -237,11 +237,15 @@ export default function Enquiries() {
     {
       key: "phone",
       header: "Phone",
-      cell: (e) => (
-        <a href={`tel:${e.phone}`} className="text-ink hover:underline">
-          +91 {e.phone}
-        </a>
-      ),
+      cell: (e) =>
+        e.phone ? (
+          <a href={`tel:${e.phone}`} className="text-ink hover:underline">
+            +91 {e.phone}
+          </a>
+        ) : (
+          // Account-deletion requests may arrive email-only.
+          <span className="text-ink">—</span>
+        ),
     },
     {
       key: "source",

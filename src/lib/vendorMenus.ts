@@ -17,6 +17,7 @@
  * that prefix to drop a de-selected vendor's items (multi-vendor tiers).
  */
 import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl } from "@/lib/photoLinks";
+import { normalizeGuestTiers } from "@/lib/servicePricing";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 export { cleanGooglePlaceUrl, impliedServiceCategories } from "@/lib/vendorListingRules";
 import { cleanPayoutAccount, type VendorPayoutAccount } from "@/lib/payoutAccount";
@@ -201,6 +202,10 @@ export interface VendorEssentialService {
   /** The vendor quotes this per event ("Rate on request") instead of a fixed
    *  per-guest rate — set explicitly, so ₹0 is never an accidental default. */
   onRequest?: boolean;
+  /** Optional per-guest price for each of the admin's Essentials guest bands
+   *  (same shape the platform packages use, priced via `lib/servicePricing`).
+   *  Only alongside a per-guest rate; absent = `perGuest` for every head-count. */
+  guestTiers?: { minGuests: number; maxGuests: number | null; price: number }[];
 }
 
 /** A live counter / service the vendor declares they run — one of the platform
@@ -210,6 +215,9 @@ export interface VendorEssentialService {
 export interface VendorCounter {
   /** One of the platform offering ids (`vendorOfferingIds`). */
   id: string;
+  /** The vendor's own station name (e.g. "Live Tandoor & Wok" on the generic
+   *  "Live Counters" offering). Absent = the platform offering's name. */
+  name?: string;
   /** Vendor's own price (₹); falls back to the platform default when absent. */
   price?: number;
   /** Which sub-items of the counter's platform set menu (`addOnMenus[id]`) this
@@ -361,9 +369,17 @@ export interface VendorOnboardingDraft {
   /** Wizard position: step 1–6 and the furthest phase reached (0–5). */
   step?: number;
   maxPhase?: number;
+  /** Inside Service Setup (step 4): the builder and section the vendor was
+   *  on, so a resume lands where they left off rather than at the first one. */
+  branch?: VendorOnboardingBranch;
+  section?: string;
   /** Gold-tier per-plate rate shown on the feast builder. */
   goldRate?: number;
 }
+
+/** The onboarding wizard's service builders (Service Setup phase). */
+export const VENDOR_ONBOARDING_BRANCHES = ["catering", "stall", "counters", "essentials", "baina"] as const;
+export type VendorOnboardingBranch = (typeof VENDOR_ONBOARDING_BRANCHES)[number];
 
 export interface LiveVendorRecord {
   id: string;
@@ -685,8 +701,12 @@ export async function ensureSeededVendors(): Promise<LiveVendorRecord[]> {
 export async function findVendorByOwner(
   userId: string,
 ): Promise<LiveVendorRecord | null> {
-  const rows = await ensureSeededVendors();
-  return rows.find((r) => r.ownerUserId === userId) ?? null;
+  // One row filtered in Postgres — this runs on every wizard / dashboard save,
+  // and the full-table read (ensureSeededVendors) moved every menu in the
+  // marketplace per Continue. Owner records are never seeds, so the seed
+  // top-up doesn't apply; the legacy dish-name repair still does.
+  const rows = await store.listWhere("ownerUserId", userId);
+  return rows.length ? normalizeVendorItems(rows[0]) : null;
 }
 
 export async function findVendorById(
@@ -1268,8 +1288,9 @@ export function resolveVendorCounters(
     return [
       {
         id: o.id,
-        name: o.name,
-        nameHi: o.nameHi,
+        // A vendor-named station reads the same in both languages.
+        name: c.name || o.name,
+        nameHi: c.name || o.nameHi,
         icon: o.icon,
         price: c.price ?? o.price,
         perPlate: o.perPlate,
@@ -1618,8 +1639,17 @@ export function cleanEssentialService(
     })
     .slice(0, MAX_ESSENTIAL_INCLUDES);
   const onRequest = e.onRequest === true && perGuest === 0;
+  // Guest-band prices ride only on a per-guest rate, and every band needs a
+  // real price (a ₹0 band would book the crew for free).
+  const guestTiers =
+    perGuest > 0 ? normalizeGuestTiers(e.guestTiers).filter((t) => t.price > 0 && t.price <= 10000) : [];
   return perGuest > 0 || includes.length > 0 || onRequest
-    ? { perGuest, includes, ...(onRequest ? { onRequest } : {}) }
+    ? {
+        perGuest,
+        includes,
+        ...(onRequest ? { onRequest } : {}),
+        ...(guestTiers.length ? { guestTiers } : {}),
+      }
     : undefined;
 }
 
@@ -2228,8 +2258,11 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
         Array.isArray(c.items) &&
         picked.length + extras.length > 0 &&
         (picked.length < allowed.size || extras.length > 0);
+      const ownName = cleanString(c.name, 60);
+      const platformName = vendorOfferings.find((o) => o.id === id)?.name;
       counters.push({
         id,
+        ...(ownName && ownName !== platformName ? { name: ownName } : {}),
         ...(price ? { price } : {}),
         ...(c.hidden === true ? { hidden: true } : {}),
         ...(pin ? { items: picked } : {}),
@@ -2362,6 +2395,10 @@ export function cleanOnboardingDraft(
   const step = intIn(raw.step, 1, 6);
   const maxPhase = intIn(raw.maxPhase, 0, 5);
   const goldRate = cleanMoney(raw.goldRate, 100000);
+  const branch = (VENDOR_ONBOARDING_BRANCHES as readonly unknown[]).includes(raw.branch)
+    ? (raw.branch as VendorOnboardingBranch)
+    : undefined;
+  const section = typeof raw.section === "string" && /^[5-7][A-H]$/.test(raw.section) ? raw.section : undefined;
 
   const out: VendorOnboardingDraft = {
     ...(ownerName ? { ownerName } : {}),
@@ -2374,6 +2411,8 @@ export function cleanOnboardingDraft(
     ...(Object.keys(docs).length ? { docs } : {}),
     ...(step !== undefined ? { step } : {}),
     ...(maxPhase !== undefined ? { maxPhase } : {}),
+    ...(branch ? { branch } : {}),
+    ...(section ? { section } : {}),
     ...(goldRate ? { goldRate } : {}),
   };
   return Object.keys(out).length ? out : undefined;

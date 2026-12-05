@@ -65,13 +65,19 @@ export default function VendorProfile({
   const boxFrom = bainaProducts.length
     ? Math.min(...bainaProducts.map((p) => p.price))
     : 0;
+  // Crew priced per guest band → lead with the lowest band rate ("from").
+  const crewBands = Boolean(profile.essentialService?.guestTiers?.length);
+  const crewFrom = Math.min(
+    profile.essentialService?.perGuest || Infinity,
+    ...(profile.essentialService?.guestTiers ?? []).map((g) => g.price),
+  );
   const ctaPrice =
     cta.kind === "stall" && stall && stall.fromPerPlate > 0
       ? { amount: stall.fromPerPlate, note: t("per plate · single stall", "प्रति प्लेट · सिंगल स्टॉल") }
       : cta.kind === "baina" && boxFrom
         ? { amount: boxFrom, note: t("per box onwards", "प्रति बॉक्स से") }
         : cta.kind === "service" && profile.essentialService?.perGuest
-          ? { amount: profile.essentialService.perGuest, note: t("per guest", "प्रति मेहमान") }
+          ? { amount: crewFrom, note: crewBands ? t("per guest onwards", "प्रति मेहमान से") : t("per guest", "प्रति मेहमान") }
           : cta.kind === "feast"
             ? { amount: profile.priceFrom, note: t("per plate onwards", "प्रति प्लेट से") }
             : null;
@@ -339,7 +345,7 @@ export default function VendorProfile({
               {" · "}
               <span className="font-semibold text-ink">
                 {profile.essentialService.perGuest > 0
-                  ? `₹${inr.format(profile.essentialService.perGuest)}/${t("guest", "मेहमान")}`
+                  ? `${crewBands ? t("from ", "") : ""}₹${inr.format(crewFrom)}/${t("guest", "मेहमान")}${crewBands ? t("", " से") : ""}`
                   : t("rate on request", "दर अनुरोध पर")}
               </span>
             </p>

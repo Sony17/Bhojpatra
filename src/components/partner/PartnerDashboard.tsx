@@ -50,17 +50,17 @@ import { money } from "@/lib/money";
  */
 const VERIFY_THRESHOLD = 3;
 
-/** Referred order shape, as returned by GET /api/bookings. */
+/** Referred order shape, as returned by GET /api/bookings for a partner —
+ *  a privacy-trimmed view: the customer is a first name only, and there is
+ *  no phone, email, address, vendor or payment detail. */
 interface ReferredOrder {
   id: string;
   customer: string;
   occasion: string;
   date: string;
   guests: number;
-  vendor: string;
   city: string;
   amount: number;
-  paid: number;
   status: BookingStatus;
   referralCode?: string;
   referrerName?: string;

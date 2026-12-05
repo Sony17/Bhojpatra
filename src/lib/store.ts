@@ -132,6 +132,10 @@ export interface RecordStore<T> {
   list(): Promise<T[]>;
   /** One record by its id-field value, or null. */
   get(id: string): Promise<T | null>;
+  /** Records whose top-level string field equals `value` (oldest-first) —
+   *  filtered in Postgres, so a per-owner lookup doesn't pull every row.
+   *  `caseInsensitive` compares lower(trim(field)) with lower(trim(value)). */
+  listWhere(field: string, value: string, opts?: { caseInsensitive?: boolean }): Promise<T[]>;
   /** Insert or replace a single record (idempotent on its id-field). */
   upsert(record: T): Promise<void>;
   /** Insert-or-replace many; used where a route rewrote the whole array after
@@ -172,6 +176,19 @@ export function createStore<T>(opts: {
         [id],
       );
       return rows.length ? (rows[0].data as T) : null;
+    },
+
+    async listWhere(field, value, opts) {
+      const rows = opts?.caseInsensitive
+        ? await runQuery(
+            `select data from ${table} where lower(trim(data->>$1)) = lower(trim($2)) order by seq asc`,
+            [field, value],
+          )
+        : await runQuery(
+            `select data from ${table} where data->>$1 = $2 order by seq asc`,
+            [field, value],
+          );
+      return rows.map((r) => (r as { data: T }).data);
     },
 
     async upsert(record) {
@@ -332,4 +349,148 @@ export async function adminWaitingCounts(since: {
     newLeads: n("new_leads"),
     newEnquiries: n("new_enquiries"),
   };
+}
+
+/* ── Mobile-app push tokens ──────────────────────────────────────────────────
+ * `push_tokens` is NOT a jsonb record store: token / user_id / role are real
+ * columns so a booking event can find who to notify with one indexed query.
+ * Callers (src/lib/push.ts, the /api/push routes) must tolerate the table not
+ * existing yet — see `isMissingTable`.
+ */
+
+export interface PushTokenRow {
+  token: string;
+  userId: string;
+  role: string;
+}
+
+/** True when a query failed only because a table hasn't been created yet
+ *  (Postgres 42P01 "relation … does not exist"). */
+export function isMissingTable(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code;
+  if (code === "42P01") return true;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /relation "[^"]+" does not exist/i.test(msg);
+}
+
+/** Insert or take over a device token. The owner always comes from the
+ *  session, so a shared phone re-registered by another account moves to it. */
+export async function upsertPushToken(row: {
+  token: string;
+  userId: string;
+  role: string;
+  app: string;
+  platform: string;
+}): Promise<void> {
+  await runQuery(
+    `insert into push_tokens (token, user_id, role, app, platform)
+     values ($1, $2, $3, $4, $5)
+     on conflict (token) do update
+       set user_id = excluded.user_id,
+           role = excluded.role,
+           app = excluded.app,
+           platform = excluded.platform,
+           updated_at = now()`,
+    [row.token, row.userId, row.role, row.app, row.platform],
+  );
+}
+
+/** Delete one token, only if it belongs to this user. */
+export async function deleteUserPushToken(
+  token: string,
+  userId: string,
+): Promise<void> {
+  await runQuery(`delete from push_tokens where token = $1 and user_id = $2`, [
+    token,
+    userId,
+  ]);
+}
+
+/** Delete every token a user registered (sign-out, account deletion). */
+export async function deletePushTokensForUser(userId: string): Promise<void> {
+  await runQuery(`delete from push_tokens where user_id = $1`, [userId]);
+}
+
+/** Delete tokens Expo reported as no longer registered. */
+export async function deletePushTokens(tokens: string[]): Promise<void> {
+  if (!tokens.length) return;
+  await runQuery(`delete from push_tokens where token = any($1)`, [tokens]);
+}
+
+export async function pushTokensForUsers(
+  userIds: string[],
+): Promise<PushTokenRow[]> {
+  if (!userIds.length) return [];
+  const rows = await runQuery(
+    `select token, user_id, role from push_tokens where user_id = any($1)`,
+    [userIds],
+  );
+  return rows.map((r) => ({
+    token: String(r.token),
+    userId: String(r.user_id),
+    role: String(r.role),
+  }));
+}
+
+export async function pushTokensForRole(role: string): Promise<PushTokenRow[]> {
+  const rows = await runQuery(
+    `select token, user_id, role from push_tokens where role = $1`,
+    [role],
+  );
+  return rows.map((r) => ({
+    token: String(r.token),
+    userId: String(r.user_id),
+    role: String(r.role),
+  }));
+}
+
+/** Owner user ids of the given vendor records (seed vendors have none).
+ *  Reads only the one field, never the whole vendors table. */
+export async function vendorOwnerUserIds(vendorIds: string[]): Promise<string[]> {
+  if (!vendorIds.length) return [];
+  const rows = await runQuery(
+    `select distinct data->>'ownerUserId' as owner
+       from vendors
+      where id = any($1) and coalesce(data->>'ownerUserId', '') <> ''`,
+    [vendorIds],
+  );
+  return rows.map((r) => String(r.owner));
+}
+
+/** User ids holding a partner membership with this referral code (case-
+ *  insensitive, matching how bookings resolve codes). */
+export async function userIdsForReferralCode(code: string): Promise<string[]> {
+  if (!code.trim()) return [];
+  const rows = await runQuery(
+    `select id from users u
+      where exists (
+        select 1
+          from jsonb_array_elements(
+                 case when jsonb_typeof(u.data->'partnerRoles') = 'array'
+                      then u.data->'partnerRoles' else '[]'::jsonb end
+               ) m
+         where upper(m->>'referralCode') = upper($1)
+      )`,
+    [code.trim()],
+  );
+  return rows.map((r) => String(r.id));
+}
+
+/** Hard-delete every server-side session of one user (account deletion). */
+export async function deleteSessionsForUser(userId: string): Promise<void> {
+  await runQuery(`delete from sessions where data->>'userId' = $1`, [userId]);
+}
+
+/** Owner user ids of live vendors with this business name (case-insensitive).
+ *  Settlements and advances name the vendor by business, not id. */
+export async function vendorOwnerUserIdsByBusiness(business: string): Promise<string[]> {
+  if (!business.trim()) return [];
+  const rows = await runQuery(
+    `select distinct data->>'ownerUserId' as owner
+       from vendors
+      where lower(trim(data->>'business')) = lower(trim($1))
+        and coalesce(data->>'ownerUserId', '') <> ''`,
+    [business],
+  );
+  return rows.map((r) => String(r.owner));
 }

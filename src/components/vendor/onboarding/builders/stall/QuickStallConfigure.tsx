@@ -524,18 +524,6 @@ export default function QuickStallConfigure({
           </>
         )}
 
-        {/* In-card action bar (the sticky footer below mirrors it) */}
-        <div
-          className="wizard-actions-bar"
-          style={{ marginTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
-        >
-          <button type="button" className="btn-back" onClick={onBack} disabled={saving}>
-            ← Back
-          </button>
-          <button type="button" className="btn-next" onClick={validate} disabled={saving}>
-            <R d="Continue to Review →" m="Continue to Review →" />
-          </button>
-        </div>
       </div>
 
       <BuilderNav

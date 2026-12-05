@@ -18,6 +18,7 @@ import type {
   VendorBainaBox,
   CateringComponentsSelection,
   VendorOnboardingDraft,
+  VendorOnboardingBranch,
 } from "@/lib/vendorMenus";
 import type { VendorApplicationStage } from "@/lib/vendorOnboarding";
 import VendorContextHeader from "./VendorContextHeader";
@@ -38,7 +39,7 @@ import { ShellSlots } from "./ui";
 import { readDraft } from "./draft";
 import { isStockVendorImage } from "@/lib/photoLinks";
 import { FIXED_PRIMARY_KITCHEN_CITY } from "@/lib/vendorDashboardFlags";
-import { impliedServiceCategories } from "@/lib/vendorListingRules";
+import { impliedServiceCategories, sellsFood } from "@/lib/vendorListingRules";
 import "./onboarding.css";
 
 export interface OnboardingState {
@@ -113,7 +114,10 @@ export interface OnboardingState {
 }
 
 /** One service builder in the Service Setup phase, in the order they run. */
-type Branch = "catering" | "stall" | "counters" | "essentials" | "baina";
+type Branch = VendorOnboardingBranch;
+
+/** Idle time after the last builder edit before it autosaves. */
+const AUTOSAVE_MS = 2500;
 
 /** The vendor's own application, as GET/POST /api/vendor/application report it. */
 interface ApplicationInfo {
@@ -143,6 +147,18 @@ export default function VendorOnboarding() {
   const [branchIndex, setBranchIndex] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  /** A background (debounced) builder autosave is in flight. */
+  const [autoSaving, setAutoSaving] = useState<boolean>(false);
+  /** Edits made since the last successful save (drives autosave + the
+   *  leave-page warning). Versions, so an edit made DURING a save stays dirty. */
+  const [dirty, setDirty] = useState<boolean>(false);
+  const editVersionRef = useRef(0);
+  const savedVersionRef = useRef(0);
+  const hydratedRef = useRef(false);
+  const prevFormRef = useRef<unknown>(null);
+  /** Saves run one at a time, in call order — an autosave that started first
+   *  can never land after (and overwrite) a later Continue save. */
+  const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string>("");
   /** 1–3 = Identity/KYC/Offerings, 4 = service builders, 5 = review, 6 = complete. */
@@ -235,6 +251,9 @@ export default function VendorOnboarding() {
   );
 
   const activeBranches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
+  /** Food services picked? undefined until services are chosen (Step 3) —
+   *  dietary offering + FSSAI are only required for food. */
+  const foodServices = formData.serviceCategories.length ? sellsFood(formData.serviceCategories) : undefined;
   const currentBranch = activeBranches[branchIndex] || activeBranches[0] || "catering";
 
   // Load the saved draft (or application prefill) ONCE. A later session
@@ -272,6 +291,29 @@ export default function VendorOnboarding() {
           app?.stage === "pending" ? 6 : Math.min(Math.max(savedStep, 1), 5);
         setCurrentStep(resumeStep);
         setMaxPhase(Math.max(draft.maxPhase ?? 0, Math.min(resumeStep, 5) - 1));
+
+        // The services the restored form will carry (same rule as below) —
+        // needed to put a Service Setup resume back on the right builder.
+        const restoredCategories: string[] = record?.serviceCategories?.length
+          ? impliedServiceCategories(record)
+          : (prefill.serviceCategories ?? []);
+        const restoredComponents: CateringComponentsSelection =
+          record?.cateringComponents ?? prefill.cateringComponents ?? {};
+        if (resumeStep === 4 && draft.branch) {
+          const idx = getActiveBranches(restoredCategories, restoredComponents).indexOf(draft.branch);
+          if (idx >= 0) {
+            setBranchIndex(idx);
+            if (draft.section) {
+              if (draft.branch === "catering" && activeCateringSections(restoredComponents).some((sec) => sec.id === draft.section)) {
+                setCatSection(draft.section);
+              } else if (draft.branch === "stall" && /^6[AB]$/.test(draft.section)) {
+                setStallSection(draft.section);
+              } else if (draft.branch === "baina" && /^7[A-C]$/.test(draft.section)) {
+                setBainaSection(draft.section);
+              }
+            }
+          }
+        }
 
         setFormData((prev) => {
           // Extract quotas from existing menu sections if present
@@ -327,9 +369,7 @@ export default function VendorOnboarding() {
             // Data a vendor already has for a service they never declared on
             // its own (counters / crew from before those could be picked)
             // shows up as that service, so a save never drops it.
-            serviceCategories: record?.serviceCategories?.length
-              ? impliedServiceCategories(record)
-              : (prefill.serviceCategories?.length ? prefill.serviceCategories : prev.serviceCategories),
+            serviceCategories: restoredCategories.length ? restoredCategories : prev.serviceCategories,
             customOfferings: record?.customOfferings?.length
               ? record.customOfferings
               : (prefill.customOfferings?.length ? prefill.customOfferings : prev.customOfferings),
@@ -380,17 +420,37 @@ export default function VendorOnboarding() {
     }
 
     fetchInitial();
-  }, [session]);
+  }, [session, getActiveBranches]);
 
   // Persist draft to PUT /api/vendor/menu
   const persistDraft = useCallback(
-    async (
+    (
       overrideData?: Partial<OnboardingState>,
-      nav?: { step: number },
+      nav?: { step?: number; branch?: Branch; section?: string },
+      opts?: { quiet?: boolean },
     ): Promise<boolean> => {
       const target = { ...formData, ...overrideData };
       const step = nav?.step ?? currentStep;
-      setSaving(true);
+      // Where inside Service Setup the vendor is (or is headed) — saved so a
+      // resume reopens that builder section.
+      const branch = step === 4 ? (nav?.branch ?? currentBranch) : undefined;
+      const section =
+        nav?.section ??
+        (nav?.branch && nav.branch !== currentBranch
+          ? undefined
+          : branch === "catering"
+            ? catSection
+            : branch === "stall"
+              ? stallSection
+              : branch === "baina"
+                ? bainaSection
+                : undefined);
+      const version = editVersionRef.current;
+      const quiet = Boolean(opts?.quiet);
+
+      const run = async (): Promise<boolean> => {
+      if (quiet) setAutoSaving(true);
+      else setSaving(true);
       setSaveError("");
 
       try {
@@ -483,6 +543,8 @@ export default function VendorOnboarding() {
             docs,
             step: Math.min(step, 5),
             maxPhase: Math.max(maxPhase, Math.min(step, 5) - 1),
+            ...(branch ? { branch } : {}),
+            ...(branch && section ? { section } : {}),
             goldRate: target.goldRate,
           },
         };
@@ -523,17 +585,74 @@ export default function VendorOnboarding() {
           savedNoticeRef.current = target.stallNoticeDays;
         }
         setLastSavedAt(new Date().toLocaleTimeString());
+        // Only overrides-free saves capture the form as it is on screen.
+        if (!overrideData) {
+          savedVersionRef.current = Math.max(savedVersionRef.current, version);
+          setDirty(editVersionRef.current !== savedVersionRef.current);
+        }
         return true;
       } catch (err) {
         console.error("Failed to save draft", err);
         setSaveError("Network error while saving draft.");
         return false;
       } finally {
-        setSaving(false);
+        if (quiet) setAutoSaving(false);
+        else setSaving(false);
       }
+      };
+
+      const result = saveChainRef.current.then(run, run);
+      saveChainRef.current = result.catch(() => false);
+      return result;
     },
-    [formData, currentStep, maxPhase],
+    [formData, currentStep, maxPhase, currentBranch, catSection, stallSection, bainaSection],
   );
+
+  // Every edit after the initial load bumps the edit version (the first
+  // render with loaded data is the baseline, not an edit).
+  useEffect(() => {
+    if (loading) return;
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      prevFormRef.current = formData;
+      return;
+    }
+    if (prevFormRef.current === formData) return;
+    prevFormRef.current = formData;
+    editVersionRef.current += 1;
+    setDirty(true);
+  }, [formData, loading]);
+
+  // Debounced autosave inside the service builders: nothing a vendor builds
+  // (categories, dishes, photos, prices) waits for a section's Continue.
+  const persistRef = useRef(persistDraft);
+  useEffect(() => {
+    persistRef.current = persistDraft;
+  }, [persistDraft]);
+  useEffect(() => {
+    if (!dirty || currentStep !== 4) return;
+    const timer = window.setTimeout(() => {
+      void persistRef.current(undefined, undefined, { quiet: true });
+    }, AUTOSAVE_MS);
+    return () => window.clearTimeout(timer);
+  }, [dirty, currentStep, formData]);
+
+  // Unsaved edits: warn before the tab closes / reloads.
+  useEffect(() => {
+    if (!dirty || currentStep >= 6) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Legacy browsers need returnValue set to show the prompt.
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, currentStep]);
+
+  /** Section Continue inside a builder: save, recording the section the
+   *  vendor is headed to. False (with saveError set) blocks the move. */
+  const saveBuilderSection = (branch: Branch) => (section?: string) =>
+    persistDraft(undefined, { step: 4, branch, section });
 
   const top = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
@@ -558,25 +677,58 @@ export default function VendorOnboarding() {
       goStep(3);
     }, 3);
 
-  const handleStep3Finish = () =>
-    saveThen(() => {
-      const branches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
-      setBranchIndex(0);
-      setCatSection("5A");
-      setStallSection("6A");
-      setBainaSection("7A");
-      goStep(branches.length > 0 ? 4 : 5);
-    }, getActiveBranches(formData.serviceCategories, formData.cateringComponents).length > 0 ? 4 : 5);
+  const handleStep3Finish = async () => {
+    const branches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
+    const first = branches[0];
+    const firstSection =
+      first === "catering" ? "5A" : first === "stall" ? "6A" : first === "baina" ? "7A" : undefined;
+    // Baina studio name starts as the business name (typed in Step 1).
+    const studioDefault =
+      formData.serviceCategories.includes("baina-box") &&
+      !formData.bainaDetails.studioName?.trim() &&
+      formData.businessName.trim()
+        ? { bainaDetails: { ...formData.bainaDetails, studioName: formData.businessName.trim() } }
+        : undefined;
+    const ok = await persistDraft(
+      studioDefault,
+      first ? { step: 4, branch: first, section: firstSection } : { step: 5 },
+    );
+    if (!ok) return;
+    if (studioDefault) setFormData((prev) => ({ ...prev, ...studioDefault }));
+    setBranchIndex(0);
+    setCatSection("5A");
+    setStallSection("6A");
+    setBainaSection("7A");
+    goStep(branches.length > 0 ? 4 : 5);
+  };
 
-  const handleFinishBranch = () =>
-    saveThen(() => {
-      if (branchIndex < activeBranches.length - 1) {
+  const handleFinishBranch = () => {
+    const hasNext = branchIndex < activeBranches.length - 1;
+    const nextBranch = hasNext ? activeBranches[branchIndex + 1] : undefined;
+    const firstSection =
+      nextBranch === "catering"
+        ? activeCateringSections(formData.cateringComponents)[0]?.id
+        : nextBranch === "stall"
+          ? "6A"
+          : nextBranch === "baina"
+            ? "7A"
+            : undefined;
+    return persistDraft(
+      undefined,
+      hasNext ? { step: 4, branch: nextBranch, section: firstSection } : { step: 5 },
+    ).then((ok) => {
+      if (!ok) return;
+      if (hasNext) {
+        if (nextBranch === "catering" && firstSection) setCatSection(firstSection);
+        if (nextBranch === "stall") setStallSection("6A");
+        if (nextBranch === "baina") setBainaSection("7A");
         setBranchIndex(branchIndex + 1);
         top();
       } else {
         goStep(5);
       }
     });
+  };
 
   const handleBackFromBranch = () => {
     if (branchIndex > 0) {
@@ -611,6 +763,7 @@ export default function VendorOnboarding() {
 
   const handleReviewEdit = (to: ReviewJump) => {
     if (to.step === "details") return goStep(1);
+    if (to.step === "kyc") return goStep(2);
     if (to.step === "offerings") return goStep(3);
     const idx = activeBranches.indexOf(to.step);
     if (idx === -1) return;
@@ -717,10 +870,6 @@ export default function VendorOnboarding() {
     );
   }
 
-  const vendorId = formData.existingVendorId
-    ? `VEN-${formData.existingVendorId.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase()}`
-    : "VEN-PENDING";
-
   const builderTag = (() => {
     if (currentStep !== 4) return "Onboarding";
     if (currentBranch === "catering") return ["5E", "5F", "5G", "5H"].includes(catSection) ? "Feast Extras" : "Feast Builder";
@@ -756,7 +905,7 @@ export default function VendorOnboarding() {
           dietaryOffering={formData.dietaryOffering}
           builderTag={builderTag}
           onEditDetails={() => goStep(1)}
-          isSaving={saving}
+          isSaving={saving || autoSaving}
           lastSavedAt={lastSavedAt}
         />
       )}
@@ -804,10 +953,10 @@ export default function VendorOnboarding() {
             googlePlaceUrl: formData.googlePlaceUrl,
             logo: formData.logo,
             image: formData.image,
-            accountId: formData.existingVendorId
-              ? `VND-${formData.existingVendorId.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase()}`
-              : undefined,
+            // The real application id once there is one — never a made-up code.
+            accountId: application?.id,
           }}
+          foodServices={foodServices}
           onChange={(patch) =>
             setFormData((prev) => ({ ...prev, ...patch, city: FIXED_PRIMARY_KITCHEN_CITY }))
           }
@@ -834,6 +983,7 @@ export default function VendorOnboarding() {
           onDocChange={(key, doc) =>
             setFormData((prev) => ({ ...prev, documents: { ...prev.documents, [key]: doc } }))
           }
+          foodServices={foodServices}
           onBack={() => goStep(1)}
           onContinue={handleStep2Continue}
           saving={saving}
@@ -851,6 +1001,16 @@ export default function VendorOnboarding() {
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
           onBack={() => goStep(2)}
           onFinishStep3={handleStep3Finish}
+          checkBeforeFinish={(cats) => {
+            if (!sellsFood(cats)) return null;
+            const missing = [
+              ...(!formData.dietaryOffering ? ["your kitchen's dietary offering (Identity step)"] : []),
+              ...(!/^\d{14}$/.test(formData.fssaiNumber.trim()) ? ["a 14-digit FSSAI licence (KYC step)"] : []),
+            ];
+            return missing.length
+              ? `Food services need ${missing.join(" and ")}. Go back and add ${missing.length > 1 ? "them" : "it"} to continue.`
+              : null;
+          }}
           saving={saving}
         />
       )}
@@ -881,7 +1041,7 @@ export default function VendorOnboarding() {
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
           onBackToPreviousService={handleBackFromBranch}
           onFinishCatering={handleFinishBranch}
-          onSaveDraft={() => persistDraft()}
+          onSaveDraft={saveBuilderSection("catering")}
           saving={saving}
           section={catSection}
           onSectionChange={setCatSection}
@@ -899,7 +1059,7 @@ export default function VendorOnboarding() {
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
           onBackToPreviousService={handleBackFromBranch}
           onFinishStall={handleFinishBranch}
-          onSaveDraft={() => persistDraft()}
+          onSaveDraft={saveBuilderSection("stall")}
           saving={saving}
           section={stallSection}
           onSectionChange={setStallSection}
@@ -910,6 +1070,7 @@ export default function VendorOnboarding() {
         <ServiceAddonsBuilder
           key={currentBranch}
           kind={currentBranch}
+          dietaryOffering={formData.dietaryOffering}
           counters={formData.counters}
           essentialService={formData.essentialService}
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
@@ -926,7 +1087,7 @@ export default function VendorOnboarding() {
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
           onBackToPreviousService={handleBackFromBranch}
           onFinishBaina={handleFinishBranch}
-          onSaveDraft={() => persistDraft()}
+          onSaveDraft={saveBuilderSection("baina")}
           saving={saving}
           section={bainaSection}
           onSectionChange={setBainaSection}
@@ -952,7 +1113,10 @@ export default function VendorOnboarding() {
       )}
 
       {currentStep === 6 && (
-        <Step9Complete vendorId={vendorId} onPreview={() => setPreviewOpen(true)} onBack={() => goStep(5)} />
+        <Step9Complete
+          vendorId={formData.existingVendorId}
+          applicationId={application?.id}
+          onPreview={() => setPreviewOpen(true)} onBack={() => goStep(5)} />
       )}
 
       <StorefrontPreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} data={formData} />

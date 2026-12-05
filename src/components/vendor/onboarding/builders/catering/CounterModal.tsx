@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import type { VendorCounter } from "@/lib/vendorMenus";
+import type { VendorCounter, VendorDietaryOffering } from "@/lib/vendorMenus";
 import { vendorOfferings, addOnMenus, addOns } from "@/lib/data";
 import { cn } from "@/components/ui/cn";
 import { BtnBack, BtnNext, FieldError, FormLabel, Sheet } from "../../ui";
@@ -28,6 +28,16 @@ interface CounterModalProps {
   /** Pre-select a platform offering (from a "Popular Ideas" card). */
   presetId?: string;
   presetPrice?: number;
+  /** The idea's own station name (e.g. "Live Tandoor & Wok"). */
+  presetName?: string;
+  /** The idea's dishes: platform set-menu names to tick, and the rest as the
+   *  vendor's own items. */
+  presetItems?: string[];
+  presetExtras?: { name: string; diet?: "veg" | "non-veg" }[];
+  /** A pure-veg kitchen never gets non-veg dishes pre-filled or offered. */
+  dietaryOffering?: VendorDietaryOffering;
+  /** Live Counters sold on their own (no Feast) — price copy says so. */
+  standalone?: boolean;
   /** Offerings already in the catalog (can't be added twice). */
   takenIds?: string[];
   onClose: () => void;
@@ -49,10 +59,18 @@ function CounterModalInner({
   mode,
   presetId,
   presetPrice,
+  presetName,
+  presetItems,
+  presetExtras,
+  dietaryOffering,
+  standalone = false,
   takenIds = [],
   onClose,
   onSave,
 }: CounterModalProps) {
+  const vegOnly = dietaryOffering === "veg";
+  /** The platform set menu this kitchen can serve (no non-veg for pure veg). */
+  const menuFor = (id: string) => (addOnMenus[id] || []).filter((m) => !(vegOnly && m.diet === "non-veg"));
   const isExtra = mode === "service";
   const options = vendorOfferings.filter((o) => (isExtra ? isExtraOffering(o.id) : isLiveCounterOffering(o.id)));
   const free = options.filter((o) => o.id === counterToEdit?.id || !takenIds.includes(o.id));
@@ -65,21 +83,39 @@ function CounterModalInner({
     counterToEdit?.price ?? presetPrice ?? initialOffering?.price,
   );
   const [items, setItems] = useState<string[]>(
-    counterToEdit ? counterToEdit.items ?? (addOnMenus[initialId] || []).map((m) => m.name) : (addOnMenus[initialId] || []).map((m) => m.name),
+    counterToEdit
+      ? counterToEdit.items ?? menuFor(initialId).map((m) => m.name)
+      : presetItems
+        ? presetItems.filter((n) => menuFor(initialId).some((m) => m.name === n))
+        : menuFor(initialId).map((m) => m.name),
   );
-  const [extras, setExtras] = useState<string[]>(counterToEdit?.extras?.map((e) => e.name) || []);
+  const [extras, setExtras] = useState<string[]>(
+    counterToEdit?.extras?.map((e) => e.name) ||
+      (presetExtras ?? []).filter((e) => !(vegOnly && e.diet === "non-veg")).map((e) => e.name),
+  );
+  /** Diet of the vendor's own items (an idea's Seekh Kebab is non-veg). */
+  const [extraDiets] = useState<Record<string, "veg" | "non-veg">>(() =>
+    Object.fromEntries([
+      ...(counterToEdit?.extras ?? []).map((e) => [e.name, e.diet ?? "veg"]),
+      ...(presetExtras ?? []).map((e) => [e.name, e.diet ?? "veg"]),
+    ]),
+  );
+  const [stationName, setStationName] = useState<string>(
+    counterToEdit?.name ?? presetName ?? initialOffering?.name ?? "",
+  );
   const [newItem, setNewItem] = useState("");
   const [error, setError] = useState("");
 
-  const platformMenu = addOnMenus[selectedId] || [];
+  const platformMenu = menuFor(selectedId);
   const addOn = addOns.find((a) => a.id === selectedId);
   const perPlate = addOn?.perPlate !== false;
 
   const changeOffering = (id: string) => {
     setSelectedId(id);
     setPrice(options.find((o) => o.id === id)?.price);
-    setItems((addOnMenus[id] || []).map((m) => m.name));
+    setItems(menuFor(id).map((m) => m.name));
     setExtras([]);
+    setStationName(options.find((o) => o.id === id)?.name ?? "");
   };
 
   const togglePlatformItem = (name: string) =>
@@ -102,11 +138,14 @@ function CounterModalInner({
     if (!selectedId) return setError(isExtra ? "Please choose an extra service." : "Please choose a counter station.");
     if (price === undefined || Number.isNaN(price) || price < 0) return setError("Please enter a valid price.");
     if (!items.length && !extras.length) return setError("Add at least one item served.");
+    const platformName = options.find((o) => o.id === selectedId)?.name;
+    const name = stationName.trim().slice(0, 60);
     onSave({
       id: selectedId,
+      ...(name && name !== platformName ? { name } : {}),
       price,
       items,
-      extras: extras.map((name) => ({ name, ...(isExtra ? {} : { diet: "veg" as const }) })),
+      extras: extras.map((n) => ({ name: n, ...(isExtra ? {} : { diet: extraDiets[n] ?? ("veg" as const) }) })),
     });
     onClose();
   };
@@ -179,6 +218,21 @@ function CounterModalInner({
             : "Choose the live station category this counter runs from the Bhojpatra platform catalog."}
         </span>
       </div>
+
+      {!isExtra && (
+        <div className="form-group">
+          <FormLabel htmlFor="counter-input-name">Station name shown to customers</FormLabel>
+          <input
+            id="counter-input-name"
+            type="text"
+            maxLength={60}
+            value={stationName}
+            onChange={(e) => setStationName(e.target.value)}
+            placeholder={selectedOffering?.name ?? "e.g. Live Tandoor & Wok"}
+            className="form-input"
+          />
+        </div>
+      )}
 
       {/* 2. Cover Photo — platform photography for the chosen station */}
       <div className="form-group">
@@ -356,7 +410,11 @@ function CounterModalInner({
               / plate
             </span>
           </div>
-          <span className="field-hint">Additional per-guest charge added for this counter to the feast booking price.</span>
+          <span className="field-hint">
+            {standalone
+              ? "Per-guest price customers pay for this counter."
+              : "Additional per-guest charge added for this counter to the feast booking price."}
+          </span>
         </div>
       )}
       <FieldError>{error}</FieldError>

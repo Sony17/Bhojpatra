@@ -15,6 +15,7 @@ import { requireRole } from "@/lib/auth";
 import { parseTiers } from "@/lib/admin/types";
 import type { VerificationStatus } from "@/lib/admin/types";
 import { sendVendorDecisionEmail } from "@/lib/email";
+import { pushApplicationDecision } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -208,7 +209,10 @@ export async function PATCH(
     }
   }
 
-  if (decision) await sendVendorDecisionEmail(record, decision);
+  if (decision) {
+    pushApplicationDecision(record.ownerUserId, decision);
+    await sendVendorDecisionEmail(record, decision);
+  }
 
   return Response.json({ application: toAdminApplication(record) });
 }

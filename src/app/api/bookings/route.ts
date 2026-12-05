@@ -146,6 +146,23 @@ const partnerStore = createStore<PartnerRecord>({
   idField: "code",
 });
 
+/** A referred order as its referral partner sees it — a whitelist, so a new
+ *  field on the booking record never leaks to partners by default. */
+function partnerOrderView(o: StoredOrder) {
+  const first = typeof o.customer === "string" ? (o.customer.trim().split(/\s+/)[0] ?? "") : "";
+  return {
+    id: o.id,
+    customer: first || "Customer",
+    occasion: o.occasion,
+    date: o.date,
+    guests: o.guests,
+    city: o.city,
+    amount: o.amount,
+    status: o.status,
+    referralCode: o.referralCode,
+  };
+}
+
 // List recorded orders, newest first (used by the admin booking console).
 // Backward-compatible: always returns `{ orders }` (the full newest-first list).
 // When any filter/pagination param is present it ALSO returns a `Paginated`
@@ -153,14 +170,19 @@ const partnerStore = createStore<PartnerRecord>({
 export async function GET(request: Request) {
   const guard = await requireRole("admin", "partner");
   if (guard instanceof Response) return guard;
-  let orders = (await store.list()).slice().reverse();
+  const orders = (await store.list()).slice().reverse();
   // A partner only ever sees the orders booked with their own referral code
   // (the Partner dashboard) — never anyone else's customer data.
   if (guard.role !== "admin") {
     const codes = new Set(
       (guard.partnerRoles ?? []).map((m) => m.referralCode).filter(Boolean),
     );
-    orders = orders.filter((o) => o.referralCode && codes.has(o.referralCode));
+    // …and only what a referral partner needs: no phone, email, address or
+    // notes, and the customer by first name only.
+    const mine = orders
+      .filter((o) => o.referralCode && codes.has(o.referralCode))
+      .map(partnerOrderView);
+    return Response.json({ orders: mine });
   }
   const { q, status, city, page, pageSize, hasQuery } = parseListQuery(
     request.url,

@@ -5,6 +5,7 @@ import type { InvoiceData } from "@/lib/invoice";
 import type { BookedVendor, BookingVendorReview } from "@/lib/bookings";
 import type { StoredOrder } from "../route";
 import { bookingStatusFor } from "@/lib/bookingRules";
+import { pushBookingCancelled, pushOrderConfirmed } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -195,6 +196,15 @@ export async function PATCH(
       { error: "Something went wrong. Please try again." },
       { status: 500 },
     );
+  }
+
+  // Mobile-app pushes for a status change (after the response, never throw).
+  if (next.status !== order.status && !next.awaitingPayment) {
+    if (next.status === "Cancelled") {
+      pushBookingCancelled(next, isAdmin ? "admin" : "customer");
+    } else if (isAdmin && order.status === "Pending" && next.status === "Confirmed") {
+      pushOrderConfirmed(next);
+    }
   }
 
   return Response.json({ order: next });

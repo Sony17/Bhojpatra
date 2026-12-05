@@ -6,8 +6,9 @@ import {
   withHistory,
 } from "@/lib/vendorApplications";
 import {
-  findPhotoByOwner,
+  listAllPhotosByOwner,
   listPhotosByOwner,
+  photosOfKind,
   photoUrl,
   pruneDishPhotos,
 } from "@/lib/vendorPhotos";
@@ -43,12 +44,12 @@ export async function GET() {
   if (guard instanceof Response) return guard;
 
   try {
-    const gallery = (await listPhotosByOwner(guard.id, "gallery")).map((p) => ({
-      id: p.id,
-      url: photoUrl(p),
-    }));
+    const [galleryPhotos, vendor] = await Promise.all([
+      listPhotosByOwner(guard.id, "gallery"),
+      findVendorByOwner(guard.id),
+    ]);
+    const gallery = galleryPhotos.map((p) => ({ id: p.id, url: photoUrl(p) }));
 
-    const vendor = await findVendorByOwner(guard.id);
     if (vendor) return Response.json({ vendor, gallery });
 
     const app = await applicationFor(guard);
@@ -123,14 +124,19 @@ export async function PUT(request: Request) {
   }
 
   try {
-    const existing = await findVendorByOwner(guard.id);
-    const app = await applicationFor(guard);
+    // The three reads are independent — run them together (each Continue in
+    // the onboarding wizard lands here, so sequential round-trips add up).
+    const [existing, app, myPhotos] = await Promise.all([
+      findVendorByOwner(guard.id),
+      applicationFor(guard),
+      listAllPhotosByOwner(guard.id),
+    ]);
     const now = new Date().toISOString();
 
     // Card image: their uploaded photo wins (covers a photo uploaded before
     // the first menu save), then whatever the record already had, then stock.
     // A pasted https link (Step 1 cover photo) takes precedence over both.
-    const photo = await findPhotoByOwner(guard.id);
+    const photo = photosOfKind(myPhotos, "card")[0] ?? null;
     const image = isLinkedPhotoUrl(body.image)
       ? body.image
       : photo
@@ -141,9 +147,8 @@ export async function PUT(request: Request) {
 
     // Dish photos are this vendor's own uploads or pasted https image links —
     // strip any upload reference they don't own (or that no longer exists).
-    const ownedDishPhotoIds = new Set(
-      (await listPhotosByOwner(guard.id, "dish")).map((p) => p.id),
-    );
+    const dishPhotos = photosOfKind(myPhotos, "dish");
+    const ownedDishPhotoIds = new Set(dishPhotos.map((p) => p.id));
     const withOwnPhotos = check.value.menu.map((s) => ({
       ...s,
       items: s.items.map((it) => {
@@ -220,8 +225,7 @@ export async function PUT(request: Request) {
     const logoOk =
       !check.value.logo ||
       isLinkedPhotoUrl(check.value.logo) ||
-      (logoId !== null &&
-        (await listPhotosByOwner(guard.id, "logo")).some((p) => p.id === logoId));
+      (logoId !== null && photosOfKind(myPhotos, "logo").some((p) => p.id === logoId));
     if (!logoOk) delete check.value.logo;
 
     const verified = app?.status === "Verified";
@@ -301,7 +305,7 @@ export async function PUT(request: Request) {
         return id ? [id] : [];
       }),
     );
-    await pruneDishPhotos(guard.id, referenced);
+    await pruneDishPhotos(guard.id, referenced, dishPhotos);
 
     return Response.json({ ok: true, vendor: record });
   } catch (err) {

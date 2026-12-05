@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/lib/i18n";
 import { cities } from "@/lib/data";
@@ -20,6 +20,8 @@ import {
   VENUE_DEFAULT_ROOMS,
   VENUE_MAX_UNITS,
   VENUE_MAX_SPACE_UNITS,
+  VENUE_AMENITIES,
+  VENUE_DESCRIPTION_MAX,
   type VenueRecord,
   type VenueSpaceKey,
   type VenueCatering,
@@ -44,6 +46,8 @@ interface VenueForm {
   location: string;
   capacity: string;
   catering: VenueCatering | "";
+  description: string;
+  amenities: string[];
   spaces: SpaceForm[];
   images: string[];
 }
@@ -58,6 +62,8 @@ function freshForm(): VenueForm {
     location: "",
     capacity: "",
     catering: "",
+    description: "",
+    amenities: [],
     spaces: VENUE_SPACE_CATALOG.map((c) => ({
       key: c.key,
       on: c.key === "banquet",
@@ -96,6 +102,22 @@ export default function VenuePanel({
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [linkDraft, setLinkDraft] = useState("");
+  /** The venue name given at signup (partner record) — prefills a first venue. */
+  const [signupVenueName, setSignupVenueName] = useState("");
+
+  useEffect(() => {
+    if (!code) return;
+    let live = true;
+    fetch(`/api/partners/${encodeURIComponent(code)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { partner?: { businessName?: string } } | null) => {
+        if (live && d?.partner?.businessName) setSignupVenueName(d.partner.businessName);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [code]);
 
   function update<K extends keyof VenueForm>(key: K, value: VenueForm[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -134,7 +156,8 @@ export default function VenuePanel({
   }
 
   function startNew() {
-    setForm(freshForm());
+    // A first venue starts with the name given at signup.
+    setForm({ ...freshForm(), name: venues.length ? "" : signupVenueName });
     setError("");
     setLinkDraft("");
     setShowForm(true);
@@ -156,6 +179,8 @@ export default function VenuePanel({
       location: v.location,
       capacity: v.capacity,
       catering: v.catering ?? "",
+      description: v.description ?? "",
+      amenities: v.amenities ?? [],
       spaces: VENUE_SPACE_CATALOG.map((c) => {
         const saved = v.spaces?.find((s) => s.key === c.key);
         const price = v.spaces?.length ? saved?.price : legacyDerived[c.key];
@@ -293,6 +318,8 @@ export default function VenuePanel({
           location: form.location.trim(),
           capacity: form.capacity.trim(),
           catering: form.catering || undefined,
+          description: form.description.trim() || undefined,
+          amenities: form.amenities,
           price,
           spaces: chosen.map((s) => ({
             key: s.key,
@@ -513,6 +540,50 @@ export default function VenuePanel({
                 <option value="both">{t("Both (in-house & external)", "दोनों (इन-हाउस और बाहरी)")}</option>
               </select>
             </label>
+
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-medium text-ink-soft">
+                {t("About your venue (optional)", "आपके वेन्यू के बारे में (वैकल्पिक)")}
+              </span>
+              <textarea
+                value={form.description}
+                maxLength={VENUE_DESCRIPTION_MAX}
+                rows={3}
+                onChange={(e) => update("description", e.target.value)}
+                placeholder={t(
+                  "e.g. A heritage lawn with a covered banquet hall, ideal for weddings and receptions.",
+                  "जैसे शादियों और रिसेप्शन के लिए ढका हुआ बैंक्वेट हॉल वाला एक हेरिटेज लॉन।",
+                )}
+                className={inputClass}
+              />
+            </label>
+
+            <fieldset className="block sm:col-span-2">
+              <legend className="text-xs font-medium text-ink-soft">
+                {t("Facilities (optional)", "सुविधाएँ (वैकल्पिक)")}
+              </legend>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {VENUE_AMENITIES.map((a) => {
+                  const on = form.amenities.includes(a);
+                  return (
+                    <button
+                      key={a}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        update("amenities", on ? form.amenities.filter((x) => x !== a) : [...form.amenities, a])
+                      }
+                      className={
+                        "focus-ring rounded-full border px-3 py-1.5 text-xs transition-colors " +
+                        (on ? "border-maroon bg-maroon text-white" : "border-cream-3 text-ink hover:border-maroon")
+                      }
+                    >
+                      {a}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             {/* Spaces & pricing — tick what the venue offers; each space gets
                 its own fee and the cheapest becomes the "starts at" price. */}

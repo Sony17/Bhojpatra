@@ -153,8 +153,10 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
   const company = [
     { href: "/about", label: t("About Us", "हमारे बारे में") },
     { href: "/contact", label: t("Contact", "संपर्क") },
-    { href: "/terms", label: t("Terms & Privacy", "नियम और गोपनीयता") },
+    { href: "/terms", label: t("Terms", "नियम") },
+    { href: "/privacy", label: t("Privacy Policy", "गोपनीयता नीति") },
     { href: "/refund", label: t("Refund Policy", "रिफंड नीति") },
+    { href: "/delete-account", label: t("Delete Account", "अकाउंट हटाएँ") },
   ];
   const touch = (
     <ul className="space-y-1.5 text-sm text-white/80">

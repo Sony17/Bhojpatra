@@ -1,5 +1,5 @@
 import { createStore } from "@/lib/store";
-import { requireRole } from "@/lib/auth";
+import { getSessionUser, requireRole } from "@/lib/auth";
 import type { PartnerRecord } from "../route";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,17 @@ export async function GET(
   ctx: { params: Promise<{ code: string }> },
 ) {
   const { code } = await ctx.params;
-  const partner = await store.get(decodeURIComponent(code));
+  const decoded = decodeURIComponent(code);
+  // The full record (phone, email, GST) is for its own partner or an admin —
+  // the public label lookup is GET /api/partners?code=.
+  const user = await getSessionUser();
+  const allowed =
+    user?.role === "admin" ||
+    (user?.partnerRoles ?? []).some((m) => m.referralCode === decoded);
+  if (!allowed) {
+    return Response.json({ error: "Not allowed." }, { status: user ? 403 : 401 });
+  }
+  const partner = await store.get(decoded);
   if (!partner || partner.deleted) {
     return Response.json({ error: "Partner not found." }, { status: 404 });
   }

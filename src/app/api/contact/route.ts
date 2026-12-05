@@ -32,9 +32,21 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (!isValidPhone(body.phone)) {
+  const subject =
+    typeof body.subject === "string" && body.subject.trim()
+      ? body.subject.trim()
+      : "General";
+  // An account-deletion request (the /delete-account page, the apps'
+  // fallback) may come without a phone, but then needs an email to verify.
+  const deletionRequest = /^account deletion/i.test(subject);
+  const hasPhone = isValidPhone(body.phone);
+  if (!hasPhone && !(deletionRequest && email && !body.phone)) {
     return Response.json(
-      { error: "Please enter a valid 10-digit mobile number." },
+      {
+        error: deletionRequest
+          ? "Please enter a valid 10-digit mobile number or your account email."
+          : "Please enter a valid 10-digit mobile number.",
+      },
       { status: 400 },
     );
   }
@@ -46,11 +58,8 @@ export async function POST(request: Request) {
     id: newEnquiryId(),
     name,
     email: email.toLowerCase(),
-    phone: normalizePhone((body.phone as string).trim()),
-    subject:
-      typeof body.subject === "string" && body.subject.trim()
-        ? body.subject.trim()
-        : "General",
+    phone: hasPhone ? normalizePhone((body.phone as string).trim()) : "",
+    subject,
     message,
     source: "contact-page",
     createdAt: new Date().toISOString(),

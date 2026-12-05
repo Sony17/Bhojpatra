@@ -19,6 +19,7 @@ import {
 } from "@/lib/email";
 import { encodeInvoice } from "@/lib/invoice";
 import { findVendorById } from "@/lib/vendorMenus";
+import { pushOrderConfirmed, pushOrderPlaced } from "@/lib/bookingPush";
 
 /** Public invoice link for the order, built from the stored invoice (with the
  *  live paid figure) on our own origin — never a client-supplied URL. */
@@ -43,6 +44,9 @@ export async function notifyOrderPlaced(
   order: StoredOrder,
   customerEmail?: string,
 ): Promise<void> {
+  // Mobile-app pushes (vendor, referral partner, paying customer) run after
+  // the response and never throw.
+  pushOrderPlaced(order);
   const invoiceUrl = invoiceUrlFor(order);
   const to = (customerEmail || order.email || "").trim();
   try {
@@ -71,6 +75,7 @@ export async function notifyOrderPlaced(
 
 /** Pending → Confirmed: the customer gets the real confirmation. */
 export async function notifyOrderConfirmed(order: StoredOrder): Promise<void> {
+  pushOrderConfirmed(order);
   const to = (order.email || "").trim();
   if (!to) return;
   try {

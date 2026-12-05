@@ -26,7 +26,9 @@ const COURSES = [
   { id: "sweets", name: "Sweets & Mithai" },
 ];
 
-const TIER_OPTIONS: VendorTier[] = ["Silver", "Gold", "Platinum"];
+/** Platinum is "Coming Soon" — no checkbox until it launches (a dish already
+ *  tagged Platinum keeps the tag; it just isn't offered here). */
+const TIER_OPTIONS: VendorTier[] = ["Silver", "Gold"];
 
 export default function DishModal({
   isOpen,

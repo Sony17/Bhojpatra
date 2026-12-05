@@ -34,6 +34,7 @@ import {
   type VendorApplicationRecord,
 } from "@/lib/vendorApplications";
 import type { LiveVendorRecord, OnboardingDocKey } from "@/lib/vendorMenus";
+import { sellsFood } from "@/lib/vendorListingRules";
 
 /** FSSAI licence numbers are exactly 14 digits. */
 export const FSSAI_RE = /^\d{14}$/;
@@ -50,6 +51,8 @@ export interface SubmissionIdentity {
   /** Owner's 12-digit Aadhaar, "" when a GSTIN alone was given (stored on the
    *  application for admin review; customers only see the last four digits). */
   aadhaarNumber: string;
+  /** FSSAI licence — "" is allowed here; {@link validateSubmission} requires
+   *  it when the vendor sells a food service (Essentials-only vendors don't). */
   fssaiNumber: string;
   /** Where advances and settlements are paid out — all optional; undefined
    *  when the vendor left the payout card empty. */
@@ -100,7 +103,7 @@ export function parseSubmissionIdentity(
     };
   }
   const fssaiNumber = str(body.fssaiNumber, 20).replace(/\s/g, "");
-  if (!FSSAI_RE.test(fssaiNumber)) {
+  if (fssaiNumber && !FSSAI_RE.test(fssaiNumber)) {
     return { ok: false, error: "FSSAI licence must be exactly 14 digits." };
   }
   const payout = parsePayoutAccount(body.payout);
@@ -129,19 +132,29 @@ export function parseSubmissionIdentity(
 /** The saved listing must be complete enough to review before it can be
  *  submitted — the server-side twin of the wizard's per-step checks (drafts
  *  stay lenient; this runs only on Submit). */
-export function validateSubmission(vendor: LiveVendorRecord): Result<true> {
+export function validateSubmission(
+  vendor: LiveVendorRecord,
+  /** The submitted identity — when given, a food vendor must carry an FSSAI. */
+  identity?: Pick<SubmissionIdentity, "fssaiNumber">,
+): Result<true> {
   if (!vendor.business || vendor.business.trim().length < 2) {
     return { ok: false, error: "Add your registered business name." };
   }
   if (!vendor.city?.trim()) {
     return { ok: false, error: "Add your primary kitchen city." };
   }
-  if (!vendor.dietaryOffering) {
+  const services = vendor.serviceCategories ?? [];
+  // Dietary offering + FSSAI apply to food only — an Essentials-only vendor
+  // (service crew, tableware) has neither a kitchen nor a food licence.
+  const food = !services.length || sellsFood(services);
+  if (food && !vendor.dietaryOffering) {
     return { ok: false, error: "Select your kitchen's dietary offering." };
   }
-  const services = vendor.serviceCategories ?? [];
   if (!services.length) {
     return { ok: false, error: "Select at least one service you offer." };
+  }
+  if (food && identity && !FSSAI_RE.test(identity.fssaiNumber)) {
+    return { ok: false, error: "Add your 14-digit FSSAI licence — it's required to sell food." };
   }
   if (services.includes("full-catering") && !(vendor.priceFrom > 0)) {
     return { ok: false, error: "Set your Silver per-plate rate for Feast Booking." };
@@ -235,11 +248,20 @@ function mergeDocuments(
     if (existing.some((d) => d.kind === kind)) changed = true;
     return [];
   };
+  const fssaiDocs = (): VendorApplicationDoc[] => {
+    if (identity.fssaiNumber || identity.docIds.fssai) {
+      return [next("FSSAI", identity.fssaiNumber, identity.docIds.fssai)];
+    }
+    if (existing.some((d) => d.kind === "FSSAI")) changed = true;
+    return [];
+  };
   const documents = [
     ...optional("GST", identity.gstNumber, identity.docIds.gst),
     ...optional("PAN", identity.panNumber, identity.docIds.pan),
     ...optional("Aadhaar", identity.aadhaarNumber, identity.docIds.aadhaar),
-    next("FSSAI", identity.fssaiNumber, identity.docIds.fssai),
+    // FSSAI is required only for food services (checked on Submit), so a
+    // non-food vendor may have none on file.
+    ...fssaiDocs(),
     // Payout documents exist only for what the vendor gave (all optional).
     ...(hasBankDetails(identity.payout)
       ? [next("Bank Account", payoutDocNumber(identity.payout!), identity.docIds.cheque)]

@@ -12,6 +12,9 @@ interface DietaryOfferingSelectorProps {
   disabled?: boolean;
   /** DOM id of the section (scroll target for validation). */
   id?: string;
+  /** Not required yet (the vendor hasn't picked services — Event Essentials
+   *  alone needs no kitchen declaration). Drops the asterisk, adds a hint. */
+  optional?: boolean;
 }
 
 /** Each card's copy as English + Hindi pairs (`[en, hi]`). */
@@ -62,7 +65,7 @@ function DietIcon({ id }: { id: VendorDietaryOffering }) {
 }
 
 /** Handover `.diet-selection-section` — "Kitchen Dietary Offering *", mandatory gate on Step 1. */
-export default function DietaryOfferingSelector({ value, onChange, error, disabled, id }: DietaryOfferingSelectorProps) {
+export default function DietaryOfferingSelector({ value, onChange, error, disabled, id, optional }: DietaryOfferingSelectorProps) {
   const { t } = useLang();
   const heading = t("Kitchen Dietary Offering", "किचन का भोजन प्रकार");
   return (
@@ -73,12 +76,20 @@ export default function DietaryOfferingSelector({ value, onChange, error, disabl
     >
       <div className="card-title-row vob-d-flex" style={{ marginBottom: 6 }}>
         <span className="card-title">
-          {heading} <span className="required">*</span>
+          {heading} {!optional && <span className="required">*</span>}
         </span>
       </div>
       <span className="form-label vob-m-flex" style={{ marginBottom: 6, gap: 4 }}>
-        {heading} <span className="required">*</span>
+        {heading} {!optional && <span className="required">*</span>}
       </span>
+      {optional && (
+        <p className="field-hint" style={{ marginBottom: 8 }}>
+          {t(
+            "Required if you sell food. Skip it if you only provide Event Essentials (service crew, tableware).",
+            "खाना बेचते हैं तो ज़रूरी है। सिर्फ़ इवेंट एसेंशियल्स (सर्विस स्टाफ़, बर्तन) देते हैं तो छोड़ दें।",
+          )}
+        </p>
+      )}
       <p className="field-hint vob-d" style={{ marginBottom: 12 }}>
         {t(
           "Choose your kitchen's core dietary classification. This determines your catalog classification across all services.",
