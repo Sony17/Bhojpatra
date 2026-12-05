@@ -2892,6 +2892,7 @@ export default function BookingWizard() {
               }}
               eventDate={eventDate}
               shortNotice={shortNotice}
+              catererRates={caterer?.rates}
               // Carry the event brief already gathered here into the Single
               // Stall wizard, so switching flows never re-asks for it.
               onSingleStall={goSingleStall}
@@ -3598,6 +3599,7 @@ function StepPackage({
   eventDate,
   shortNotice,
   onSingleStall,
+  catererRates,
 }: {
   lang: Lang;
   t: (en: string, hi: string) => string;
@@ -3607,6 +3609,9 @@ function StepPackage({
   shortNotice: boolean;
   /** Single Stall isn't a tier — its card hands off to its own wizard. */
   onSingleStall: () => void;
+  /** A `?caterer=` feast bills that caterer's own rate per tier — show it on
+   *  the tier cards so the price picked is the price charged. */
+  catererRates?: Partial<Record<string, number>>;
 }) {
   // Apply the same admin-editable name / price overrides the home page uses, so
   // a tier reads identically here and on the landing page. The menu structure
@@ -3629,8 +3634,10 @@ function StepPackage({
         }
       : tier;
     const lead = packageLeadDays[tier.id] ?? 0;
+    const band = PACKAGE_VENDOR_TIERS[tier.id]?.[0];
+    const rate = band ? (catererRates?.[band] ?? 0) : 0;
     return {
-      tier: display,
+      tier: rate > 0 ? { ...display, price: money(rate) } : display,
       tooSoon: !packageAvailable(tier.id, eventDate),
       lead,
       unlock: formatEventDate(isoAfterDays(lead)),
@@ -5479,16 +5486,19 @@ function SelectedPackageRail({
             </span>
           )}
         </div>
+        {/* One price: the base plate rate this order is actually billed at
+            (a caterer's own rate when the feast is theirs), not the tier's
+            catalogue "from" price. */}
         <p className="mt-1 text-lg font-semibold text-maroon">
-          {formatTierPrice(tier.price)}
+          {basePerPlate > 0 ? money(basePerPlate) : formatTierPrice(tier.price)}
           <span className="text-xs font-normal text-ink-soft">
             {" "}
-            {lang === "hi" ? tier.unitHi : tier.unit}
+            {basePerPlate > 0
+              ? t("/ plate", "/ प्लेट")
+              : lang === "hi"
+                ? tier.unitHi
+                : tier.unit}
           </span>
-        </p>
-        <p className="mt-2 text-sm text-ink-soft">
-          {t("Base / plate", "बेस / प्लेट")}:{" "}
-          <span className="font-semibold text-ink">{money(basePerPlate)}</span>
         </p>
         {(lang === "hi" ? tier.paxHi : tier.pax) && (
           <p className="mt-1 text-sm text-ink-soft">
