@@ -682,11 +682,19 @@ export default function VendorOnboarding() {
     const first = branches[0];
     const firstSection =
       first === "catering" ? "5A" : first === "stall" ? "6A" : first === "baina" ? "7A" : undefined;
+    // Baina studio name starts as the business name (typed in Step 1).
+    const studioDefault =
+      formData.serviceCategories.includes("baina-box") &&
+      !formData.bainaDetails.studioName?.trim() &&
+      formData.businessName.trim()
+        ? { bainaDetails: { ...formData.bainaDetails, studioName: formData.businessName.trim() } }
+        : undefined;
     const ok = await persistDraft(
-      undefined,
+      studioDefault,
       first ? { step: 4, branch: first, section: firstSection } : { step: 5 },
     );
     if (!ok) return;
+    if (studioDefault) setFormData((prev) => ({ ...prev, ...studioDefault }));
     setBranchIndex(0);
     setCatSection("5A");
     setStallSection("6A");

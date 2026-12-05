@@ -638,20 +638,6 @@ export default function Step6AStallWorkspace({
           </div>
         )}
 
-        {/* Wizard Action Bar */}
-        <div
-          className="wizard-actions-bar"
-          style={{ marginTop: 24, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
-        >
-          <button type="button" className="btn-back" onClick={onBack} disabled={saving}>
-            <R d="← Back to Offerings" m="← Back" />
-          </button>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <button type="button" className="btn-next" onClick={validate} disabled={saving}>
-              <R d="Continue to Setup & Cutlery →" m="Next: Setup & Cutlery →" />
-            </button>
-          </div>
-        </div>
       </div>
 
       <StallDishModal
@@ -665,7 +651,16 @@ export default function Step6AStallWorkspace({
         onSave={saveDish}
       />
 
-      <BuilderNav onBack={onBack} onContinue={validate} onSaveDraft={onSaveDraft} saving={saving} />
+      {/* One Back / Continue pair: the sticky footer (an in-card copy used to
+          duplicate it). */}
+      <BuilderNav
+        onBack={onBack}
+        onContinue={validate}
+        onSaveDraft={onSaveDraft}
+        saving={saving}
+        continueLabel="Continue to Setup & Cutlery →"
+        mContinueLabel="Next: Setup →"
+      />
     </div>
   );
 }

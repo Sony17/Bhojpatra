@@ -13,7 +13,10 @@ interface BainaBoxModalProps {
 }
 
 /** Sizes a box's base price may be quoted for (the first size customers see). */
-const BASE_SIZES = ["¼ kg", "250 g", "500 g", "½ kg", "1 kg"] as const;
+const BASE_SIZES = ["¼ kg", "½ kg", "1 kg"] as const;
+/** Older boxes may carry a gram label for the same weight — shown as the
+ *  matching kg size so the picker never lists one weight twice. */
+const SAME_SIZE: Record<string, string> = { "250 g": "¼ kg", "500 g": "½ kg", "1000 g": "1 kg" };
 
 export default function BainaBoxModal({
   isOpen,
@@ -41,7 +44,10 @@ function BainaBoxModalInner({
   const [name, setName] = useState(boxToEdit?.box.name || "");
   const [contents, setContents] = useState(boxToEdit?.box.contents || "");
   const [price, setPrice] = useState<number | undefined>(boxToEdit?.box.price);
-  const [sizeLabel, setSizeLabel] = useState<string>(boxToEdit?.box.sizeLabel || "½ kg");
+  const [sizeLabel, setSizeLabel] = useState<string>(() => {
+    const saved = boxToEdit?.box.sizeLabel || "½ kg";
+    return SAME_SIZE[saved] ?? saved;
+  });
   const [price1kg, setPrice1kg] = useState<number | undefined>(boxToEdit?.box.price1kg);
   const [customSizes, setCustomSizes] = useState<VendorBoxSize[]>(boxToEdit?.box.customSizes || []);
   const [customLabel, setCustomLabel] = useState("");
@@ -148,7 +154,7 @@ function BainaBoxModalInner({
             className="form-input"
             style={{ maxWidth: 104 }}
           >
-            {BASE_SIZES.map((sz) => (
+            {[...BASE_SIZES, ...((BASE_SIZES as readonly string[]).includes(sizeLabel) ? [] : [sizeLabel])].map((sz) => (
               <option key={sz} value={sz}>
                 {sz}
               </option>
