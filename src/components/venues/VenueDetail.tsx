@@ -342,6 +342,27 @@ function VenueBooking({
     };
   }, [venue.id]);
 
+  /* ── Referral — only a real referral link (`?ref=`), never the venue's own
+   *  owner (they'd be crediting themselves; the server links the owner to the
+   *  order separately and drops their own code as a referral). ───────────── */
+  const [referral, setReferral] = useState<{ code: string; name: string; type: string } | null>(null);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() ?? "";
+    if (!raw || !/^[A-Z0-9_-]{1,40}$/.test(raw)) return;
+    if (venue.ownerCode && raw === venue.ownerCode.trim().toUpperCase()) return;
+    let active = true;
+    fetch(`/api/partners?code=${encodeURIComponent(raw)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const p = data?.partner;
+        if (active && p) setReferral({ code: raw, name: p.name ?? "", type: p.type ?? "" });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [venue.ownerCode]);
+
   /* ── Payment state ─────────────────────────────────────────────────────── */
   const [payMethod, setPayMethod] = useState<OrderPaymentMethod>("UPI");
   const [choice, setChoice] = useState<"advance" | "full">("advance");
@@ -365,7 +386,9 @@ function VenueBooking({
       .then((cfg) => {
         if (active && cfg && typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
           setGatewayOn(true);
-          setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
+          // Same rule as the catering checkout (PaymentBox): with the gateway
+          // on, the manual UPI ID / QR modes aren't offered.
+          setPayMethod((m) => (m === "UPI" || m === "QR" ? "Razorpay" : m));
         }
         if (active && cfg && typeof cfg.vpa === "string") {
           setMerchant({
@@ -599,9 +622,9 @@ function VenueBooking({
           paymentMethod: payMethod,
           paymentRef: paidRef || undefined,
           status: "Confirmed",
-          referralCode: venue.ownerCode || undefined,
-          referrerName: venue.ownerName || undefined,
-          referrerType: venue.ownerCode ? "venue" : undefined,
+          referralCode: referral?.code || undefined,
+          referrerName: referral?.name || undefined,
+          referrerType: referral?.type || undefined,
           receipt: buildReceipt(paid),
           invoice: buildInvoice(paid),
         }),
@@ -1989,7 +2012,9 @@ function PaymentPanel({
   return (
     <div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        {ORDER_PAYMENT_METHODS.filter((m) => gatewayOn || m !== "Razorpay").map((m) => (
+        {ORDER_PAYMENT_METHODS.filter((m) =>
+          gatewayOn ? m !== "UPI" && m !== "QR" : m !== "Razorpay",
+        ).map((m) => (
           <button
             key={m}
             type="button"

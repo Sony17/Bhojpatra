@@ -16,6 +16,7 @@ import { createStore, readSingleton } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
 import { isSelfReferral, isPhoneSelfReferral } from "@/lib/referral";
 import type { PartnerRecord } from "@/app/api/partners/route";
+import type { VenueRecord } from "@/lib/venues";
 import { parseListQuery } from "@/lib/validate";
 import { MAX_GUESTS, STALL_MIN_GUESTS } from "@/lib/bookingPricing";
 import { customerPercentFor } from "@/lib/referralRates";
@@ -130,6 +131,12 @@ export interface StoredOrder {
   vendorDeclined?: boolean;
   declinedAt?: string;
   vendorNotes?: string;
+  /** For a venue booking: the referral code of the Venue-Owner partner who
+   *  owns the booked venue (resolved server-side from the venue record). Links
+   *  the order to their Partner Portal — it is NOT referral credit, so a venue
+   *  owner never shows as "Referred by" on, or earns a referral %, from
+   *  bookings of their own venue. */
+  venueOwnerCode?: string;
 }
 
 const store = createStore<StoredOrder>({
@@ -146,6 +153,9 @@ const partnerStore = createStore<PartnerRecord>({
   idField: "code",
 });
 
+// Owner-published venues — a venue booking names its venue in `vendors`.
+const venueStore = createStore<VenueRecord>({ table: "venues", idField: "id" });
+
 /** A referred order as its referral partner sees it — a whitelist, so a new
  *  field on the booking record never leaks to partners by default. */
 function partnerOrderView(o: StoredOrder) {
@@ -160,6 +170,7 @@ function partnerOrderView(o: StoredOrder) {
     amount: o.amount,
     status: o.status,
     referralCode: o.referralCode,
+    ...(o.venueOwnerCode ? { venueOwnerCode: o.venueOwnerCode } : {}),
   };
 }
 
@@ -180,7 +191,11 @@ export async function GET(request: Request) {
     // …and only what a referral partner needs: no phone, email, address or
     // notes, and the customer by first name only.
     const mine = orders
-      .filter((o) => o.referralCode && codes.has(o.referralCode))
+      .filter(
+        (o) =>
+          (o.referralCode && codes.has(o.referralCode)) ||
+          (o.venueOwnerCode && codes.has(o.venueOwnerCode)),
+      )
       .map(partnerOrderView);
     return Response.json({ orders: mine });
   }
@@ -417,7 +432,27 @@ export async function POST(request: Request) {
     !sameAccountSelfReferral &&
     isPhoneSelfReferral(typeof phone === "string" ? phone : "", referrer);
 
-  const selfReferral = sameAccountSelfReferral || phoneSelfReferral;
+  // A venue booking: resolve the booked venue's owner from its record (never
+  // from the client). The owner is linked to the order separately, and their
+  // own code can't be its referral — they'd be crediting themselves.
+  const bookedIds = Array.isArray(vendors)
+    ? (vendors as { id?: unknown }[])
+        .map((v) => (typeof v?.id === "string" ? v.id.trim() : ""))
+        .filter(Boolean)
+    : [];
+  const bookedVenue =
+    bookedIds.length === 1
+      ? await venueStore.get(bookedIds[0]).catch(() => null)
+      : null;
+  const venueOwnerCode =
+    bookedVenue && !bookedVenue.deleted && bookedVenue.ownerCode
+      ? bookedVenue.ownerCode.trim().toUpperCase()
+      : "";
+  const ownVenueReferral =
+    !!code && !!venueOwnerCode && code.toUpperCase() === venueOwnerCode;
+
+  const selfReferral =
+    sameAccountSelfReferral || phoneSelfReferral || ownVenueReferral;
 
   // Craft-my-plate split — stored only as a consistent pair: both counts
   // finite, non-negative, and summing to the stored head-count. Anything else
@@ -584,6 +619,7 @@ export async function POST(request: Request) {
       : {}),
     ...(Array.isArray(vendors) ? { vendors: vendors as BookedVendor[] } : {}),
     ...(isServiceSelection(service) ? { service } : {}),
+    ...(venueOwnerCode ? { venueOwnerCode } : {}),
   };
 
   // Idempotent on the booking id so a repeat confirm (double-tap, retry after a

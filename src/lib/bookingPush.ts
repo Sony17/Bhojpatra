@@ -75,6 +75,22 @@ export function pushOrderPlaced(order: StoredOrder): void {
       }
     }
 
+    // The venue's owner hears about a booking of their venue (they're linked
+    // to it, not credited as its referrer).
+    if (order.venueOwnerCode && order.venueOwnerCode !== order.referralCode) {
+      const ownerIds = await userIdsForReferralCode(order.venueOwnerCode);
+      if (ownerIds.length) {
+        jobs.push(
+          sendPush(ownerIds, {
+            title: "New booking for your venue",
+            body: `${order.occasion} for ${order.guests} guests${order.date ? ` on ${order.date}` : ""}`,
+            url: "/partner",
+            channelId: "bookings",
+          }),
+        );
+      }
+    }
+
     if (order.userId) {
       const paid = Number(order.paid) || 0;
       jobs.push(

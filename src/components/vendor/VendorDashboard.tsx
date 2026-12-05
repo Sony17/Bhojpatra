@@ -258,7 +258,9 @@ export default function VendorDashboard() {
   // surface below; the rest is hidden (see src/lib/vendorServices.ts).
   const opted = useMemo(() => optedServices(vendor ?? prefill), [vendor, prefill]);
   // Feast bands (Silver / Gold / Platinum) only exist for a Feast vendor.
-  const tier = opted.ids.includes("feast") && vendor?.tiers?.length ? sortTiers(vendor.tiers).slice(-1)[0] : undefined;
+  // Every band the vendor is approved for (not just the highest) — a
+  // Silver+Gold caterer taking a Silver order must not read as "Gold".
+  const tier = opted.ids.includes("feast") && vendor?.tiers?.length ? sortTiers(vendor.tiers).join(" · ") : undefined;
   const diet = vendor?.dietaryOffering ? t(DIET_NAMES[vendor.dietaryOffering], DIET_NAMES_HI[vendor.dietaryOffering]) : undefined;
   // Live = approved, or a live vendor's edit pending review while their last
   // approved listing stays up (same rule as `publishedView` on the server).
@@ -353,7 +355,7 @@ export default function VendorDashboard() {
                 {diet && <span className="rounded-[3px] bg-white/20 px-1.5 py-px text-[9.5px] font-bold text-white">{diet}</span>}
                 {tier && (
                   <span className="rounded-[3px] bg-cream px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-maroon">
-                    {t(`${tier} Tier`, `${tier} टियर`)}
+                    {t(`${tier} ${tier.includes("·") ? "Tiers" : "Tier"}`, `${tier} टियर`)}
                   </span>
                 )}
               </div>
@@ -669,7 +671,14 @@ function buildAllServices(v: LiveVendorRecord | null): Omit<ServiceCard, "titleH
   const comps = v?.cateringComponents || {};
   const courses = ["welcome", "starters", "main", "breads", "sweets"];
   const dishes = (v?.menu || []).filter((s) => courses.includes(s.categoryId)).reduce((n, s) => n + s.items.length, 0);
-  const tier = v?.tiers?.length ? sortTiers(v.tiers).slice(-1)[0] : "Silver";
+  const tierList = v?.tiers?.length ? sortTiers(v.tiers) : ["Silver"];
+  const tier = tierList.join(" · ");
+  // Each band with the caterer's own rate for it: `priceFrom` is their Silver
+  // rate and `goldRate` their Gold rate — never a Silver price under "Gold".
+  const bandRate: Record<string, number | undefined> = { Silver: v?.priceFrom, Gold: v?.goldRate };
+  const rateText = tierList
+    .map((b) => (bandRate[b] ? `${b} ₹${bandRate[b]!.toLocaleString("en-IN")}/p` : b))
+    .join(" · ");
   const stallCats = v?.stallConfig?.categories || [];
   const stallRates = Object.values(v?.stallConfig?.categoryPricing || {})
     .map((p) => p.fixedPerPlate)
@@ -689,7 +698,7 @@ function buildAllServices(v: LiveVendorRecord | null): Omit<ServiceCard, "titleH
   const hasEssentials = comps.essentials !== false && Boolean(v?.essentialService);
 
   return [
-    { key: "feast", title: "Feast Booking", configured: feast, status: tier, detail: `${tier} (₹${(v?.priceFrom ?? 0).toLocaleString("en-IN")}/p) · ${dishes} ${dishes === 1 ? "Dish" : "Dishes"}` },
+    { key: "feast", title: "Feast Booking", configured: feast, status: tier, detail: `${rateText} · ${dishes} ${dishes === 1 ? "Dish" : "Dishes"}` },
     {
       key: "stall",
       title: "Single Stall",
