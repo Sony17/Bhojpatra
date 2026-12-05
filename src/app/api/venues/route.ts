@@ -17,6 +17,7 @@ import {
 import { createStore } from "@/lib/store";
 import { sendVenueAlert } from "@/lib/email";
 import { listVenueRecords } from "@/lib/venuesServer";
+import { getSessionUser } from "@/lib/auth";
 
 // Owner-registered venues are written at publish time to Postgres (Neon) so the
 // venue catalogue, the booking flow and the owner's dashboard can read them —
@@ -30,6 +31,15 @@ const store = createStore<VenueRecord>({
 
 const str = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() ? v.trim() : undefined;
+
+/** The signed-in user holds this venue-owner code (or is an admin). */
+async function ownsVenueCode(code: string): Promise<boolean> {
+  const user = await getSessionUser();
+  if (!user) return false;
+  if (user.role === "admin") return true;
+  const norm = (c: string) => c.trim().toUpperCase();
+  return (user.partnerRoles ?? []).some((m) => m.referralCode && norm(m.referralCode) === norm(code));
+}
 
 // Resolve a single venue by ?id=… (used by the venue detail page / booking
 // flow), every venue published by ?owner=CODE (the owner's dashboard), or the
@@ -48,10 +58,15 @@ export async function GET(request: Request) {
     return Response.json({ venue });
   }
   if (owner) {
-    // The owner's own dashboard sees every venue it published, pending ones
-    // included, so it can show each one's approval state.
+    // The owner's own dashboard sees every venue it published, pending /
+    // hidden ones included, so it can show each one's approval state. Anyone
+    // else asking by code (the code is shared on referral links) only gets
+    // that owner's public, approved venues.
+    const isOwner = await ownsVenueCode(owner);
     return Response.json({
-      venues: venues.filter((v) => v.ownerCode === owner).reverse(),
+      venues: venues
+        .filter((v) => v.ownerCode === owner && (isOwner || isVenuePublic(v)))
+        .reverse(),
     });
   }
   // Public catalogue: approved (and grandfathered legacy) venues only.
@@ -71,6 +86,11 @@ export async function POST(request: Request) {
   const ownerCode = str(b.ownerCode);
   if (!ownerCode || !/^REF-/.test(ownerCode)) {
     return Response.json({ error: "Missing venue-owner code." }, { status: 400 });
+  }
+  // The code is public (it's on referral links), so it can't be the proof of
+  // ownership on its own: the signed-in partner must hold it (or be admin).
+  if (!(await ownsVenueCode(ownerCode))) {
+    return Response.json({ error: "Sign in as this venue's owner to publish it." }, { status: 403 });
   }
 
   const name = str(b.name);
@@ -152,9 +172,6 @@ export async function POST(request: Request) {
   }
   const gallery = [...new Set(images)].slice(0, VENUE_MAX_IMAGES);
 
-  const ratingRaw = Number(b.rating);
-  const reviewsRaw = Number(b.reviews);
-
   const venues = await store.list();
 
   // Keep the caller's id when editing; otherwise mint a unique slug from the
@@ -185,8 +202,10 @@ export async function POST(request: Request) {
       ? formatVenuePrice(price)
       : (str(b.priceFrom) ?? formatVenuePrice(price)),
     price,
-    rating: Number.isFinite(ratingRaw) && ratingRaw > 0 ? ratingRaw : 4.5,
-    reviews: Number.isFinite(reviewsRaw) && reviewsRaw > 0 ? Math.round(reviewsRaw) : 0,
+    // Ratings come from customer reviews only: a new venue starts unrated
+    // (0 = "New" on cards), and an owner can't set its own score on save.
+    rating: existing?.rating ?? 0,
+    reviews: existing?.reviews ?? 0,
     image: sanitizeVenueImage(gallery[0]),
     ...(gallery.length ? { images: gallery } : {}),
     ...(spaces ? { spaces } : {}),

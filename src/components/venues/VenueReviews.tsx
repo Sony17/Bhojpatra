@@ -222,26 +222,38 @@ export default function VenueReviews({
       <Card padding="none" className="mt-6 overflow-hidden">
         <div className="grid gap-8 p-6 sm:p-8 md:grid-cols-[minmax(0,auto)_1fr] md:gap-10">
           <div className="flex flex-col items-center justify-center text-center md:min-w-52 md:border-r md:border-cream-3 md:pr-10">
-            <p className="font-display text-6xl leading-none text-ink">
-              {shownRating}
-              <span className="align-top text-2xl text-ink-soft">/5</span>
-            </p>
-            <div className="mt-3">
-              <Stars
-                rating={shownRating}
-                size={22}
-                label={t(
-                  `${shownRating} out of 5 stars`,
-                  `5 में से ${shownRating} स्टार`,
-                )}
-              />
-            </div>
-            <p className="mt-3 text-sm text-ink-soft">
-              {t(
-                `Rated by ${shownCount} ${shownCount === 1 ? "guest" : "guests"}`,
-                `${shownCount} मेहमानों द्वारा रेट किया गया`,
-              )}
-            </p>
+            {shownCount > 0 && shownRating > 0 ? (
+              <>
+                <p className="font-display text-6xl leading-none text-ink">
+                  {shownRating}
+                  <span className="align-top text-2xl text-ink-soft">/5</span>
+                </p>
+                <div className="mt-3">
+                  <Stars
+                    rating={shownRating}
+                    size={22}
+                    label={t(
+                      `${shownRating} out of 5 stars`,
+                      `5 में से ${shownRating} स्टार`,
+                    )}
+                  />
+                </div>
+                <p className="mt-3 text-sm text-ink-soft">
+                  {t(
+                    `Rated by ${shownCount} ${shownCount === 1 ? "guest" : "guests"}`,
+                    `${shownCount} मेहमानों द्वारा रेट किया गया`,
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                {/* No reviews yet: a new venue never shows a made-up score. */}
+                <p className="font-display text-6xl leading-none text-ink">{t("New", "नया")}</p>
+                <p className="mt-3 text-sm text-ink-soft">
+                  {t("No ratings yet", "अभी कोई रेटिंग नहीं")}
+                </p>
+              </>
+            )}
           </div>
 
           {hasWritten ? (
