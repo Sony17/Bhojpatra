@@ -51,7 +51,9 @@ interface CateringBuilderProps {
   onChange: (patch: Partial<CateringBuilderData>) => void;
   onBackToPreviousService: () => void;
   onFinishCatering: () => void;
-  onSaveDraft?: () => void;
+  /** Saves the draft; given the section the vendor is moving to so a resume
+   *  reopens it. Resolves false when the save failed (the move is blocked). */
+  onSaveDraft?: (nextSection?: string) => Promise<boolean> | void;
   saving?: boolean;
   /** Controlled section id (5A–5H); lets the shell deep-link from Review. */
   section?: string;
@@ -100,9 +102,13 @@ export default function CateringBuilder({
   const currentIndex = activeSections.findIndex((s) => s.id === activeSection);
   const safeCurrentIndex = currentIndex === -1 ? 0 : currentIndex;
 
-  const handleNextSection = () => {
+  // Every section Continue saves the draft (as BuilderNav promises) — work
+  // in an early section is never only in memory until the builder's end.
+  const handleNextSection = async () => {
     if (safeCurrentIndex < activeSections.length - 1) {
-      setActiveSection(activeSections[safeCurrentIndex + 1].id);
+      const next = activeSections[safeCurrentIndex + 1].id;
+      if (onSaveDraft && (await onSaveDraft(next)) === false) return;
+      setActiveSection(next);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       onFinishCatering();

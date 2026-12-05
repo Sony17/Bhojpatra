@@ -361,9 +361,17 @@ export interface VendorOnboardingDraft {
   /** Wizard position: step 1–6 and the furthest phase reached (0–5). */
   step?: number;
   maxPhase?: number;
+  /** Inside Service Setup (step 4): the builder and section the vendor was
+   *  on, so a resume lands where they left off rather than at the first one. */
+  branch?: VendorOnboardingBranch;
+  section?: string;
   /** Gold-tier per-plate rate shown on the feast builder. */
   goldRate?: number;
 }
+
+/** The onboarding wizard's service builders (Service Setup phase). */
+export const VENDOR_ONBOARDING_BRANCHES = ["catering", "stall", "counters", "essentials", "baina"] as const;
+export type VendorOnboardingBranch = (typeof VENDOR_ONBOARDING_BRANCHES)[number];
 
 export interface LiveVendorRecord {
   id: string;
@@ -2366,6 +2374,10 @@ export function cleanOnboardingDraft(
   const step = intIn(raw.step, 1, 6);
   const maxPhase = intIn(raw.maxPhase, 0, 5);
   const goldRate = cleanMoney(raw.goldRate, 100000);
+  const branch = (VENDOR_ONBOARDING_BRANCHES as readonly unknown[]).includes(raw.branch)
+    ? (raw.branch as VendorOnboardingBranch)
+    : undefined;
+  const section = typeof raw.section === "string" && /^[5-7][A-H]$/.test(raw.section) ? raw.section : undefined;
 
   const out: VendorOnboardingDraft = {
     ...(ownerName ? { ownerName } : {}),
@@ -2378,6 +2390,8 @@ export function cleanOnboardingDraft(
     ...(Object.keys(docs).length ? { docs } : {}),
     ...(step !== undefined ? { step } : {}),
     ...(maxPhase !== undefined ? { maxPhase } : {}),
+    ...(branch ? { branch } : {}),
+    ...(section ? { section } : {}),
     ...(goldRate ? { goldRate } : {}),
   };
   return Object.keys(out).length ? out : undefined;

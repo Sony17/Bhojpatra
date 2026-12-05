@@ -226,6 +226,12 @@ export async function pruneDishPhotos(
   known?: VendorPhoto[],
 ): Promise<void> {
   const dishes = known ?? (await listPhotosByOwner(ownerUserId, "dish"));
-  const orphans = dishes.filter((p) => !referencedIds.has(p.id));
+  // A photo uploaded in the last hour may still sit in an open dish / box
+  // editor that hasn't reached the menu yet (the wizard autosaves while the
+  // vendor works) — leave it for a later save to judge.
+  const graceStart = Date.now() - 60 * 60 * 1000;
+  const orphans = dishes.filter(
+    (p) => !referencedIds.has(p.id) && !(Date.parse(p.uploadedAt) > graceStart),
+  );
   await Promise.all(orphans.map((p) => deleteVendorPhoto(p)));
 }

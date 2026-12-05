@@ -17,7 +17,9 @@ interface BainaBuilderProps {
   onChange: (patch: Partial<BainaBuilderData>) => void;
   onBackToPreviousService: () => void;
   onFinishBaina: () => void;
-  onSaveDraft?: () => void;
+  /** Saves the draft; given the section the vendor is moving to so a resume
+   *  reopens it. Resolves false when the save failed (the move is blocked). */
+  onSaveDraft?: (nextSection?: string) => Promise<boolean> | void;
   saving?: boolean;
   section?: string;
   onSectionChange?: (id: string) => void;
@@ -49,9 +51,13 @@ export default function BainaBuilder({
 
   const currentIndex = BAINA_SECTIONS.findIndex((s) => s.id === activeSection);
 
-  const handleNextSection = () => {
+  // Every section Continue saves the draft (as BuilderNav promises) — work
+  // in an early section is never only in memory until the builder's end.
+  const handleNextSection = async () => {
     if (currentIndex < BAINA_SECTIONS.length - 1) {
-      setActiveSection(BAINA_SECTIONS[currentIndex + 1].id);
+      const next = BAINA_SECTIONS[currentIndex + 1].id;
+      if (onSaveDraft && (await onSaveDraft(next)) === false) return;
+      setActiveSection(next);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
       onFinishBaina();
