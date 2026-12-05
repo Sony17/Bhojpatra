@@ -302,6 +302,9 @@ export default function BookingWizard() {
     id: string;
     name: string;
     rates: Partial<Record<VendorTier, number>>;
+    /** The caterer's crew & setup comes free with their feast (an Essential
+     *  Service offer at ₹0, not "rate on request"). */
+    essentialsIncluded?: boolean;
   } | null>(null);
   const catererPresetDone = useRef(false);
 
@@ -945,8 +948,21 @@ export default function BookingWizard() {
     let live = true;
     fetch(`/api/vendors/${encodeURIComponent(pendingCatererId)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { vendor?: { id: string; business: string; priceFrom?: number; goldRate?: number } } | null) => {
+      .then((d: {
+        vendor?: {
+          id: string;
+          business: string;
+          priceFrom?: number;
+          goldRate?: number;
+          essentialService?: {
+            perGuest?: number;
+            onRequest?: boolean;
+            guestTiers?: { price: number }[];
+          } | null;
+        };
+      } | null) => {
         if (!live || !d?.vendor) return;
+        const es = d.vendor.essentialService;
         setCaterer({
           id: d.vendor.id,
           name: d.vendor.business,
@@ -954,6 +970,12 @@ export default function BookingWizard() {
             ...(d.vendor.priceFrom ? { Silver: d.vendor.priceFrom } : {}),
             ...(d.vendor.goldRate ? { Gold: d.vendor.goldRate } : {}),
           },
+          essentialsIncluded: Boolean(
+            es &&
+              !es.onRequest &&
+              !((es.perGuest ?? 0) > 0) &&
+              !(es.guestTiers ?? []).some((g) => g.price > 0),
+          ),
         });
       })
       .catch(() => {});
@@ -1595,6 +1617,9 @@ export default function BookingWizard() {
   // ₹0 tier (e.g. Essential) adds nothing. Taxed like the venue fee, but not
   // coupon-discounted.
   const selectedService = services.find((s) => s.id === serviceId);
+  // A caterer-only feast whose caterer includes crew & setup with the food:
+  // the Essentials step is already covered — a package is optional there.
+  const essentialsIncluded = catererOnly && Boolean(caterer?.essentialsIncluded);
   const serviceTotal = selectedService
     ? serviceChargeFor(selectedService, guests)
     : 0;
@@ -1844,7 +1869,7 @@ export default function BookingWizard() {
       case 5:
         // A service package is mandatory — but never dead-end the guest if the
         // admin has somehow cleared the list.
-        return services.length === 0 || serviceId !== "";
+        return services.length === 0 || serviceId !== "" || essentialsIncluded;
       default:
         return true;
     }
@@ -1881,7 +1906,7 @@ export default function BookingWizard() {
       return out;
     }
     if (step === 5) {
-      return serviceId === ""
+      return serviceId === "" && !essentialsIncluded
         ? [t("Choose a service package", "एक सर्विस पैकेज चुनें")]
         : [];
     }
@@ -1994,6 +2019,8 @@ export default function BookingWizard() {
     );
     if (selectedService)
       lines.push(`Service:     ${selectedService.name} (${money(serviceTotal)})`);
+    else if (essentialsIncluded && caterer)
+      lines.push(`Service:     Crew & setup included by ${caterer.name}`);
     if (venueFee > 0) lines.push(`Venue Fee:   ${money(venueFee)}`);
     if (discount > 0) lines.push(`Discount:    - ${money(discount)}`);
     lines.push(`${gstLabel(foodGstRate)}:   ${money(gst)}`);
@@ -2920,6 +2947,25 @@ export default function BookingWizard() {
           {/* Essentials step (5) — the mandatory "Choose Your Service Package"
               comparison. Single-select; the chosen tier's price folds into the
               total (each card shows its own computed feast price). */}
+          {step === 5 && essentialsIncluded && caterer && (
+            <div
+              role="status"
+              className="mb-4 rounded-2xl border border-maroon bg-cream/40 p-4 text-sm text-ink"
+            >
+              <p className="font-semibold text-maroon">
+                {t(
+                  `Service crew & setup is included by ${caterer.name}`,
+                  `सर्विस स्टाफ और सेटअप ${caterer.name} की ओर से शामिल है`,
+                )}
+              </p>
+              <p className="mt-1 text-ink-soft">
+                {t(
+                  "Nothing more to pick here — continue to review. You can still choose a package below for extra service.",
+                  "यहाँ कुछ और चुनने की ज़रूरत नहीं — रिव्यू पर जाएँ। अतिरिक्त सर्विस के लिए आप नीचे पैकेज चुन सकते हैं।",
+                )}
+              </p>
+            </div>
+          )}
           {step === 5 && (
             <ServicePackages
               packages={services}
