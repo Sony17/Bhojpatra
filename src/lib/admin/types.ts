@@ -73,6 +73,8 @@ export interface AdminBookingRow {
   city: string;
   amount: number;
   status: BookingStatus;
+  /** When the order was placed (ISO) — the dashboard buckets by this. */
+  createdAt?: string;
 }
 
 export interface RevenueSummary {
