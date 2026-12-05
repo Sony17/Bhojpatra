@@ -41,6 +41,7 @@ import { sendVendorApplicationAlert } from "@/lib/email";
 import type { VendorOfferSummary } from "@/lib/admin/types";
 import type { LiveVendorRecord } from "@/lib/vendorMenus";
 import { cateringCategories, menuCategories } from "@/lib/data";
+import { PLATFORM_STALL_CATEGORIES } from "@/lib/stallTypes";
 
 // Applications are submitted at request time and appended to a JSON store on
 // disk — never prerender or cache this handler.
@@ -290,8 +291,14 @@ export async function GET(request: Request) {
       (!r.ownerUserId &&
         vendors.find((v) => v.ownerEmail?.trim().toLowerCase() === email)) ||
       null;
-    const summary = vendor ? offerSummary(vendor, effectiveGstRateOf(records, vendor)) : null;
-    return { ...toAdminApplication(r), ...(summary ? { offerSummary: summary } : {}) };
+    const summary = vendor
+      ? offerSummary(vendor, effectiveGstRateOf(records, vendor), r)
+      : null;
+    return {
+      ...toAdminApplication(r),
+      speciality: specialityOf(r, vendor),
+      ...(summary ? { offerSummary: summary } : {}),
+    };
   });
 
   const { q, status, page, pageSize, hasQuery } = parseListQuery(request.url);
@@ -322,15 +329,48 @@ export async function GET(request: Request) {
 const SERVICE_NAME = new Map(cateringCategories.map((c) => [c.id, c.name]));
 const COURSE_NAME = new Map(menuCategories.map((c) => [c.id, c.name]));
 
+const STALL_NAME = new Map(PLATFORM_STALL_CATEGORIES.map((c) => [c.id, c.name]));
+
+/** What the vendor is known for, as the approvals list shows it. A vendor
+ *  with a declared specialisation / cuisines keeps it; otherwise it's what
+ *  they actually sell (their offerings, and stall types) — never a blanket
+ *  "Catering" for a chaat stall, a mithai house or a decor crew. */
+function specialityOf(
+  r: { speciality?: string; cuisines?: string[]; cateringCategories?: string[] },
+  v: LiveVendorRecord | null,
+): string {
+  const declared = (r.speciality ?? "").trim();
+  if (declared && declared !== "Catering") return declared;
+  const cats = v?.serviceCategories?.length ? v.serviceCategories : (r.cateringCategories ?? []);
+  const stalls = (v?.stallConfig?.categories ?? []).map((id) => STALL_NAME.get(id) ?? id);
+  const parts = cats.map((id) =>
+    id === "single-stall" && stalls.length
+      ? `Single Stall (${stalls.slice(0, 2).join(", ")})`
+      : (SERVICE_NAME.get(id) ?? id),
+  );
+  return parts.join(" · ") || declared || "Catering";
+}
+
 /** Compact review summary of a vendor's saved (current, possibly pending)
  *  listing for the approvals console. */
-function offerSummary(v: LiveVendorRecord, gstRateBilled: number): VendorOfferSummary {
+function offerSummary(
+  v: LiveVendorRecord,
+  gstRateBilled: number,
+  app?: { serviceCities?: string[]; city?: string },
+): VendorOfferSummary {
+  // Where they serve: the listing's own cities, else what the application
+  // declared, else their home city — never a bare dash.
+  const serviceCities = v.serviceCities?.length
+    ? v.serviceCities
+    : app?.serviceCities?.length
+      ? app.serviceCities
+      : [v.city || app?.city || ""].filter(Boolean);
   return {
     vendorId: v.id,
     services: (v.serviceCategories ?? []).map((id) => SERVICE_NAME.get(id) ?? id),
     priceFrom: v.priceFrom,
     ...(v.dietaryOffering ? { dietaryOffering: v.dietaryOffering } : {}),
-    serviceCities: v.serviceCities ?? [],
+    serviceCities,
     courses: v.menu
       .filter((s) => !s.hidden && s.items.length)
       .map((s) => ({
