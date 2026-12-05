@@ -42,7 +42,9 @@ export const SITEMAP_STATIC_PATHS = [
   "/contact",
   "/careers",
   "/terms",
+  "/privacy",
   "/refund",
+  "/delete-account",
 ] as const;
 
 export function buildRobots(origin: string = SITE_ORIGIN): MetadataRoute.Robots {

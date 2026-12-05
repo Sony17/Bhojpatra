@@ -42,7 +42,9 @@ const STATIC_URLS = [
   "https://www.bhojpatra.co.in/contact",
   "https://www.bhojpatra.co.in/careers",
   "https://www.bhojpatra.co.in/terms",
+  "https://www.bhojpatra.co.in/privacy",
   "https://www.bhojpatra.co.in/refund",
+  "https://www.bhojpatra.co.in/delete-account",
 ];
 
 /** Paths that must never appear in the sitemap. */
@@ -102,7 +104,7 @@ test("robots: public pages and noindex pages stay crawlable", () => {
 
 test("sitemap: 12 static pages on the canonical origin", () => {
   assert.equal(SITE_ORIGIN, "https://www.bhojpatra.co.in");
-  assert.equal(SITEMAP_STATIC_PATHS.length, 12);
+  assert.equal(SITEMAP_STATIC_PATHS.length, 14);
   const urls = buildSitemap(SITE_ORIGIN, []).map((e) => e.url);
   assert.deepEqual(urls, STATIC_URLS);
 });
@@ -123,8 +125,8 @@ test("sitemap: only public venues — Pending, Hidden and deleted are left out; 
     { id: "v-date", updatedAt: "2026-10-10T00:00:00.000Z" },
   ]);
   const sitemap = buildSitemap(SITE_ORIGIN, entries);
-  assert.equal(sitemap.length, 15);
-  const venueUrls = sitemap.slice(12);
+  assert.equal(sitemap.length, 17);
+  const venueUrls = sitemap.slice(SITEMAP_STATIC_PATHS.length);
   assert.equal(venueUrls[0].url, "https://www.bhojpatra.co.in/venues/v-approved");
   assert.equal(venueUrls[0].lastModified, "2026-11-01T10:00:00.000Z");
   const all = sitemap.map((e) => e.url).join("\n");
@@ -166,8 +168,8 @@ test("sitemap: success path includes loaded venues", async () => {
   const sitemap = await sitemapWithFallback(SITE_ORIGIN, async () => [
     { id: "abc", updatedAt: null },
   ]);
-  assert.equal(sitemap.length, 13);
-  assert.equal(sitemap[12].url, "https://www.bhojpatra.co.in/venues/abc");
+  assert.equal(sitemap.length, 15);
+  assert.equal(sitemap[SITEMAP_STATIC_PATHS.length].url, "https://www.bhojpatra.co.in/venues/abc");
 });
 
 test("sitemap: no URL falls under a disallowed or private prefix", () => {
