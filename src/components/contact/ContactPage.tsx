@@ -79,10 +79,15 @@ export default function ContactPage() {
     } else if (q === "essentials") {
       // From /event-essentials "Get a quote" — rentals are quoted, not priced.
       const item = (params.get("item") ?? "").slice(0, 80);
+      // A specific vendor's crew & setup offer (their card / profile) — name
+      // the vendor id on the enquiry so the team books exactly them.
+      const vendorId = (params.get("vendor") ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
       setTopic("essentials");
       setMessage((m) =>
         m ||
-        `I'd like a quote for event essentials${item ? `: ${item}` : ""}.\nEvent date: \nNumber of guests: \nVenue / city: \nQuantity needed: `,
+        (vendorId
+          ? `I'd like to book ${item || "this vendor's essential service"}.\nVendor ID: ${vendorId}\nEvent date: \nNumber of guests: \nVenue / city: `
+          : `I'd like a quote for event essentials${item ? `: ${item}` : ""}.\nEvent date: \nNumber of guests: \nVenue / city: \nQuantity needed: `),
       );
     } else return;
     requestAnimationFrame(() =>

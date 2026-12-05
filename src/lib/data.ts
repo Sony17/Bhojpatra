@@ -2134,6 +2134,12 @@ export interface VendorListing {
   mealTypes: string[];
   diet: "Veg" | "Non-Veg" | "Veg & Non-Veg";
   priceFrom: number;
+  /** Lowest Baina Box price (₹, any size) — what a box-selling card quotes
+   *  "/ box". Absent when the vendor sells no priced boxes. */
+  bainaFrom?: number;
+  /** Lowest Essential Service rate (₹ per guest, across their guest bands).
+   *  Absent when they sell no service or quote it on request. */
+  serviceFrom?: number;
   verified: boolean;
   image: string;
   /** Minimum advance-booking notice (in days) this vendor needs before the event
