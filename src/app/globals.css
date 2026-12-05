@@ -54,9 +54,10 @@
   --text-home-sm: 0.875rem;
   --text-home-sm--line-height: 1.5;
 
-  /* The one sanctioned non-brand hue: the FSSAI veg-mark green, used by
-     <DietMark> (veg dot) only. Non-veg stays the brand red. */
-  --color-diet-veg: #008a00;
+  /* Veg mark — brand black (dot in a square), never a non-brand green.
+     Non-veg stays the brand red (triangle in a square); the shape carries
+     the meaning, the colour stays on-brand. */
+  --color-diet-veg: #000000;
 
   /* ── Red — every red role is the one brand red ──────────── */
   --color-maroon: #b92025;

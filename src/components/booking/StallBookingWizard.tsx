@@ -281,10 +281,6 @@ function dishPrice(item: CategoryItem, course: StallCourse): number {
   return item.price ?? course.perPlate;
 }
 
-/** The veg / non-veg mark. This is the one place the four-colour brand palette
- *  gives way: in India the green-dot / red-dot square is a statutory FSSAI food
- *  label, and guests read it as a symbol rather than as brand colour. Non-veg
- *  keeps brand red. */
 /** What one course adds to the per-plate, given the guest's picks. A fixed
  *  course is all-or-nothing at its own rate; a varied one bills dish by dish. */
 function coursePrice(course: StallCourse, picks: string[]): number {

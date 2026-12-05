@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChefHat, Gift, Lantern, Pot, ShieldCheck, Users } from "@/components/icons";
 import type { RecognitionBadgeKey, VendorBadgesState, VendorCustomOffering } from "@/lib/vendorMenus";
 import { cn } from "@/components/ui/cn";
 import BadgeApplicationModal, { BADGE_DEFINITIONS, BadgeFee, BadgeReqItems } from "../components/BadgeApplicationModal";
@@ -31,9 +32,12 @@ interface Step3OfferingsProps {
 
 type ServiceId = "full-catering" | "single-stall" | "baina-box" | "live-stall" | "essential";
 
+const GLYPH = "h-[1em] w-[1em] text-maroon";
+
 const SERVICES: {
   id: ServiceId;
-  icon: string;
+  /** Brand-coloured line icon (never a multicolour emoji). */
+  icon: ReactNode;
   title: string;
   mTitle: string;
   blurb: string;
@@ -42,7 +46,7 @@ const SERVICES: {
 }[] = [
   {
     id: "full-catering",
-    icon: "🍲",
+    icon: <Pot className={GLYPH} />,
     title: "Feast Booking",
     mTitle: "Feast Booking",
     blurb:
@@ -57,7 +61,7 @@ const SERVICES: {
   },
   {
     id: "single-stall",
-    icon: "🍢",
+    icon: <Lantern className={GLYPH} />,
     title: "Single Specialty Stall",
     mTitle: "Single Stall",
     blurb:
@@ -72,7 +76,7 @@ const SERVICES: {
   },
   {
     id: "baina-box",
-    icon: "🎁",
+    icon: <Gift className={GLYPH} />,
     title: "Baina Gifting Boxes",
     mTitle: "Baina Boxes",
     blurb:
@@ -87,7 +91,7 @@ const SERVICES: {
   },
   {
     id: "live-stall",
-    icon: "🍳",
+    icon: <ChefHat className={GLYPH} />,
     title: "Live Counters",
     mTitle: "Live Counters",
     blurb:
@@ -102,7 +106,7 @@ const SERVICES: {
   },
   {
     id: "essential",
-    icon: "🧑‍🍳",
+    icon: <Users className={GLYPH} />,
     title: "Event Essentials",
     mTitle: "Event Essentials",
     blurb:
@@ -125,25 +129,25 @@ const COMPONENTS: {
 }[] = [
   {
     key: "counters",
-    name: "🍳 Live Counters",
+    name: "Live Counters",
     desc: "Interactive live cooking & beverage stations (Chaat, Tandoor, Wok, Pizza, Paan)",
     mDesc: "Interactive live cooking & beverage stations",
   },
   {
     key: "extras",
-    name: "✨ Feast Extras",
+    name: "Feast Extras",
     desc: "Welcome mocktails, evening hi-tea snacks & theme floral buffet decor",
     mDesc: "Welcome mocktails, hi-tea snacks & theme floral decor",
   },
   {
     key: "essentials",
-    name: "🛡️ Essentials",
+    name: "Essentials",
     desc: "Uniformed banquet stewards, bilingual food labels, handwash setup & waste crews",
     mDesc: "Uniformed banquet stewards, labels & waste crews",
   },
   {
     key: "addons",
-    name: "🍽️ Add-ons",
+    name: "Add-ons",
     desc: "Tableware presentation packages (Base Disposables to Royal Gold/Silver)",
     mDesc: "Tableware presentation packages (A–D)",
   },
@@ -252,7 +256,7 @@ export default function Step3Offerings({
                   >
                     <div className="feast-components-header">
                       <div className="feast-components-title">
-                        <span aria-hidden>🍲</span> Select Feast Components
+                        <Pot aria-hidden className="inline h-[1em] w-[1em] align-[-0.125em] text-maroon" /> Select Feast Components
                       </div>
                       <div className="feast-components-subtext">
                         <R
@@ -296,7 +300,7 @@ export default function Step3Offerings({
         </div>
         {error && (
           <span className="vob-field-error" role="alert">
-            ⚠️ {error}
+            {error}
           </span>
         )}
 
@@ -305,7 +309,7 @@ export default function Step3Offerings({
           <div className="badges-section-header">
             <div className="card-title-row" style={{ marginBottom: 4 }}>
               <span className="card-title" style={{ fontSize: 15 }}>
-                <span aria-hidden>🛡️</span> Badges &amp; Recognition
+                <ShieldCheck aria-hidden className="inline h-[1em] w-[1em] align-[-0.125em] text-maroon" /> Badges &amp; Recognition
               </span>
               <span className="vob-badge">Optional</span>
             </div>

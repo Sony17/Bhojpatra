@@ -38,6 +38,7 @@ import {
   Textarea,
 } from "@/components/ui";
 import InvoicePreview from "./InvoicePreview";
+import { Calendar, ClipboardCheck, Copy, Headset, MapPin, Pot, Users, WhatsApp } from "@/components/icons";
 import StarInput from "@/components/reviews/StarInput";
 import { money, perPlateCost } from "@/lib/money";
 import { orderUnit } from "@/lib/orderUnit";
@@ -1053,7 +1054,7 @@ function GetHelpButton({ booking }: { booking: StoredBooking }) {
       <Button
         variant="ghost"
         onClick={() => setOpen(true)}
-        leftIcon={<span aria-hidden="true">🎧</span>}
+        leftIcon={<Headset aria-hidden="true" className="h-4 w-4" />}
         className="shrink-0"
       >
         {t("Get help", "मदद चाहिए")}
@@ -1223,19 +1224,19 @@ function BookingCard({
 
           <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-ink-soft sm:grid-cols-2">
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">📅</span>
+              <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.date}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">👥</span>
+              <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.guests} {t(unit.count.en, unit.count.hi)}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">🍲</span>
+              <Pot aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.vendor}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">📍</span>
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.city}
             </p>
           </div>
@@ -1451,7 +1452,7 @@ function DownloadMenu({
             onClick={choose(() => downloadInvoice(bookingInvoice(booking)))}
             className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition hover:bg-cream/50"
           >
-            <span aria-hidden="true">🧾</span>
+            <ClipboardCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-maroon" />
             <span>
               <span className="block font-medium">
                 {t("Tax Invoice (PDF)", "टैक्स इनवॉइस (PDF)")}
@@ -1468,7 +1469,7 @@ function DownloadMenu({
               onClick={choose(() => downloadReceipt(booking))}
               className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition hover:bg-cream/50"
             >
-              <span aria-hidden="true">📄</span>
+              <Copy aria-hidden="true" className="h-5 w-5 shrink-0 text-maroon" />
               <span>
                 <span className="block font-medium">
                   {t("Order Receipt (PDF)", "ऑर्डर रसीद (PDF)")}
@@ -1630,7 +1631,7 @@ function BookingDetailsModal({
               href={waHref}
               target="_blank"
               rel="noreferrer"
-              leftIcon={<span aria-hidden="true">🟢</span>}
+              leftIcon={<WhatsApp aria-hidden="true" className="h-4 w-4" />}
               className="shrink-0"
             >
               {t("Share on WhatsApp", "व्हाट्सएप पर साझा करें")}
