@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { logout } from "@/lib/session";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/components/ui";
 
@@ -22,6 +23,15 @@ export default function AccountShell({ children }: { children: ReactNode }) {
   const { t } = useLang();
   const pathname = usePathname();
   const items = NAV;
+  const [leaving, setLeaving] = useState(false);
+
+  // Phones have no header profile menu, so Log out lives here too.
+  async function handleLogout() {
+    setLeaving(true);
+    await logout();
+    // Full load (not router.push) so no cached signed-in page is replayed.
+    window.location.assign("/");
+  }
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-5 sm:py-12">
@@ -56,6 +66,14 @@ export default function AccountShell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={leaving}
+          className="shrink-0 rounded-full border border-maroon px-4 py-2 text-sm font-semibold text-maroon transition-colors hover:bg-maroon/5 disabled:opacity-50 sm:ml-auto"
+        >
+          {leaving ? t("Logging out…", "लॉग आउट हो रहा है…") : t("Log out", "लॉग आउट")}
+        </button>
       </nav>
 
       <div className="mt-6">{children}</div>
