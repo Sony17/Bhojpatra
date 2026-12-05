@@ -553,17 +553,62 @@ function VenueBooking({
     }
   };
 
+  /** The booking as POSTed to `/api/bookings`. `pricing` is what the total
+   *  was built from — the server re-prices it from the venue's own space
+   *  prices and refuses a total that doesn't match. */
+  const orderBody = (paid: number) => ({
+    id: bookingId,
+    customer: customerName.trim(),
+    phone: customerPhone.trim(),
+    occasion: occasionName,
+    date: eventDate ? formatEventDate(eventDate) : "—",
+    // Raw ISO date — the venue's availability calendar reads it back.
+    eventDateISO: eventDate || undefined,
+    guests,
+    vendor: venue.name,
+    venue: [venue.name, spaceSummary].filter(Boolean).join(" — "),
+    vendors: [{ id: venue.id, name: venue.name }],
+    kind: "venue",
+    city: cityLabel,
+    amount: total,
+    paid,
+    paymentMethod: payMethod,
+    paymentRef: paidRef || undefined,
+    status: "Confirmed",
+    referralCode: referral?.code || undefined,
+    referrerName: referral?.name || undefined,
+    referrerType: referral?.type || undefined,
+    receipt: buildReceipt(paid),
+    invoice: buildInvoice(paid),
+    pricing: { spaceIds: pickedSpaces.map((s) => s.id), roomCount },
+  });
+
   /* ── Razorpay — pay the advance / full amount, then confirm right away ──
-     The order route charges the amount asked (no booking exists yet, as in
-     the feast wizard); verify records it on the ledger under this booking id,
+     The booking is saved first (Pending, server-priced, `intent: "pay"`) so
+     the order route charges what the server says it owes — never a figure
+     from the page; verify records it on the ledger under this booking id,
      and the confirm below reads `paid` back from that ledger server-side. */
   const payViaRazorpay = async () => {
     setPaying(true);
     setPayError("");
     try {
+      const saved = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...orderBody(0), intent: "pay" }),
+      });
+      if (!saved.ok) {
+        const data = (await saved.json().catch(() => null)) as { error?: string } | null;
+        setPayError(
+          data?.error ??
+            t("Couldn't start the payment. Please try again.", "भुगतान शुरू नहीं हो सका। कृपया पुनः प्रयास करें।"),
+        );
+        return;
+      }
       const result = await startRazorpayCheckout({
         bookingId,
         amount,
+        purpose: choice === "full" ? "full" : "advance",
         note: `Bhojpatra ${bookingId} · ${venue.name}`,
         customerName: customerName.trim(),
         customerEmail: sessionStatus?.email ?? "",
@@ -605,31 +650,7 @@ function VenueBooking({
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: bookingId,
-          customer: customerName.trim(),
-          phone: customerPhone.trim(),
-          occasion: occasionName,
-          date: eventDate ? formatEventDate(eventDate) : "—",
-          // Raw ISO date — the venue's availability calendar reads it back.
-          eventDateISO: eventDate || undefined,
-          guests,
-          vendor: venue.name,
-          venue: [venue.name, spaceSummary].filter(Boolean).join(" — "),
-          vendors: [{ id: venue.id, name: venue.name }],
-          kind: "venue",
-          city: cityLabel,
-          amount: total,
-          paid,
-          paymentMethod: payMethod,
-          paymentRef: paidRef || undefined,
-          status: "Confirmed",
-          referralCode: referral?.code || undefined,
-          referrerName: referral?.name || undefined,
-          referrerType: referral?.type || undefined,
-          receipt: buildReceipt(paid),
-          invoice: buildInvoice(paid),
-        }),
+        body: JSON.stringify(orderBody(paid)),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
