@@ -573,6 +573,14 @@ function ConfirmAction({
  * from the booking; the booking only changes once the gateway-verified payment
  * lands in the ledger. Without the gateway the team collects it instead.
  */
+/** A venue booking — stored `kind`, or (older orders) the venue-owner
+ *  referral every venue booking used to carry. */
+function bookingKind(booking: StoredBooking): "venue" | undefined {
+  return booking.kind === "venue" || booking.invoice?.kind === "venue" || booking.referrerType === "venue"
+    ? "venue"
+    : undefined;
+}
+
 /** The booked vendor turned this (still open) order down. The status stays
  *  Pending/Confirmed — the decline is a flag the team acts on — so the card
  *  says so plainly instead of asking for an advance. */
@@ -1171,7 +1179,7 @@ function BookingCard({
   onReview: () => void;
 }) {
   const { t } = useLang();
-  const unit = orderUnit(booking.occasion);
+  const unit = orderUnit(booking.occasion, bookingKind(booking));
   const balance = booking.amount - booking.paid;
   const cancelled = booking.status === "Cancelled";
   const progress =
@@ -1236,7 +1244,7 @@ function BookingCard({
         {/* Payment summary */}
         <div className="lg:w-72 lg:shrink-0">
           <div className="rounded-xl border border-cream-3 bg-cream/40 p-4">
-            {booking.guests > 0 && booking.amount > 0 ? (
+            {booking.guests > 0 && booking.amount > 0 && unit.perUnit ? (
               <>
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm text-ink-soft">
@@ -1508,13 +1516,13 @@ function BookingDetailsModal({
   }, [onClose]);
 
   const shareUrl = invoiceShareUrl(invoice);
-  const unit = orderUnit(booking.occasion);
+  const unit = orderUnit(booking.occasion, bookingKind(booking));
   const balance =
     booking.status === "Cancelled" ? 0 : Math.max(0, booking.amount - booking.paid);
   const waMessage =
     `${t("Here's my Bhojpatra invoice", "यह मेरा भोजपत्र इनवॉइस है")} — ${booking.occasion} (${booking.id})\n` +
     `${t("Date", "तिथि")}: ${booking.date} · ${booking.guests} ${t(unit.count.en.toLowerCase(), unit.count.hi)}\n` +
-    (booking.guests > 0
+    (booking.guests > 0 && unit.perUnit
       ? `${t(unit.per.en, unit.per.hi)}: ≈ ${money(perPlateCost(booking.amount, booking.guests))} · ${t("Total", "कुल")}: ${money(booking.amount)}`
       : `${t("Total", "कुल")}: ${money(booking.amount)}`) +
     (balance > 0 ? ` · ${t("Balance", "बकाया")}: ${money(balance)}` : "") +

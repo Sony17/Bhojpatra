@@ -444,6 +444,7 @@ function VenueBooking({
     venue: venue.name,
     guests,
     packageName: `${spaceSummary} — ${t("Venue Booking", "वेन्यू बुकिंग")}`,
+    kind: "venue",
     lines: [
       ...pickedSpaces.map((s) => ({
         label: `${venue.name} — ${spaceName(s, lang)} ${t("booking fee", "बुकिंग शुल्क")}`,
@@ -616,6 +617,7 @@ function VenueBooking({
           vendor: venue.name,
           venue: [venue.name, spaceSummary].filter(Boolean).join(" — "),
           vendors: [{ id: venue.id, name: venue.name }],
+          kind: "venue",
           city: cityLabel,
           amount: total,
           paid,

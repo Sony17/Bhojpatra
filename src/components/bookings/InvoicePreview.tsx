@@ -78,7 +78,7 @@ export default function InvoicePreview({ data }: { data: InvoiceData }) {
             {data.foodPreference && (
               <Field label="Food" value={data.foodPreference} />
             )}
-            <Field label={orderUnit(data.occasion).count.en} value={String(data.guests)} />
+            <Field label={orderUnit(data.occasion, data.kind).count.en} value={String(data.guests)} />
             <Field label="City" value={data.city} />
             <Field label="Venue" value={data.venue} />
           </dl>
@@ -146,19 +146,19 @@ export default function InvoicePreview({ data }: { data: InvoiceData }) {
           <div className="pointer-events-none absolute inset-1.5 rounded-[10px] border border-cream/40" />
           <div className="relative">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cream">
-              {data.guests > 0 ? `${orderUnit(data.occasion).per.en} (All-in)` : "Grand Total"}
+              {data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit ? `${orderUnit(data.occasion, data.kind).per.en} (All-in)` : "Grand Total"}
             </p>
             <p className="text-[11px] text-white/85">
-              {data.guests > 0
-                ? `Grand total ${money(data.grandTotal)} for ${data.guests} ${orderUnit(data.occasion).count.en.toLowerCase()}`
+              {data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit
+                ? `Grand total ${money(data.grandTotal)} for ${data.guests} ${orderUnit(data.occasion, data.kind).count.en.toLowerCase()}`
                 : "Total amount for your event"}
             </p>
           </div>
           <p className="relative font-display text-2xl font-semibold tabular-nums text-white sm:text-3xl">
-            {data.guests > 0 ? (
+            {data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit ? (
               <>
                 ≈ {money(perPlateCost(data.grandTotal, data.guests))}
-                <span className="text-base font-medium"> / {orderUnit(data.occasion).unit.en}</span>
+                <span className="text-base font-medium"> / {orderUnit(data.occasion, data.kind).unit.en}</span>
               </>
             ) : (
               money(data.grandTotal)

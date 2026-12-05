@@ -52,6 +52,10 @@ export interface StoredBooking extends Booking {
   /** How the order was paid — decides whether a refund can go back through
    *  Razorpay or needs the customer's UPI ID / bank account. */
   paymentMethod?: "Razorpay" | "UPI" | "QR" | "Connect";
+  /** "venue" for a venue booking (see `orderUnit`). */
+  kind?: "venue";
+  /** Referral attribution kind — legacy venue orders carried "venue". */
+  referrerType?: string;
   /** Raw `YYYY-MM-DD` event date the server stores beside the display label. */
   eventDateISO?: string;
   /** The booked vendor's portal response (flags only — never the status). */

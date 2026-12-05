@@ -47,6 +47,8 @@ export interface InvoiceData {
   venue: string;
   guests: number;
   packageName: string;
+  /** "venue" for a venue booking (priced by the spaces hired, not per head). */
+  kind?: "venue";
   lines: InvoiceLine[];
   menu: InvoiceMenuGroup[];
   subtotal: number;
@@ -468,7 +470,7 @@ export function buildInvoicePdf(
   field(COL2, "PACKAGE", data.packageName);
   p.y -= 27;
   field(MX, "EVENT DATE", data.eventDate);
-  field(COL2, orderUnit(data.occasion).count.en.toUpperCase(), nf.format(data.guests));
+  field(COL2, orderUnit(data.occasion, data.kind).count.en.toUpperCase(), nf.format(data.guests));
   p.y -= 27;
   field(MX, "CITY", data.city);
   field(COL2, "VENUE", data.venue);
@@ -542,8 +544,8 @@ export function buildInvoicePdf(
   p.text(
     MX + 20,
     bandTop - 22,
-    data.guests > 0
-      ? `${orderUnit(data.occasion).per.en.toUpperCase()} (ALL-IN)`
+    data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit
+      ? `${orderUnit(data.occasion, data.kind).per.en.toUpperCase()} (ALL-IN)`
       : "GRAND TOTAL",
     12,
     F_BOLD,
@@ -553,8 +555,8 @@ export function buildInvoicePdf(
   p.text(
     MX + 20,
     bandTop - 38,
-    data.guests > 0
-      ? `Grand total ${money(data.grandTotal)} for ${nf.format(data.guests)} ${orderUnit(data.occasion).count.en.toLowerCase()}`
+    data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit
+      ? `Grand total ${money(data.grandTotal)} for ${nf.format(data.guests)} ${orderUnit(data.occasion, data.kind).count.en.toLowerCase()}`
       : "Total amount for your event",
     8,
     F_REG,
@@ -563,10 +565,10 @@ export function buildInvoicePdf(
   p.textRight(
     RIGHT - 20,
     bandTop - 35,
-    data.guests > 0
-      ? `~ ${money(data.grandTotal / data.guests)} / ${orderUnit(data.occasion).unit.en}`
+    data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit
+      ? `~ ${money(data.grandTotal / data.guests)} / ${orderUnit(data.occasion, data.kind).unit.en}`
       : money(data.grandTotal),
-    data.guests > 0 ? 22 : 27,
+    data.guests > 0 && orderUnit(data.occasion, data.kind).perUnit ? 22 : 27,
     F_BOLD,
     WHITE,
   );

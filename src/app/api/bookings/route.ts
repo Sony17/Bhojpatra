@@ -137,6 +137,8 @@ export interface StoredOrder {
    *  owner never shows as "Referred by" on, or earns a referral %, from
    *  bookings of their own venue. */
   venueOwnerCode?: string;
+  /** "venue" for a venue booking (see `orderUnit`). */
+  kind?: "venue";
 }
 
 const store = createStore<StoredOrder>({
@@ -286,6 +288,7 @@ export async function POST(request: Request) {
     service,
     pricing,
     bainaLines,
+    kind,
   } = (body ?? {}) as Record<string, unknown>;
 
   if (typeof id !== "string" || !/^BHJ-[A-Za-z0-9-]{1,60}$/.test(id)) {
@@ -620,6 +623,8 @@ export async function POST(request: Request) {
     ...(Array.isArray(vendors) ? { vendors: vendors as BookedVendor[] } : {}),
     ...(isServiceSelection(service) ? { service } : {}),
     ...(venueOwnerCode ? { venueOwnerCode } : {}),
+    // Descriptive only (how the order reads in My Bookings) — never priced on.
+    ...(kind === "venue" ? { kind: "venue" as const } : {}),
   };
 
   // Idempotent on the booking id so a repeat confirm (double-tap, retry after a
