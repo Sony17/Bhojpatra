@@ -14,6 +14,7 @@ import type { StoredOrder } from "@/app/api/bookings/route";
 import type { StoredPayment } from "@/app/api/payments/route";
 import { bookingStatusFor } from "@/lib/bookingRules";
 import { notifyOrderConfirmed, notifyOrderPlaced } from "@/lib/bookingNotify";
+import { pushPaymentReceived } from "@/lib/bookingPush";
 
 const bookingStore = createStore<StoredOrder>({
   table: "bookings",
@@ -143,5 +144,9 @@ export async function syncBookingWithLedger(
     await notifyOrderPlaced(next);
   } else if (booking.status === "Pending" && next.status === "Confirmed") {
     await notifyOrderConfirmed(next);
+  } else if (next.paid > (booking.paid ?? 0)) {
+    // A later payment (e.g. the balance) with no status change: app push only
+    // (after the response, never throws) — no email existed for this before.
+    pushPaymentReceived(next, next.paid - (booking.paid ?? 0));
   }
 }

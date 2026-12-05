@@ -463,3 +463,17 @@ export async function userIdsForReferralCode(code: string): Promise<string[]> {
 export async function deleteSessionsForUser(userId: string): Promise<void> {
   await runQuery(`delete from sessions where data->>'userId' = $1`, [userId]);
 }
+
+/** Owner user ids of live vendors with this business name (case-insensitive).
+ *  Settlements and advances name the vendor by business, not id. */
+export async function vendorOwnerUserIdsByBusiness(business: string): Promise<string[]> {
+  if (!business.trim()) return [];
+  const rows = await runQuery(
+    `select distinct data->>'ownerUserId' as owner
+       from vendors
+      where lower(trim(data->>'business')) = lower(trim($1))
+        and coalesce(data->>'ownerUserId', '') <> ''`,
+    [business],
+  );
+  return rows.map((r) => String(r.owner));
+}

@@ -14,6 +14,7 @@ import {
 } from "@/lib/refunds";
 import { gatewayRefundCoverage } from "@/lib/razorpayPayments";
 import { sendRefundRequestAlert, sendRefundUpdateToCustomer } from "@/lib/email";
+import { pushRefundApproved } from "@/lib/bookingPush";
 import type { StoredOrder } from "@/app/api/bookings/route";
 
 // Refund requests are written at request time to Postgres (Neon) so the admin
@@ -195,7 +196,9 @@ export async function POST(request: Request) {
     );
   }
 
-  // Best-effort — never fails the request that already saved.
+  // Best-effort — never fails the request that already saved. An admin-raised
+  // refund starts Approved: app push too (after the response, never throws).
+  if (record.status === "Approved") pushRefundApproved(record);
   await Promise.allSettled([
     sendRefundUpdateToCustomer(record),
     ...(isAdmin ? [] : [sendRefundRequestAlert(record)]),

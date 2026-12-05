@@ -13,7 +13,7 @@ import {
   refundBookingGatewayPayment,
 } from "@/lib/razorpayPayments";
 import { sendRefundUpdateToCustomer } from "@/lib/email";
-import { pushRefundPaid } from "@/lib/bookingPush";
+import { pushRefundApproved, pushRefundPaid } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -160,6 +160,7 @@ export async function PATCH(
   // Tell the customer when the status moved (best-effort, never blocks).
   if (next.status !== refund.status) {
     if (next.status === "Processed") pushRefundPaid(next);
+    else if (next.status === "Approved") pushRefundApproved(next);
     await sendRefundUpdateToCustomer(next).catch((err) =>
       console.error("Refund update email failed", err),
     );

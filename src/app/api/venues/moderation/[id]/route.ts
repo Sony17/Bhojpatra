@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { createStore } from "@/lib/store";
 import type { VenueRecord, VenueStatus } from "@/lib/venues";
+import { pushVenueModeration } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,9 @@ export async function PATCH(
       // verified after being hidden (and can be re-published).
       verified: nextVerified,
     });
+    if (hasStatus && record.status !== nextStatus && (nextStatus === "Approved" || nextStatus === "Hidden")) {
+      pushVenueModeration(record.ownerCode, record.name, nextStatus);
+    }
     return Response.json({ ok: true });
   } catch (err) {
     console.error("Failed to moderate venue", err);

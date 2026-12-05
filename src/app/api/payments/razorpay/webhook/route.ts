@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { fetchRazorpayOrder, verifyWebhookSignature } from "@/lib/razorpay";
+import { pushPaymentFailed } from "@/lib/bookingPush";
 import {
   applyRazorpayRefund,
   applyRazorpayRefundFailure,
@@ -166,7 +167,7 @@ export async function POST(request: Request) {
           await log("skipped:no-payment-entity");
           return Response.json({ ok: true, skipped: "no-payment-entity" });
         }
-        const { bookingId } = await bookingRefFor(payment);
+        const { bookingId, userId: payerId } = await bookingRefFor(payment);
         if (!bookingId) {
           await log("skipped:no-booking-ref");
           return Response.json({ ok: true, skipped: "no-booking-ref" });
@@ -180,6 +181,8 @@ export async function POST(request: Request) {
           reason: payment.error_description ?? payment.error_reason,
         });
         await log("recorded-failed", bookingId);
+        // App push to the payer (after the response, never throws).
+        pushPaymentFailed(payerId, bookingId, (payment.amount ?? 0) / 100);
         return Response.json({ ok: true });
       }
 

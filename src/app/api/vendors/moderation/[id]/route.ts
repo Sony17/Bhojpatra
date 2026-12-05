@@ -10,6 +10,7 @@ import {
   type RecognitionBadgeKey,
 } from "@/lib/vendorMenus";
 import { findApplicationForOwner } from "@/lib/vendorApplications";
+import { pushItemRejected, pushListingModeration } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,12 @@ export async function PATCH(
         typeof review.reason === "string" ? review.reason : undefined,
       );
       await saveVendor({ ...record, contentReview, updatedAt: new Date().toISOString() });
+      if (review.decision === "reject") {
+        pushItemRejected(
+          record.ownerUserId,
+          target.kind === "dish" ? `The dish "${target.name}"` : "One of your stalls",
+        );
+      }
       return Response.json({ ok: true, contentReview: contentReview ?? null });
     }
 
@@ -119,6 +126,9 @@ export async function PATCH(
       ...(status === "Approved" ? { verified: true } : {}),
       updatedAt: new Date().toISOString(),
     });
+    if ((status === "Approved" || status === "Hidden") && record.moderation !== status) {
+      pushListingModeration(record.ownerUserId, status);
+    }
     return Response.json({ ok: true });
   } catch (err) {
     console.error("Failed to set moderation status", err);
