@@ -305,12 +305,8 @@ export const SERVICE_HREF = "/service-packages";
  *  only rides along a stall order), so its CTA opens a contact enquiry that
  *  names the vendor — recorded in Admin → Enquiries for the team to book. */
 export function serviceEnquiryHref(vendorId: string, vendorName?: string): string {
-  const sp = new URLSearchParams({
-    topic: "essentials",
-    item: `${vendorName ? `${vendorName} — ` : ""}crew & setup`,
-    vendor: vendorId,
-  });
-  return `${ENQUIRY_HREF}?${sp.toString()}`;
+  const item = `${vendorName ? `${vendorName} — ` : ""}crew & setup`;
+  return `${ENQUIRY_HREF}?topic=essentials&item=${encodeURIComponent(item)}&vendor=${encodeURIComponent(vendorId)}`;
 }
 
 /**
