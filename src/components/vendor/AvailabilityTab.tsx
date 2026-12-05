@@ -18,6 +18,7 @@ import {
   type VendorAvailability,
 } from "@/lib/vendorAvailability";
 import type { VendorOrderSummary } from "@/lib/vendorOrders";
+import { isBainaOrder } from "@/lib/orderUnit";
 import {
   DEFAULT_SAME_DAY_CUTOFF,
   SAME_DAY_CUTOFFS,
@@ -70,10 +71,15 @@ function Switch({
 export default function AvailabilityTab({
   orders,
   flash,
+  stallControls = true,
 }: {
   /** The vendor's active orders (pending + confirmed) — listed under a day. */
   orders: VendorOrderSummary[];
   flash: (msg: string) => void;
+  /** Days off and the booking notice only govern Single Stall orders. A
+   *  vendor without Single Stall (feast, Baina…) still gets the calendar of
+   *  their booked dates, read-only. */
+  stallControls?: boolean;
 }) {
   const today = todayIsoIST();
   const [av, setAv] = useState<VendorAvailability | null>(null);
@@ -165,6 +171,7 @@ export default function AvailabilityTab({
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-4">
+      {stallControls && (<>
       {/* Today */}
       <div className={cn(CARD, "flex items-center justify-between gap-4 p-4 sm:p-5")}>
         <div className="min-w-0">
@@ -231,13 +238,18 @@ export default function AvailabilityTab({
           Some occasions need more notice set by Bhojpatra (e.g. weddings) — the longer of the two applies.
         </p>
       </div>
+      </>)}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         {/* Calendar */}
         <div className={cn(CARD, "p-4 sm:p-5 lg:col-span-3")}>
           <div className="mb-3">
             <div className="text-base font-bold text-ink">Availability calendar</div>
-            <p className="text-[12.5px] text-ink/60">Tap a day to switch it on or off. Customers see these dates when they pick your stall.</p>
+            <p className="text-[12.5px] text-ink/60">
+              {stallControls
+                ? "Tap a day to switch it on or off. Customers see these dates when they pick your stall."
+                : "Your booked dates. Tap a day to see its bookings."}
+            </p>
           </div>
           <AvailabilityCalendar
             availability={av}
@@ -250,6 +262,7 @@ export default function AvailabilityTab({
         {/* The tapped day */}
         <div className={cn(CARD, "flex flex-col gap-3 p-4 sm:p-5 lg:col-span-2")}>
           <div className="text-[11px] font-bold uppercase tracking-wide text-maroon">{formatEventDate(selected)}</div>
+          {stallControls && (
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-[15px] font-bold text-ink">
@@ -272,7 +285,8 @@ export default function AvailabilityTab({
               onChange={(next) => void setAvailable(selected, next)}
             />
           </div>
-          {isOff(selected) && dayOrders.length > 0 && (
+          )}
+          {stallControls && isOff(selected) && dayOrders.length > 0 && (
             <p className="rounded-control bg-cream/40 px-3 py-2 text-[12.5px] text-ink">
               A day off stops new orders only — the bookings below are still yours to serve.
             </p>
@@ -288,7 +302,7 @@ export default function AvailabilityTab({
                   <li key={o.id} className="rounded-control border border-cream/60 px-3 py-2 text-[12.5px]">
                     <div className="font-bold text-ink">{o.occasion} ({o.customer})</div>
                     <div className="text-ink/60">
-                      {[o.mealTime || "Whole day", `${o.guests} guests`, o.vendorAcknowledged ? "Accepted" : "Awaiting your response"].join(" · ")}
+                      {[o.mealTime || "Whole day", isBainaOrder(o.occasion) ? `${o.guests} ${o.guests === 1 ? "box" : "boxes"}` : `${o.guests} guests`, o.vendorAcknowledged ? "Accepted" : "Awaiting your response"].join(" · ")}
                     </div>
                   </li>
                 ))}
@@ -296,7 +310,7 @@ export default function AvailabilityTab({
             )}
           </div>
 
-          {upcomingOff.length > 0 && (
+          {stallControls && upcomingOff.length > 0 && (
             <div className="border-t border-cream/60 pt-3">
               <div className="text-[12px] font-bold text-ink/70">Your upcoming days off</div>
               <ul className="mt-2 flex flex-wrap gap-1.5">
