@@ -204,3 +204,18 @@ create table if not exists sessions (
   data       jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+-- Mobile-app push tokens (Expo). Unlike the jsonb stores above, token / user /
+-- role are real columns so a booking event can look up who to notify. One row
+-- per device token; re-registering a token from another account (a shared
+-- phone) overwrites its owner. The app code tolerates this table being absent.
+create table if not exists push_tokens (
+  token       text primary key,              -- "ExponentPushToken[xxxx]"
+  user_id     text not null,                 -- users.id
+  role        text not null,                 -- customer | vendor | partner
+  app         text not null,                 -- "bhojpatra" | "bhojpatra-partner"
+  platform    text not null,                 -- android | ios
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists push_tokens_user_idx on push_tokens (user_id);
