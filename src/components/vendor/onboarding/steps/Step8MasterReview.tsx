@@ -15,10 +15,31 @@ import { PACKAGING_STYLES } from "../builders/baina/Step7CPackaging";
 import { DietMark, FlowFooter, StepHeading } from "../ui";
 import { SHOW_COVERAGE_CITIES_FIELD, SHOW_CUISINES_FIELD } from "@/lib/vendorDashboardFlags";
 import type { RecognitionBadgeKey } from "@/lib/vendorMenus";
+import { maskAccountNumber } from "@/lib/payoutAccount";
+import { sellsFood } from "@/lib/vendorListingRules";
+
+/** "annapurna@okhdfcbank" → "an•••@okhdfcbank" — the review shows which UPI
+ *  ID is on file without printing it in full. */
+function maskUpi(id: string): string {
+  const [name, handle] = id.split("@");
+  if (!handle) return `${id.slice(0, 2)}•••`;
+  return `${name.slice(0, 2)}•••@${handle}`;
+}
+
+const DOC_NAMES: Record<string, string> = {
+  gst: "GST Certificate",
+  pan: "PAN Card",
+  aadhaar: "Aadhaar Card",
+  fssai: "FSSAI Licence",
+  cheque: "Cancelled Cheque",
+  upiQr: "UPI QR Code",
+};
+
+const last4 = (v: string) => (v.length > 4 ? `•••• ${v.slice(-4)}` : v);
 
 /** Where an "Edit ✎" link should land. */
 export type ReviewJump =
-  | { step: "details" | "offerings" }
+  | { step: "details" | "kyc" | "offerings" }
   | { step: "catering"; section: string }
   | { step: "stall"; section: string }
   | { step: "baina"; section: string }
@@ -309,6 +330,58 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
           </div>
         </Section>
 
+        {/* 1b. KYC, GST & payout — masked: only enough to spot a typo. */}
+        <Section icon="🪪" title="KYC, GST & Payout" edit="Edit KYC ✎" onEdit={() => onEdit({ step: "kyc" })}>
+          <div className="form-grid-2">
+            <div>
+              <p style={LBL}>GSTIN</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>{data.gstNumber || "Not GST-registered"}</p>
+            </div>
+            <div>
+              <p style={LBL}>GST you charge on food</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>
+                {data.gstRate === undefined ? "Not chosen" : data.gstRate === 0 ? "No GST" : `${data.gstRate}%`}
+              </p>
+            </div>
+            <div>
+              <p style={LBL}>PAN</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>{data.panNumber ? last4(data.panNumber) : "—"}</p>
+            </div>
+            <div>
+              <p style={LBL}>Owner&apos;s Aadhaar</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>{data.aadhaarNumber ? last4(data.aadhaarNumber) : "—"}</p>
+            </div>
+            {(data.fssaiNumber || sellsFood(data.serviceCategories)) && (
+              <div>
+                <p style={LBL}>FSSAI Licence</p>
+                <p style={{ fontSize: 13, fontWeight: 700 }}>{data.fssaiNumber || "—"}</p>
+              </div>
+            )}
+            <div>
+              <p style={LBL}>Payout</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>
+                {data.payout.accountNumber
+                  ? `Bank A/c ${maskAccountNumber(data.payout.accountNumber)}${data.payout.ifsc ? ` · ${data.payout.ifsc}` : ""}`
+                  : data.payout.upiId
+                    ? `UPI ${maskUpi(data.payout.upiId)}`
+                    : data.documents.upiQr?.id
+                      ? "UPI QR code"
+                      : "Not added yet"}
+              </p>
+              {data.payout.accountNumber && data.payout.upiId && (
+                <p style={{ ...LBL, marginTop: 2 }}>Also UPI {maskUpi(data.payout.upiId)}</p>
+              )}
+            </div>
+          </div>
+          <p style={{ ...LBL, marginTop: 8 }}>
+            Documents uploaded:{" "}
+            {Object.entries(data.documents)
+              .filter(([, d]) => d.status === "done" && d.id)
+              .map(([k]) => DOC_NAMES[k] ?? k)
+              .join(", ") || "none"}
+          </p>
+        </Section>
+
         {/* 2. Feast Catering Review */}
         {hasFeast && (
           <Section icon="🍲" title={`Feast Booking: ${data.packageName}`} edit="Edit Feast ✎" onEdit={() => onEdit({ step: "catering", section: "5D" })}>
@@ -375,7 +448,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
             {/* Itemized Courses & Dishes */}
             <div className="review-subitem-group" style={{ marginTop: 12 }}>
-              <div className="review-subitem-title">Itemized Menu Courses ({totalDishes} Dishes Published)</div>
+              <div className="review-subitem-title">Itemized Menu Courses ({totalDishes} Dishes · published once approved)</div>
               {COURSES_INFO.map((c) => {
                 const items = data.menu.find((s) => s.categoryId === c.id)?.items || [];
                 return (
@@ -580,9 +653,14 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 <div key={b.name} style={{ marginBottom: 8, paddingBottom: 6, borderBottom: "1px solid var(--color-cream-10)" }}>
                   <div style={{ fontSize: 12, fontWeight: 700 }}>{b.name}</div>
                   <p style={{ fontSize: 11, color: "var(--color-black-60)" }}>{b.contents}</p>
-                  <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                  <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
                     <span className="review-pill">{b.sizeLabel || "½ kg"}: ₹{b.price}</span>
                     {b.price1kg ? <span className="review-pill">1 kg: ₹{b.price1kg}</span> : null}
+                    {(b.customSizes ?? []).map((cs) => (
+                      <span key={cs.label} className="review-pill">
+                        {cs.label}: ₹{cs.price}
+                      </span>
+                    ))}
                   </div>
                 </div>
               ))}

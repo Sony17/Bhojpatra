@@ -755,6 +755,7 @@ export default function VendorOnboarding() {
 
   const handleReviewEdit = (to: ReviewJump) => {
     if (to.step === "details") return goStep(1);
+    if (to.step === "kyc") return goStep(2);
     if (to.step === "offerings") return goStep(3);
     const idx = activeBranches.indexOf(to.step);
     if (idx === -1) return;
