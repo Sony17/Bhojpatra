@@ -31,6 +31,7 @@ export interface Step1Data {
   googlePlaceUrl?: string;
   /** Brand logo for the storefront hero. */
   logo?: string;
+  /** The submitted application id, when there is one. */
   accountId?: string;
   /** Storefront cover photo (catalog card + detail hero). Upload or https link. */
   image?: string;
@@ -228,7 +229,7 @@ export default function Step1IdentityOps({
               </div>
               {data.accountId && (
                 <span style={{ fontSize: 11.5, color: "var(--color-black-60)" }}>
-                  {t("Account ID:", "खाता ID:")} <strong>{data.accountId}</strong>
+                  {t("Application ID:", "आवेदन ID:")} <strong>{data.accountId}</strong>
                 </span>
               )}
             </div>

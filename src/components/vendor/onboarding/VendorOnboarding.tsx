@@ -858,10 +858,6 @@ export default function VendorOnboarding() {
     );
   }
 
-  const vendorId = formData.existingVendorId
-    ? `VEN-${formData.existingVendorId.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase()}`
-    : "VEN-PENDING";
-
   const builderTag = (() => {
     if (currentStep !== 4) return "Onboarding";
     if (currentBranch === "catering") return ["5E", "5F", "5G", "5H"].includes(catSection) ? "Feast Extras" : "Feast Builder";
@@ -945,9 +941,8 @@ export default function VendorOnboarding() {
             googlePlaceUrl: formData.googlePlaceUrl,
             logo: formData.logo,
             image: formData.image,
-            accountId: formData.existingVendorId
-              ? `VND-${formData.existingVendorId.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase()}`
-              : undefined,
+            // The real application id once there is one — never a made-up code.
+            accountId: application?.id,
           }}
           onChange={(patch) =>
             setFormData((prev) => ({ ...prev, ...patch, city: FIXED_PRIMARY_KITCHEN_CITY }))
@@ -1093,7 +1088,10 @@ export default function VendorOnboarding() {
       )}
 
       {currentStep === 6 && (
-        <Step9Complete vendorId={vendorId} onPreview={() => setPreviewOpen(true)} onBack={() => goStep(5)} />
+        <Step9Complete
+          vendorId={formData.existingVendorId}
+          applicationId={application?.id}
+          onPreview={() => setPreviewOpen(true)} onBack={() => goStep(5)} />
       )}
 
       <StorefrontPreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} data={formData} />
