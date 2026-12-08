@@ -43,6 +43,7 @@ import {
   type VenueSpaceOption,
 } from "@/lib/venues";
 import { WHATSAPP_NUMBER } from "@/lib/referral";
+import { normalisePaymentSettings } from "@/lib/paymentSettingsClient";
 import DatePicker from "@/components/DatePicker";
 import { downloadInvoice, type InvoiceData } from "@/lib/invoice";
 import {
@@ -378,28 +379,37 @@ function VenueBooking({
   // Razorpay gateway configured (publishable key on the payment settings) —
   // then "Pay Online" runs Razorpay Checkout and is the default method.
   const [gatewayOn, setGatewayOn] = useState(false);
+  // A real, admin-saved UPI ID — never the DEFAULT_MERCHANT placeholder. The
+  // manual UPI ID / QR options are offered only when there is one.
+  const [manualOn, setManualOn] = useState(false);
 
   // Pull the live merchant VPA (admin-configurable); fall back to the default.
   useEffect(() => {
     let active = true;
     fetch("/api/admin/payment-settings")
       .then((r) => (r.ok ? r.json() : null))
-      .then((cfg) => {
-        if (active && cfg && typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
-          setGatewayOn(true);
-          // Razorpay becomes the default, but the manual UPI ID / QR options
-          // stay on offer beside it (owner's decision, 2026-12-08).
-          setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
-        }
-        if (active && cfg && typeof cfg.vpa === "string") {
-          setMerchant({
-            vpa: cfg.vpa,
-            payeeName: cfg.payeeName ?? DEFAULT_MERCHANT.payeeName,
-            qrImage: typeof cfg.qrImage === "string" ? cfg.qrImage : undefined,
-          });
+      .then((raw) => {
+        if (!active || !raw) return;
+        const cfg = normalisePaymentSettings(raw);
+        const gateway = Boolean(cfg.razorpayKeyId);
+        setGatewayOn(gateway);
+        // Razorpay becomes the default, but the manual UPI ID / QR options
+        // stay on offer beside it (owner's decision, 2026-12-08) — only
+        // against a real saved UPI ID, never the placeholder.
+        if (cfg.vpa) {
+          setManualOn(true);
+          setMerchant({ vpa: cfg.vpa, payeeName: cfg.payeeName, qrImage: cfg.qrImage });
+          if (gateway) setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
+        } else {
+          setPayMethod((m) =>
+            m === "UPI" || m === "QR" ? (gateway ? "Razorpay" : "Connect") : m,
+          );
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Settings unreachable: no UPI ID to show, so book now / pay later.
+        if (active) setPayMethod((m) => (m === "UPI" || m === "QR" ? "Connect" : m));
+      });
     return () => {
       active = false;
     };
@@ -780,6 +790,7 @@ function VenueBooking({
               paying={paying}
               onMarkPaid={markPaid}
               gatewayOn={gatewayOn}
+              manualOn={manualOn}
               onPayOnline={() => void payViaRazorpay()}
               payError={payError}
               confirming={confirming}
@@ -1997,6 +2008,7 @@ function PaymentPanel({
   paying,
   onMarkPaid,
   gatewayOn,
+  manualOn,
   onPayOnline,
   payError,
   confirming,
@@ -2021,6 +2033,7 @@ function PaymentPanel({
   paying: boolean;
   onMarkPaid: () => void;
   gatewayOn: boolean;
+  manualOn: boolean;
   onPayOnline: () => void;
   payError: string;
   confirming: boolean;
@@ -2036,7 +2049,9 @@ function PaymentPanel({
   return (
     <div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        {ORDER_PAYMENT_METHODS.filter((m) => gatewayOn || m !== "Razorpay").map((m) => (
+        {ORDER_PAYMENT_METHODS.filter(
+          (m) => (gatewayOn || m !== "Razorpay") && (manualOn || (m !== "UPI" && m !== "QR")),
+        ).map((m) => (
           <button
             key={m}
             type="button"
