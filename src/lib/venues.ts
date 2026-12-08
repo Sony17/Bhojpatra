@@ -588,8 +588,19 @@ export function mergeVenues(registered: BookableVenue[]): BookableVenue[] {
  */
 const venueCache = new Map<string, BookableVenue>();
 
+/**
+ * Browser-only. On the server this module is shared by every request the
+ * process serves, so `/venues` SSR (VenueExplorer seeds its state through
+ * `rememberVenues`) used to fill it — and a later `/venues/[id]` SSR on the same
+ * instance then rendered the full venue while the freshly loaded browser, cache
+ * empty, rendered the skeleton: React hydration error #418. It also served one
+ * request's venue data to the next. The server must always start from nothing.
+ */
+const canCache = typeof window !== "undefined";
+
 /** Remember venues fetched by any surface so a later lookup is instant. */
 export function rememberVenues(list: BookableVenue[]): void {
+  if (!canCache) return;
   for (const v of list) venueCache.set(v.id, v);
 }
 
@@ -599,7 +610,7 @@ export function rememberVenues(list: BookableVenue[]): void {
  * nothing and the caller must wait for `fetchVenueById`.
  */
 export function cachedVenue(id: string): BookableVenue | undefined {
-  return venueCache.get(id) ?? publicSampleVenues.find((v) => v.id === id);
+  return (canCache ? venueCache.get(id) : undefined) ?? publicSampleVenues.find((v) => v.id === id);
 }
 
 /** Fetch every owner-registered venue (empty on any failure — seed still shows). */
@@ -636,7 +647,7 @@ export async function fetchVenueById(id: string): Promise<BookableVenue | null> 
       const data = (await res.json()) as { venue?: VenueRecord | null };
       if (data.venue) {
         const venue = recordToBookable(data.venue);
-        venueCache.set(venue.id, venue);
+        if (canCache) venueCache.set(venue.id, venue);
         return venue;
       }
     }
