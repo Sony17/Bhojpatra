@@ -1791,12 +1791,13 @@ export default function StallBookingWizard({
     [step, openCartToast],
   );
 
-  const goNext = () =>
-    setStep((s) => {
-      const next = Math.min(TOTAL_STEPS, s + 1);
-      if (next === TOTAL_STEPS && s !== TOTAL_STEPS) openCartToast();
-      return next;
-    });
+  // The toast fires here, not inside the setStep updater: updaters must be
+  // pure (it updated ToastProvider mid-render and doubled under StrictMode).
+  const goNext = () => {
+    const next = Math.min(TOTAL_STEPS, step + 1);
+    if (next === TOTAL_STEPS && step !== TOTAL_STEPS) openCartToast();
+    setStep(next);
+  };
   // Continue never greys out: a tap with something still missing opens the
   // "Before you continue" popup instead of moving on.
   const [blockersOpen, setBlockersOpen] = useState(false);
@@ -4266,9 +4267,13 @@ function StepStallConfirm({
         stage={stage}
         afterCoupon={<div className="mt-1 xl:hidden">{summary}</div>}
         onProceed={() => {
-          stallToast(
-            t("Proceeding to payment…", "भुगतान की ओर बढ़ रहे हैं…"),
-          );
+          // Signed out, "pay" opens the login gate, not payment — so don't
+          // announce payment over the sign-in form.
+          if (sessionStatus) {
+            stallToast(
+              t("Proceeding to payment…", "भुगतान की ओर बढ़ रहे हैं…"),
+            );
+          }
           goStage("pay");
         }}
         paySummary={paySummary}
@@ -4431,15 +4436,33 @@ function BookingSummary({
         {discount > 0 && <SummaryRow label={t("Discount", "छूट")} value={`- ${money(discount)}`} />}
         <SummaryRow label={gstLine} value={money(gst)} />
       </div>
+      {/* Per-plate leads — the all-in plate rate is the headline and the
+          lump-sum grand total demotes to the small line under it. With no
+          head-count there's no plate rate, so the total stays the headline. */}
       <div className="mt-auto bg-cream/35 px-2.5 py-2 sm:px-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3">
-          <span className="text-[13px] font-semibold text-ink sm:text-base">{t("Grand total", "कुल राशि")}</span>
-          <span className="text-lg font-bold text-maroon sm:text-xl">{money(grandTotal)}</span>
-        </div>
-        {guests > 0 && grandTotal > 0 && (
-          <p className="mt-0.5 text-right text-xs text-ink/70">
-            ≈ {money(perPlateCost(grandTotal, guests))} / {t("plate", "प्लेट")} ({t("all-in", "सब मिलाकर")})
-          </p>
+        {guests > 0 && grandTotal > 0 ? (
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="text-[13px] font-semibold text-ink sm:text-base">
+                {t("Per plate (all-in)", "प्रति प्लेट (सब मिलाकर)")}
+              </span>
+              <span className="text-lg font-bold text-maroon sm:text-xl">
+                ≈ {money(perPlateCost(grandTotal, guests))}
+                <span className="text-xs font-medium"> / {t("plate", "प्लेट")}</span>
+              </span>
+            </div>
+            <p className="mt-0.5 text-right text-xs text-ink/70">
+              {t(
+                `Grand total ${money(grandTotal)} for ${inr.format(guests)} guests`,
+                `कुल राशि ${money(grandTotal)} — ${inr.format(guests)} मेहमान`,
+              )}
+            </p>
+          </>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <span className="text-[13px] font-semibold text-ink sm:text-base">{t("Grand total", "कुल राशि")}</span>
+            <span className="text-lg font-bold text-maroon sm:text-xl">{money(grandTotal)}</span>
+          </div>
         )}
       </div>
     </div>
@@ -4600,25 +4623,33 @@ function StallSummary({
         <SummaryRow label={gstLine} value={money(gst)} />
       </div>
 
-      <div className={(expanded ? "ml-9 mt-1 pt-1.5 sm:ml-12 " : "mt-2 pt-3 ") + "flex items-center justify-between border-t border-cream-3"}>
-        <span className="text-base font-semibold leading-tight text-ink">
-          {t("Grand total", "कुल राशि")}
-          {/* The cart's copy tucks the all-in per-plate under the label. */}
-          {expanded && guests > 0 && grandTotal > 0 && (
-            <span className="block text-[11px] font-normal text-ink/70">
-              ≈ {money(perPlateCost(grandTotal, guests))} / {t("plate", "प्लेट")} ({t("all-in", "सब मिलाकर")})
+      {/* Per-plate leads (big, maroon); the lump-sum grand total is the
+          small sub-line. No head-count → no plate rate, so the total leads. */}
+      {guests > 0 && grandTotal > 0 ? (
+        <div className={(expanded ? "ml-9 mt-1 pt-1.5 sm:ml-12 " : "mt-2 pt-3 ") + "border-t border-cream-3"}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-base font-semibold leading-tight text-ink">
+              {t("Per plate (all-in)", "प्रति प्लेट (सब मिलाकर)")}
             </span>
-          )}
-        </span>
-        <span className="text-xl font-bold text-maroon">
-          {money(grandTotal)}
-        </span>
-      </div>
-      {!expanded && guests > 0 && grandTotal > 0 && (
-        <p className="mt-1 text-right text-xs text-ink/70">
-          ≈ {money(perPlateCost(grandTotal, guests))} / {t("plate", "प्लेट")} (
-          {t("all-in", "सब मिलाकर")})
-        </p>
+            <span className="text-xl font-bold text-maroon">
+              ≈ {money(perPlateCost(grandTotal, guests))}
+              <span className="text-sm font-medium"> / {t("plate", "प्लेट")}</span>
+            </span>
+          </div>
+          <p className="mt-0.5 text-right text-xs text-ink/70">
+            {t(
+              `Grand total ${money(grandTotal)} for ${inr.format(guests)} guests`,
+              `कुल राशि ${money(grandTotal)} — ${inr.format(guests)} मेहमान`,
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className={(expanded ? "ml-9 mt-1 pt-1.5 sm:ml-12 " : "mt-2 pt-3 ") + "flex items-center justify-between border-t border-cream-3"}>
+          <span className="text-base font-semibold leading-tight text-ink">
+            {t("Grand total", "कुल राशि")}
+          </span>
+          <span className="text-xl font-bold text-maroon">{money(grandTotal)}</span>
+        </div>
       )}
       </div>
     </div>

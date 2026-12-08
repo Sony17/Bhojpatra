@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 import { useLang } from "@/lib/i18n";
 import { useBookingBarDock } from "@/lib/bookingBar";
@@ -64,6 +65,7 @@ import {
   packageCategoryItems,
   isLiveStallCategory,
   packageLeadDays,
+  packageBasePerPlate,
   DEFAULT_VENDOR_LEAD_DAYS,
   vendorLeadDays,
   vendorListings,
@@ -1539,10 +1541,41 @@ export default function BookingWizard() {
   // would silently rewrite a headcount the guest *did* choose — a Hero search
   // for 100 guests landed on /book showing 150, quoting a bigger order than was
   // asked for. An unchosen tier must not overrule an explicit guest count.
-  useEffect(() => {
-    if (!packageChosen) return;
-    setGuests((g) => Math.max(paxMin, Math.min(paxMax, g)));
-  }, [paxMin, paxMax, packageChosen]);
+  //
+  // The clamp is never silent: when it moves the headcount, say so ("Gold
+  // starts at 150 guests — we've set 150") until the guest changes it again.
+  // Adjusted during render (React's "adjust state on prop change" pattern)
+  // rather than in an effect, keyed on the chosen tier's range.
+  const paxRangeKey = packageChosen ? `${paxMin}-${paxMax}` : "";
+  const [paxClampedFor, setPaxClampedFor] = useState(paxRangeKey);
+  const [paxNotice, setPaxNotice] = useState<{ text: string; guests: number } | null>(null);
+  if (paxRangeKey !== paxClampedFor) {
+    setPaxClampedFor(paxRangeKey);
+    const next = Math.max(paxMin, Math.min(paxMax, guests));
+    if (packageChosen && next !== guests) {
+      setGuests(next);
+      const name = selectedPackage
+        ? lang === "hi"
+          ? selectedPackage.nameHi
+          : selectedPackage.name
+        : "";
+      const fmt = next.toLocaleString("en-IN");
+      setPaxNotice({
+        guests: next,
+        text:
+          next > guests
+            ? t(
+                `${name} starts at ${fmt} guests — we've set ${fmt}.`,
+                `${name} ${fmt} मेहमानों से शुरू होता है — हमने ${fmt} कर दिया है।`,
+              )
+            : t(
+                `${name} goes up to ${fmt} guests — we've set ${fmt}.`,
+                `${name} में अधिकतम ${fmt} मेहमान — हमने ${fmt} कर दिया है।`,
+              ),
+      });
+    }
+  }
+  const paxNoticeText = paxNotice && paxNotice.guests === guests ? paxNotice.text : "";
 
   // The courses as billed: each active course's chosen vendors still on its
   // roster, at the band rate (`onBand`). The SAME shape the order POST sends
@@ -2786,6 +2819,15 @@ export default function BookingWizard() {
           </div>
           {/* Builder — below the combined card on mobile, right column on desktop. */}
           <div className="order-3 w-full min-w-0 lg:order-none lg:col-start-2 lg:row-start-2">
+            {paxNoticeText && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mb-4 rounded-2xl border border-maroon/30 bg-cream-2/60 px-4 py-3 text-sm font-medium text-ink"
+              >
+                {paxNoticeText}
+              </p>
+            )}
             {caterer && !singleStall && (
               <div
                 role="status"
@@ -3757,11 +3799,16 @@ function StepPackage({
           price: formatTierPrice(meta.price),
         }
       : tier;
+    // The card's price is the base the server bills this tier at
+    // (`packageBasePerPlate`, priced in lib/orderPricing) — never the admin
+    // "from" text — so the card, the "Your package" line and the charge agree.
+    const billedBase = packageBasePerPlate[tier.id] ?? 0;
+    const priced = billedBase > 0 ? { ...display, price: money(billedBase) } : display;
     const lead = packageLeadDays[tier.id] ?? 0;
     const band = PACKAGE_VENDOR_TIERS[tier.id]?.[0];
     const rate = band ? (catererRates?.[band] ?? 0) : 0;
     return {
-      tier: rate > 0 ? { ...display, price: money(rate) } : display,
+      tier: rate > 0 ? { ...priced, price: money(rate) } : priced,
       tooSoon: !packageAvailable(tier.id, eventDate),
       lead,
       unlock: formatEventDate(isoAfterDays(lead)),
@@ -4217,6 +4264,39 @@ function StepMenu({
   // Everything the collapsed row stands in for — the whole unpicked roster, not
   // just the capped shortlist, so the count doesn't undersell what's behind it.
   const otherCount = cat.vendors.length - selectedVendors.length;
+  // Empty roster copy. A typed query that matched nothing echoes the query;
+  // with no query the course simply has no (other) caterer in this city yet —
+  // never `We couldn't find ""`. That case offers a way to ask us instead.
+  const rosterEmpty = vSearchQuery ? (
+    <p className="py-8 text-center text-sm font-medium text-ink-soft">
+      {t(
+        `We couldn't find "${vendorSearch.trim()}" here — try another name or dish.`,
+        `"${vendorSearch.trim()}" यहाँ नहीं मिला — कोई और नाम या डिश आज़माएँ।`,
+      )}
+    </p>
+  ) : (
+    <div className="py-6 text-center text-sm text-ink-soft">
+      <p className="font-medium">
+        {selectedVendors.length > 0
+          ? t(
+              "No other caterer serves this course in your city yet.",
+              "आपके शहर में इस कोर्स के लिए अभी कोई और कैटरर नहीं है।",
+            )
+          : t(
+              "No caterer serves this course in your city yet — try another course, or ask us to arrange one.",
+              "आपके शहर में अभी कोई कैटरर यह कोर्स नहीं परोसता — कोई और कोर्स चुनें, या हमसे इंतज़ाम करवाएँ।",
+            )}
+      </p>
+      {selectedVendors.length === 0 && (
+        <Link
+          href="/contact"
+          className="mt-2 inline-block font-semibold text-maroon underline underline-offset-2"
+        >
+          {t("Ask us to arrange one", "हमसे इंतज़ाम करवाएँ")}
+        </Link>
+      )}
+    </div>
+  );
   // With nothing picked the roster is the step. After the first pick it folds
   // into one row, and only a deliberate tap (or an active search) reopens it.
   const othersOpen =
@@ -4738,12 +4818,7 @@ function StepMenu({
           The horizontal cards below are kept untouched for tablet / desktop. */}
       <div className="mt-3 sm:hidden">
         {rosterVendors.length === 0 ? (
-          <p className="py-8 text-center text-sm font-medium text-ink-soft">
-            {t(
-              `We couldn't find "${vendorSearch}" here — try another name or dish.`,
-              `"${vendorSearch}" यहाँ नहीं मिला — कोई और नाम या डिश आज़माएँ।`,
-            )}
-          </p>
+          rosterEmpty
         ) : (
           <ul className="flex flex-col gap-2.5">
             {rosterVendors.map((v) => {
@@ -4868,12 +4943,7 @@ function StepMenu({
       </div>
       <div className="relative mt-3 hidden sm:block">
       {rosterVendors.length === 0 ? (
-        <p className="py-8 text-center text-sm font-medium text-ink-soft">
-          {t(
-            `We couldn't find "${vendorSearch}" here — try another name or dish.`,
-            `"${vendorSearch}" यहाँ नहीं मिला — कोई और नाम या डिश आज़माएँ।`,
-          )}
-        </p>
+        rosterEmpty
       ) : (
       <div
         ref={vendorScrollRef}

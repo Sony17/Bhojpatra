@@ -8,6 +8,7 @@ import type { SellerDetails } from "@/lib/sellerDetails";
 import { coupons, type Coupon } from "@/lib/data";
 import { inr, money, perPlateCost } from "@/lib/money";
 import { ADVANCE_RATE } from "@/lib/bookingPricing";
+import { useBookingBarDock } from "@/lib/bookingBar";
 import { type OrderPaymentMethod } from "@/lib/orderPayment";
 
 /* ─── Checkout panel ──────────────────────────────────────────────────────
@@ -152,6 +153,27 @@ export default function CheckoutPanel({
   // Opened by "Edit" — reveals every field so a guest can book under a
   // different name, address or number than the one on their account.
   const [editingContact, setEditingContact] = useState(false);
+  // The cart's Proceed docks to the bottom on phones (like every wizard step's
+  // Continue) and is published as the booking bar, so toasts ("Opening your
+  // cart.") lift above it instead of covering it.
+  const cartDockRef = useBookingBarDock<HTMLDivElement>();
+  const proceedButton = (layout: string) => (
+    <button
+      type="button"
+      onClick={onProceed}
+      disabled={Boolean(blocker)}
+      className={
+        layout +
+        " w-full items-center justify-between rounded-2xl bg-maroon px-5 py-3 text-base font-semibold text-cream shadow-brand transition hover:bg-maroon/90 disabled:opacity-60"
+      }
+    >
+      <span aria-hidden="true" className="w-5" />
+      {t("Proceed to payment", "भुगतान के लिए आगे बढ़ें")}
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </button>
+  );
   // On the split cart the referral field folds behind one line until wanted.
   const [referralOpen, setReferralOpen] = useState(false);
   // …and the coupon field behind one row with the best offer as a chip.
@@ -759,25 +781,22 @@ export default function CheckoutPanel({
             {blocker}
           </p>
         )}
-        <button
-          type="button"
-          onClick={onProceed}
-          disabled={Boolean(blocker)}
-          className="mt-2 flex w-full items-center justify-between rounded-2xl bg-maroon px-5 py-3 text-base font-semibold text-cream shadow-brand transition hover:bg-maroon/90 disabled:opacity-60"
-        >
-          <span aria-hidden="true" className="w-5" />
-          {t("Proceed to payment", "भुगतान के लिए आगे बढ़ें")}
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12h14M13 6l6 6-6 6" />
-          </svg>
-        </button>
+        {proceedButton("mt-2 hidden md:flex")}
+        <div ref={cartDockRef} className="app-sticky-cta md:hidden">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-maroon/10 bg-white/96 p-2 shadow-pop-up backdrop-blur-xl">
+            {proceedButton("flex")}
+          </div>
+        </div>
       </>
     )}
 
     {showPay && (
     <>
+    {/* Side by side only from `sm` up: on phones (360–430px) two ~170px
+        columns truncated the venue field and squeezed the summary rows, so
+        the contact card and booking summary stack there. */}
     {stage === "pay" && (
-      <div className="mt-3 grid grid-cols-2 items-stretch gap-2 sm:gap-3">
+      <div className="mt-3 grid grid-cols-1 items-stretch gap-2 sm:grid-cols-2 sm:gap-3">
         {contactCard}
         {paySummary}
       </div>

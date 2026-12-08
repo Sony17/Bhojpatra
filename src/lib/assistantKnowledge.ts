@@ -15,9 +15,9 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["price", "cost", "plate", "package", "budget", "rate", "charge", "fee", "कीमत", "पैकेज", "रेट", "प्लेट"],
     answer:
-      "Our per-plate packages:\n• Silver — ₹799\n• Gold — ₹1299 (most popular)\n• Platinum — ₹1999\n\nEvery package is fully customizable to your menu and guest count.",
+      "Our per-plate packages:\n• Silver — ₹799\n• Gold — ₹1199 (most popular)\n• Platinum — ₹1599\n\nEvery package is fully customizable to your menu and guest count.",
     answerHi:
-      "हमारे प्रति-प्लेट पैकेज:\n• सिल्वर — ₹799\n• गोल्ड — ₹1299 (सबसे लोकप्रिय)\n• प्लैटिनम — ₹1999\n\nहर पैकेज आपके मेन्यू और मेहमानों की संख्या के अनुसार पूरी तरह कस्टमाइज़ किया जा सकता है।",
+      "हमारे प्रति-प्लेट पैकेज:\n• सिल्वर — ₹799\n• गोल्ड — ₹1199 (सबसे लोकप्रिय)\n• प्लैटिनम — ₹1599\n\nहर पैकेज आपके मेन्यू और मेहमानों की संख्या के अनुसार पूरी तरह कस्टमाइज़ किया जा सकता है।",
   },
   {
     keywords: ["city", "cities", "location", "where", "area", "serve", "available", "near", "शहर", "लोकेशन", "कहाँ", "कहां"],

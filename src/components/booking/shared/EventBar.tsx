@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Drawer } from "@/components/ui";
 import ThemedSelect from "@/components/ThemedSelect";
@@ -310,21 +310,62 @@ export default function EventBar({
   // While typing we only push *in-range* values up to the parent, so a partial
   // entry like "2" (below the 150 minimum) isn't snapped up mid-keystroke — it's
   // held in the text buffer and only clamped into range when the field blurs.
+  // An out-of-range count is never corrected silently: while typing the field
+  // says what the range is, and if blur pulls the count back into range it says
+  // what it was set to (announced via role="alert").
+  const [guestsSnapNote, setGuestsSnapNote] = useState("");
+  const guestsHintId = useId();
+  const rangeLabel = `${inr.format(paxMin)}–${inr.format(paxMax)}`;
+  const typedGuests = Math.round(Number(guestsText));
+  const guestsOutOfRange =
+    guestsText !== "" &&
+    Number.isFinite(typedGuests) &&
+    typedGuests > 0 &&
+    (typedGuests < paxMin || typedGuests > paxMax);
+  const guestsHint = guestsOutOfRange
+    ? typedGuests < paxMin
+      ? t(
+          `Minimum ${inr.format(paxMin)} guests (${rangeLabel}).`,
+          `कम से कम ${inr.format(paxMin)} मेहमान (${rangeLabel})।`,
+        )
+      : t(
+          `Maximum ${inr.format(paxMax)} guests (${rangeLabel}).`,
+          `अधिकतम ${inr.format(paxMax)} मेहमान (${rangeLabel})।`,
+        )
+    : guestsSnapNote;
   const commitGuestsText = (raw: string) => {
     // Keep digits only and drop any leading zero(s) so the field never shows a
     // stray "0" in front of the count (e.g. "0150" → "150", "0" → "0").
     const cleaned = raw.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
     setGuestsText(cleaned);
+    setGuestsSnapNote("");
     const n = Math.round(Number(cleaned));
     if (Number.isFinite(n) && n >= paxMin && n <= paxMax) setGuests(n);
   };
   const blurGuests = () => {
     const n = Math.round(Number(guestsText.replace(/[^0-9]/g, "")));
     const next = !Number.isFinite(n) || n <= 0 ? guests : clampGuests(n);
+    if (Number.isFinite(n) && n > 0 && next !== n) {
+      const fmt = inr.format(next);
+      setGuestsSnapNote(
+        n < paxMin
+          ? t(
+              `Minimum ${fmt} guests — we've set ${fmt}.`,
+              `कम से कम ${fmt} मेहमान — हमने ${fmt} कर दिया है।`,
+            )
+          : t(
+              `Maximum ${fmt} guests — we've set ${fmt}.`,
+              `अधिकतम ${fmt} मेहमान — हमने ${fmt} कर दिया है।`,
+            ),
+      );
+    }
     setGuests(next);
     setGuestsText(String(next));
   };
-  const stepGuests = (delta: number) => setGuests(clampGuests(guests + delta));
+  const stepGuests = (delta: number) => {
+    setGuestsSnapNote("");
+    setGuests(clampGuests(guests + delta));
+  };
 
   // `nonVegGuests` arrives already derived from the preference + the guest's
   // dialled-in mix (see `resolveNonVeg`) — a split edit writes both halves of
@@ -663,6 +704,8 @@ export default function EventBar({
                 onChange={(e) => commitGuestsText(e.target.value)}
                 onBlur={blurGuests}
                 aria-label={t("Number of guests", "मेहमानों की संख्या")}
+                aria-invalid={guestsOutOfRange || undefined}
+                aria-describedby={guestsHint ? guestsHintId : undefined}
                 className={"h-full w-full min-w-0 bg-transparent text-center text-sm font-bold tabular-nums" + (mini ? " lg:text-[12.5px]" : "") + " text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"}
               />
               <button
@@ -675,6 +718,14 @@ export default function EventBar({
                 +
               </button>
             </div>
+            <p
+              id={guestsHintId}
+              role="alert"
+              aria-live="assertive"
+              className={guestsHint ? "mt-1.5 text-xs font-medium text-maroon" : "sr-only"}
+            >
+              {guestsHint}
+            </p>
           </div>
         )}
 
