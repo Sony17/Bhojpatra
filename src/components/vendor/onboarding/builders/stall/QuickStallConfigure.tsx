@@ -75,7 +75,7 @@ export default function QuickStallConfigure({
   const currentName = current ? stallCategoryName(current) : "";
 
   const pricingMap = stallConfig.categoryPricing || {};
-  const pricing = pricingMap[current] || { fixedPerPlate: 0, minPaxGuarantee: 50 };
+  const pricing = pricingMap[current] || { fixedPerPlate: 0, minPaxGuarantee: 10 };
   const dishes = current ? stallDishes(stallConfig, menu, current) : [];
   const equipment = stallConfig.equipment || [];
   const equipmentRows = [...EQUIPMENT_OPTIONS, ...equipment.filter((e) => !EQUIPMENT_OPTIONS.includes(e))];
@@ -111,7 +111,7 @@ export default function QuickStallConfigure({
       commit({
         ...stallConfig,
         categories: [...selected, id],
-        categoryPricing: { ...pricingMap, [id]: pricingMap[id] || { fixedPerPlate: 0, minPaxGuarantee: 50 } },
+        categoryPricing: { ...pricingMap, [id]: pricingMap[id] || { fixedPerPlate: 0, minPaxGuarantee: 10 } },
       });
     }
     setActiveCat(id);

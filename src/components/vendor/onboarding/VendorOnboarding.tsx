@@ -206,7 +206,7 @@ export default function VendorOnboarding() {
     packageName: "",
     about: "",
     bestFor: [],
-    minPax: 50,
+    minPax: 10,
     maxCapacity: 0,
     leadHours: 48,
     image: undefined,

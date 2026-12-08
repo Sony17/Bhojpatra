@@ -181,9 +181,9 @@ test("claim-less (mobile) tier order: package floor at the caterer's GST", () =>
 });
 
 test("package guest ranges", () => {
-  assert.deepEqual(packageGuestRange("silver"), [50, 300]);
+  assert.deepEqual(packageGuestRange("silver"), [10, 300]);
   assert.deepEqual(packageGuestRange("gold"), [150, 10_000]);
-  assert.deepEqual(packageGuestRange("platinum"), [50, 50_000]);
+  assert.deepEqual(packageGuestRange("platinum"), [10, 50_000]);
 });
 
 test("venue: space prices × units + rooms + 18% GST", () => {
