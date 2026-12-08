@@ -286,6 +286,16 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           return;
         }
 
+        // Keep the mobile they just typed on the account (My Profile's
+        // phone), so checkout prefills it instead of asking again. Best
+        // effort: the account already exists, a failure here only means the
+        // number is asked for later.
+        await fetch("/api/auth/profile", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: mobile }),
+        }).catch(() => {});
+
         // The server set the auth cookie and (for a partner) persisted the
         // referral roles on the user record — refresh the session so the header
         // + dashboards pick up the signed-in user.

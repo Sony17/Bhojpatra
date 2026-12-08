@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Button, Textarea } from "@/components/ui";
+import { Button, Field, Input, Textarea } from "@/components/ui";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatCard from "@/components/admin/shared/StatCard";
 import SearchBar from "@/components/admin/shared/SearchBar";
@@ -23,6 +23,13 @@ import type {
   VerificationStatus,
 } from "@/lib/admin/types";
 import { needsReReview, RE_REVIEW } from "@/lib/admin/types";
+import { applicationDisplayId, vendorDisplayId } from "@/lib/vendorDisplayId";
+import {
+  MAX_COMMISSION_PERCENT,
+  commissionPercentError,
+  formatCommissionPercent,
+  parseCommissionPercent,
+} from "@/lib/vendorCommission";
 
 const PAGE_SIZE = 6;
 
@@ -59,6 +66,29 @@ export default function ApprovalsConsole() {
   const [toast, setToast] = useState<string | null>(null);
   /** Note to the vendor, required to reject / request changes. */
   const [reason, setReason] = useState("");
+  /** "Approve Vendor" is two clicks: the first arms this, the second (on a
+   *  separate "Yes, approve" button) approves — one mis-click can't publish. */
+  const [confirmApprove, setConfirmApprove] = useState(false);
+  /** Platform-default commission %, pre-filled into the review's Commission %
+   *  field. Null until loaded (or if the load failed — then the admin types it). */
+  const [defaultCommission, setDefaultCommission] = useState<number | null>(null);
+  /** The admin's edit of the Commission % field; null = untouched (shows the
+   *  vendor's saved % or the platform default). */
+  const [commissionDraft, setCommissionDraft] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/admin/vendor-commission-settings", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { defaultPercent?: number } | null) => {
+        const pct = parseCommissionPercent(data?.defaultPercent);
+        if (active && pct != null) setDefaultCommission(pct);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load submitted applications from the file-backed store on mount.
   useEffect(() => {
@@ -105,9 +135,30 @@ export default function ApprovalsConsole() {
     ? apps.find((a) => a.id === selectedId) ?? null
     : null;
 
+  // The Commission % field: the admin's edit, else the vendor's saved rate,
+  // else the platform default.
+  const commissionValue =
+    commissionDraft ??
+    (selected?.commissionPercent != null
+      ? String(selected.commissionPercent)
+      : defaultCommission != null
+        ? String(defaultCommission)
+        : "");
+  const commissionError = commissionPercentError(commissionValue);
+  const commissionDirty =
+    !!selected &&
+    !commissionError &&
+    parseCommissionPercent(commissionValue) !== (selected.commissionPercent ?? null);
+
   // Persist a review decision, applying it optimistically and rolling back if
   // the request fails so the UI never drifts from the store.
-  const persist = async (id: string, body: object, snapshot: VendorApplication[]) => {
+  const persist = async (
+    id: string,
+    body: object,
+    snapshot: VendorApplication[],
+    /** Shown only once the store has accepted the change. */
+    successMessage?: string,
+  ) => {
     try {
       const res = await fetch(`/api/vendors/applications/${id}`, {
         method: "PATCH",
@@ -126,6 +177,7 @@ export default function ApprovalsConsole() {
             prev.map((a) => (a.id === id ? { ...saved, offerSummary: a.offerSummary } : a)),
           );
         }
+        if (successMessage) setToast(successMessage);
         return;
       }
       // The store rejected the change — undo the optimistic update.
@@ -171,6 +223,13 @@ export default function ApprovalsConsole() {
     // price-derived default).
     const locked = next === "Verified" && current ? effectiveTiers(current) : [];
     const tiers = locked.length ? locked : undefined;
+    // Approval always records the commission % the admin confirmed.
+    const commissionPercent =
+      next === "Verified" ? parseCommissionPercent(commissionValue) : null;
+    if (next === "Verified" && commissionPercent == null) {
+      setToast(commissionError ?? "Enter the commission % before approving.");
+      return;
+    }
     setApps((prev) =>
       prev.map((a) =>
         a.id === id
@@ -180,6 +239,7 @@ export default function ApprovalsConsole() {
               changesRequested: next === "Rejected" ? opts.changesRequested : undefined,
               reviewReason: next === "Rejected" ? note : a.reviewReason,
               assignedTiers: tiers ?? a.assignedTiers,
+              commissionPercent: commissionPercent ?? a.commissionPercent,
               documents:
                 next === "Verified"
                   ? a.documents.map((d) =>
@@ -190,24 +250,29 @@ export default function ApprovalsConsole() {
           : a,
       ),
     );
-    setToast(
+    // Confirm the decision only after the server has saved it — an approval
+    // that is still in flight must not read as done.
+    const decided =
       next === "Verified"
         ? "Application approved"
         : opts.changesRequested
           ? "Changes requested from vendor"
-          : "Application rejected",
-    );
+          : "Application rejected";
+    setToast("Saving…");
     setReason("");
+    setCommissionDraft(null);
     void persist(
       id,
       {
         status: next,
         ...(tiers ? { tiers } : {}),
+        ...(commissionPercent != null ? { commissionPercent } : {}),
         ...(next === "Rejected"
           ? { reason: note, changesRequested: Boolean(opts.changesRequested) }
           : {}),
       },
       snapshot,
+      decided,
     );
   };
 
@@ -223,6 +288,20 @@ export default function ApprovalsConsole() {
     );
     setToast("Tiers updated");
     void persist(id, { tiers }, snapshot);
+  };
+
+  // Change an already-reviewed vendor's commission % without re-approving.
+  const saveCommission = (id: string) => {
+    const pct = parseCommissionPercent(commissionValue);
+    if (pct == null) {
+      setToast(commissionError ?? "Enter a valid commission %.");
+      return;
+    }
+    const snapshot = apps;
+    setApps((prev) => prev.map((a) => (a.id === id ? { ...a, commissionPercent: pct } : a)));
+    setCommissionDraft(null);
+    setToast(`Commission set to ${formatCommissionPercent(pct)}`);
+    void persist(id, { commissionPercent: pct }, snapshot);
   };
 
   const toggleTier = (id: string, t: VendorTier) => {
@@ -334,7 +413,11 @@ export default function ApprovalsConsole() {
         columns={columns}
         rows={result.data}
         getRowKey={(a) => a.id}
-        onRowClick={(a) => setSelectedId(a.id)}
+        onRowClick={(a) => {
+          setSelectedId(a.id);
+          setConfirmApprove(false);
+          setCommissionDraft(null);
+        }}
         minWidthClass="min-w-[680px]"
         empty={
           loading ? (
@@ -374,6 +457,8 @@ export default function ApprovalsConsole() {
         onClose={() => {
           setSelectedId(null);
           setReason("");
+          setConfirmApprove(false);
+          setCommissionDraft(null);
         }}
         title={selected ? selected.business : "Review application"}
         size="lg"
@@ -414,11 +499,45 @@ export default function ApprovalsConsole() {
                 >
                   Verify Changed Documents
                 </Button>
+              ) : confirmApprove ? (
+                <span key="approve-confirm" className="inline-flex flex-wrap items-center gap-2">
+                  <span role="alert" className="text-sm font-semibold text-ink">
+                    Approve {selected.business} at{" "}
+                    {formatCommissionPercent(parseCommissionPercent(commissionValue) ?? 0)} commission?
+                    Their listing goes live.
+                  </span>
+                  <Button
+                    key="approve-cancel"
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setConfirmApprove(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    key="approve-yes"
+                    type="button"
+                    variant="primary"
+                    onClick={() => {
+                      setConfirmApprove(false);
+                      setAppStatus(selected.id, "Verified");
+                    }}
+                  >
+                    Yes, approve
+                  </Button>
+                </span>
               ) : (
                 <Button
+                  key="approve-arm"
                   type="button"
                   variant="primary"
-                  onClick={() => setAppStatus(selected.id, "Verified")}
+                  onClick={() => {
+                    if (commissionError) {
+                      setToast(`Commission %: ${commissionError}`);
+                      return;
+                    }
+                    setConfirmApprove(true);
+                  }}
                   disabled={selected.status === "Verified"}
                 >
                   Approve Vendor
@@ -433,7 +552,17 @@ export default function ApprovalsConsole() {
             <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <TierBadges tiers={effectiveTiers(selected)} />
               <AppStatus app={selected} />
-              <span className="text-xs text-ink-soft">{selected.id}</span>
+              {selected.offerSummary?.vendorId && (
+                <span className="text-xs text-ink-soft">
+                  Vendor ID{" "}
+                  <span className="font-semibold text-ink">
+                    {vendorDisplayId(selected.offerSummary.vendorId)}
+                  </span>
+                </span>
+              )}
+              <span className="text-xs text-ink-soft">
+                Application ID {applicationDisplayId(selected.id)}
+              </span>
             </div>
 
             {needsReReview(selected) && (
@@ -501,6 +630,60 @@ export default function ApprovalsConsole() {
                     </label>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Bhojpatra commission — required to approve; pre-filled with the
+                vendor's saved % or the platform default. Admin-only. */}
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                Bhojpatra Commission
+              </p>
+              <p className="mb-3 text-sm text-ink-soft">
+                Kept from every booking this vendor gets (all services) before their payout.{" "}
+                {selected.commissionPercent != null
+                  ? `Saved: ${formatCommissionPercent(selected.commissionPercent)}.`
+                  : defaultCommission != null
+                    ? `Platform default: ${formatCommissionPercent(defaultCommission)}.`
+                    : "Couldn't load the platform default — enter the % yourself."}
+              </p>
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="w-40">
+                  <Field
+                    label="Commission %"
+                    htmlFor="review-commission"
+                    required
+                    error={commissionDraft !== null && commissionError ? commissionError : undefined}
+                  >
+                    <Input
+                      id="review-commission"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      max={MAX_COMMISSION_PERCENT}
+                      step={0.01}
+                      required
+                      value={commissionValue}
+                      error={commissionDraft !== null && !!commissionError}
+                      placeholder="e.g. 5"
+                      onChange={(e) => {
+                        setCommissionDraft(e.target.value);
+                        setConfirmApprove(false);
+                      }}
+                    />
+                  </Field>
+                </div>
+                {selected.status !== "Pending" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={!commissionDirty}
+                    onClick={() => saveCommission(selected.id)}
+                  >
+                    Save commission
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -645,6 +828,7 @@ const HISTORY_LABEL: Record<string, string> = {
   reopened: "Reopened",
   document: "Document reviewed",
   "gst-rate": "GST rate changed",
+  commission: "Commission changed",
 };
 
 const rateName = (r: number) => (r === 0 ? "No GST" : `${r}%`);
@@ -742,17 +926,28 @@ function OfferSummary({ app }: { app: VendorApplication }) {
           label="Feast menu"
           value={
             s.courses.length
-              ? s.courses.map((c) => `${c.name} (${c.dishes}, +₹${c.perPlate})`).join(" · ")
+              ? s.courses
+                  .map((c) => `${c.name} (${c.dishes} ${c.dishes === 1 ? "dish" : "dishes"}, +₹${c.perPlate})`)
+                  .join(" · ")
               : "—"
           }
         />
         <Detail
-          label="Stalls"
+          label="Single Stall menus"
           value={
             s.stalls.length
               ? s.stalls
                   .map((t) =>
-                    [t.name, t.perPlate ? `₹${t.perPlate}/plate` : null, t.minPax ? `min ${t.minPax}` : null]
+                    [
+                      t.name,
+                      t.perPlate ? `₹${t.perPlate}/plate` : null,
+                      t.minPax ? `min ${t.minPax}` : null,
+                      t.dishNames?.length
+                        ? `— ${t.dishNames.join(", ")}`
+                        : t.dishes === 0
+                          ? "— no dishes yet"
+                          : null,
+                    ]
                       .filter(Boolean)
                       .join(" "),
                   )
@@ -761,10 +956,15 @@ function OfferSummary({ app }: { app: VendorApplication }) {
           }
         />
         <Detail
+          label="Live counters"
+          value={s.counters ? `${s.counters} counter${s.counters === 1 ? "" : "s"}` : "—"}
+        />
+        <Detail label="Feast extras" value={s.feastExtras?.length ? s.feastExtras.join(", ") : "—"} />
+        <Detail
           label="Baina boxes"
           value={s.bainaBoxes.length ? s.bainaBoxes.map((b) => `${b.name} ₹${b.price}`).join(" · ") : "—"}
         />
-        <Detail label="Listing status" value={`${s.moderation}${s.counters ? ` · ${s.counters} counters` : ""}`} />
+        <Detail label="Listing status" value={s.moderation} />
         <Detail label="GST on food" value={gstSummary(s.gstRatePicked, s.gstRateBilled)} />
       </dl>
     </div>

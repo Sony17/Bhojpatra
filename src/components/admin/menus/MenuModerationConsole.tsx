@@ -26,6 +26,7 @@ import { Calendar, ShieldCheck, Close } from "@/components/admin/shared/icons";
 import { menuCategories } from "@/lib/data";
 import { PLATFORM_STALL_CATEGORIES } from "@/lib/stallTypes";
 import { dishReviewKey, type VendorContentReview } from "@/lib/contentReview";
+import { MODERATION_BUCKETS, moderationBucket, moderationCounts } from "@/lib/admin/menuModeration";
 import type {
   BadgeDecision,
   ModerationStatus,
@@ -124,11 +125,11 @@ const BADGE_LABEL: Record<RecognitionBadgeKey, string> = {
   heritage: "Heritage",
 };
 
+// Same buckets as the KPI tiles (`moderationBucket`), so a tile's number is
+// always the row count its filter shows.
 const STATUS_OPTIONS = [
   { label: "All Statuses", value: "All" },
-  { label: "Pending", value: "Pending" },
-  { label: "Approved", value: "Approved" },
-  { label: "Hidden", value: "Hidden" },
+  ...MODERATION_BUCKETS.map((b) => ({ label: b, value: b })),
 ];
 
 const CATEGORY_NAME = new Map(menuCategories.map((c) => [c.id, c.name]));
@@ -179,14 +180,7 @@ export default function MenuModerationConsole() {
     setPage(1);
   };
 
-  const counts = useMemo(
-    () => ({
-      pending: vendors.filter((v) => v.moderation === "Pending").length,
-      approved: vendors.filter((v) => v.moderation === "Approved").length,
-      hidden: vendors.filter((v) => v.moderation === "Hidden").length,
-    }),
-    [vendors],
-  );
+  const counts = useMemo(() => moderationCounts(vendors), [vendors]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -196,7 +190,7 @@ export default function MenuModerationConsole() {
         v.business.toLowerCase().includes(query) ||
         v.city.toLowerCase().includes(query) ||
         v.cuisines.some((c) => c.toLowerCase().includes(query));
-      return matchesQ && (status === "All" || v.moderation === status);
+      return matchesQ && (status === "All" || moderationBucket(v) === status);
     });
   }, [vendors, q, status]);
 
@@ -389,6 +383,7 @@ export default function MenuModerationConsole() {
         <div className="flex flex-wrap items-center gap-1.5">
           <ModerationBadge status={v.moderation} />
           {isLiveEdit(v) && <LiveEditTag />}
+          {moderationBucket(v) === "Awaiting KYC" && <AwaitingKycTag />}
         </div>
       ),
     },
@@ -408,10 +403,11 @@ export default function MenuModerationConsole() {
         subtitle="Review published vendor menus, dish photos and galleries. Hidden vendors disappear from every customer surface."
       />
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <StatCard icon={Calendar} label="Pending Review" value={String(counts.pending)} />
-        <StatCard icon={ShieldCheck} label="Approved" value={String(counts.approved)} />
-        <StatCard icon={Close} label="Hidden" value={String(counts.hidden)} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <StatCard icon={Calendar} label="Pending Review" value={String(counts["Pending Review"])} sub="KYC verified — ready to approve" />
+        <StatCard icon={Calendar} label="Awaiting KYC" value={String(counts["Awaiting KYC"])} sub="Approve in Vendors & KYC first" />
+        <StatCard icon={ShieldCheck} label="Approved" value={String(counts.Approved)} />
+        <StatCard icon={Close} label="Hidden" value={String(counts.Hidden)} />
       </div>
 
       {seeds && seeds.total > 0 && (
@@ -853,6 +849,15 @@ function Detail({ label, value }: { label: string; value: string }) {
 /** A pending edit to a listing that's already live (vs a brand-new vendor). */
 function isLiveEdit(v: Pick<ModerationVendor, "liveSnapshot" | "moderation">): boolean {
   return v.liveSnapshot && v.moderation === "Pending";
+}
+
+/** A pending menu whose KYC isn't verified yet — not approvable here. */
+function AwaitingKycTag() {
+  return (
+    <span className="inline-flex items-center rounded-full bg-cream-2 px-2.5 py-0.5 text-xs font-semibold text-ink">
+      Awaiting KYC
+    </span>
+  );
 }
 
 /** Marks a pending row as a re-approval, so it isn't mistaken for a new vendor. */

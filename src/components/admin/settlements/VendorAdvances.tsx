@@ -6,7 +6,9 @@
  * Confirmed booking then shows the advance that rule suggests. The admin sends
  * the transfer from the Razorpay dashboard / UPI / bank and records it here
  * with its payout id or UTR. Whatever is advanced comes off that booking's
- * balance in the period settlement.
+ * balance in the period settlement. An advance never includes Bhojpatra's
+ * commission: it is capped at booking value − commission. The platform
+ * default commission is edited here too, beside the advance rule.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -22,6 +24,7 @@ import { money } from "@/components/admin/shared/money";
 import { Banknote, Wallet, Store } from "@/components/admin/shared/icons";
 import { Button, Card, Field, Input, SegmentedControl } from "@/components/ui";
 import PayoutModal from "./PayoutModal";
+import CommissionDefaultCard from "./CommissionDefaultCard";
 import type { VendorAdvanceRow } from "@/lib/admin/types";
 import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import {
@@ -143,7 +146,14 @@ export default function VendorAdvances() {
       ? { mode: draftMode, value: Math.round(draftNum) }
       : rule;
   const shown = useMemo(
-    () => rows.map((r) => ({ ...r, suggested: vendorAdvanceFor(previewRule, r.bookingAmount) })),
+    () =>
+      rows.map((r) => ({
+        ...r,
+        suggested: Math.min(
+          vendorAdvanceFor(previewRule, r.bookingAmount),
+          r.maxAdvance ?? r.bookingAmount,
+        ),
+      })),
     [rows, previewRule.mode, previewRule.value], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
@@ -208,6 +218,8 @@ export default function VendorAdvances() {
         "Event Date": r.eventDate,
         "Booking Value": r.bookingAmount,
         Collected: r.collected,
+        "Commission %": r.commissionPercent ?? "",
+        "Max Advance": r.maxAdvance ?? r.bookingAmount,
         Advance: r.status === "Paid" ? (r.paidAmount ?? 0) : r.suggested,
         Status: r.status,
         Method: r.method ?? "",
@@ -242,6 +254,11 @@ export default function VendorAdvances() {
         <div>
           <p className="text-ink">{money(r.bookingAmount)}</p>
           <p className="text-xs text-ink-soft">Collected {money(r.collected)}</p>
+          {r.commissionPercent != null && (
+            <p className="text-xs text-ink-soft">
+              Commission {r.commissionPercent}% · max advance {money(r.maxAdvance ?? r.bookingAmount)}
+            </p>
+          )}
         </div>
       ),
       className: "text-right",
@@ -373,6 +390,8 @@ export default function VendorAdvances() {
         )}
       </Card>
 
+      <CommissionDefaultCard onSaved={reload} />
+
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <StatCard icon={Banknote} label="Advances Due" value={money(stats.due)} />
         <StatCard icon={Wallet} label="Advanced" value={money(stats.paid)} />
@@ -419,9 +438,9 @@ export default function VendorAdvances() {
           payee={paying.payee}
           payoutsEnabled={payoutsEnabled}
           lastFailure={paying.lastFailure}
-          amount={paying.suggested || paying.collected}
+          amount={paying.suggested || Math.min(paying.collected, paying.maxAdvance ?? paying.bookingAmount)}
           amountEditable
-          maxAmount={paying.bookingAmount}
+          maxAmount={paying.maxAdvance ?? paying.bookingAmount}
           amountHint={(a) =>
             a > paying.collected
               ? `More than the ${money(paying.collected)} collected from the customer so far.`

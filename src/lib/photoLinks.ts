@@ -6,15 +6,6 @@
 
 const MAX_LINK_LENGTH = 600;
 
-/** Stock card photo used when a vendor hasn't set a cover (same curated
- *  Unsplash set as data.ts). Never shown back to the vendor as "their" photo. */
-export const DEFAULT_VENDOR_IMAGE =
-  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=500&q=70";
-
-export function isStockVendorImage(src: string | undefined | null): boolean {
-  return src === DEFAULT_VENDOR_IMAGE;
-}
-
 /** The Bhojpatra logo on brand red: what a missing photo shows. Single Stall
  *  keeps its three image kinds apart — stall-type tiles (admin), stall covers
  *  (the brand's own) and dishes (the vendor's own) — so a missing one shows
@@ -23,11 +14,40 @@ const NO_PHOTO_PLACEHOLDER = "/placeholders/no-photo.svg";
 export const DISH_PLACEHOLDER = NO_PHOTO_PLACEHOLDER;
 export const STALL_PLACEHOLDER = NO_PHOTO_PLACEHOLDER;
 
+/** Cover stored for a vendor who hasn't set one: the logo placeholder. It is
+ *  diet-neutral, so it is right for a Pure Veg kitchen too. Never shown back to
+ *  the vendor as "their" photo. */
+export const DEFAULT_VENDOR_IMAGE = NO_PHOTO_PLACEHOLDER;
+
+/** The stock cover the menu route stored before Dec 2026 — a grilled meat &
+ *  chicken skewer platter, which put meat on Pure Veg kitchens' cards, the
+ *  storefront hero and admin Menu Moderation. Records saved back then still
+ *  carry it; it is read as "no cover" everywhere. */
+export const LEGACY_DEFAULT_VENDOR_IMAGES: readonly string[] = [
+  "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=500&q=70",
+];
+
+/** True for the platform's own "no cover" value (current or legacy). */
+export function isStockVendorImage(src: string | undefined | null): boolean {
+  return src === DEFAULT_VENDOR_IMAGE || (!!src && LEGACY_DEFAULT_VENDOR_IMAGES.includes(src));
+}
+
+/** A vendor cover as stored-or-read: the vendor's own image, else the
+ *  diet-neutral logo placeholder (an empty or legacy stock cover never
+ *  survives a read). */
+export function normalizeVendorImage(src: string | undefined | null): string {
+  return !src || isStockVendorImage(src) ? DEFAULT_VENDOR_IMAGE : src;
+}
+
+/** True when the vendor set a cover of their own (not the platform default). */
+export function hasOwnVendorPhoto(src: string | undefined | null): boolean {
+  return !!src && !isStockVendorImage(src);
+}
+
 /** A catalogue card's photo: the vendor's own cover, or the logo placeholder
- *  when the roster filled in the stock image — that stock shot is a meat
- *  platter, which mislabels a Pure Veg kitchen. */
+ *  when they have none. */
 export function vendorCardPhoto(src: string | undefined | null): string {
-  return !src || isStockVendorImage(src) ? NO_PHOTO_PLACEHOLDER : src;
+  return normalizeVendorImage(src);
 }
 
 /**

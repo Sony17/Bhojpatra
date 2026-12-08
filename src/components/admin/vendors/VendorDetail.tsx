@@ -14,10 +14,12 @@ import { money } from "@/components/admin/shared/money";
 import BookingsMiniTable from "@/components/admin/bookings/BookingsMiniTable";
 import PushToTopFiveButton from "@/components/admin/vendors/PushToTopFiveButton";
 import VendorItemLimitsEditor from "@/components/admin/vendors/VendorItemLimitsEditor";
+import VendorCommissionCard from "@/components/admin/vendors/VendorCommissionCard";
 import type { AdminVendorItemLimits } from "@/lib/admin/vendors";
 import { Calendar, StarSolid, Users, Wallet } from "@/components/admin/shared/icons";
 import { useVendorRatings, statFor } from "@/lib/vendorRatings";
 import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
+import { vendorDisplayId } from "@/lib/vendorDisplayId";
 import {
   sortTiers,
   type AdminBooking,
@@ -230,7 +232,7 @@ function OverviewTab({
             <Detail label="Cuisines" value={vendor.cuisines.join(", ")} />
             <Detail label="Diet" value={vendor.diet} />
             <Detail label="Joined" value={vendor.joinedDate} />
-            <Detail label="Vendor ID" value={vendor.id} />
+            <Detail label="Vendor ID" value={vendorDisplayId(vendor.id)} />
           </dl>
         </WidgetCard>
 
@@ -243,6 +245,10 @@ function OverviewTab({
             <TierBadges tiers={tiers} />
           </div>
         </WidgetCard>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <VendorCommissionCard vendorId={vendor.id} />
       </div>
     </div>
   );

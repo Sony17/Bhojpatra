@@ -25,6 +25,8 @@ interface Step3OfferingsProps {
   onBack: () => void;
   onFinishStep3: () => void;
   saving?: boolean;
+  /** Continue label override — "Save & return to Review" when editing from Review. */
+  continueLabel?: string;
   /** Extra gate run on Continue with the picked services — returns an error
    *  to show (e.g. food services picked without a dietary offering / FSSAI). */
   checkBeforeFinish?: (serviceCategories: string[]) => string | null;
@@ -169,6 +171,7 @@ export default function Step3Offerings({
   onBack,
   onFinishStep3,
   saving = false,
+  continueLabel,
   checkBeforeFinish,
 }: Step3OfferingsProps) {
   const [error, setError] = useState("");
@@ -429,7 +432,7 @@ export default function Step3Offerings({
         onSuccess={(badges) => onChange({ badges })}
       />
 
-      <FlowFooter onBack={onBack} onContinue={handleContinue} saving={saving} />
+      <FlowFooter onBack={onBack} onContinue={handleContinue} saving={saving} continueLabel={continueLabel} />
     </div>
   );
 }

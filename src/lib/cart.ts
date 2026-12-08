@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BOOKING_DRAFT_CHANGED_EVENT } from "@/lib/stallDraft";
 
 /**
  * The header cart = the bookings the guest has started in this tab but not
@@ -70,14 +71,20 @@ export function readCartEntries(): CartEntry[] {
   return entries;
 }
 
-/** Re-reads on every navigation (`pathname`) and when the tab regains focus. */
+/** Re-reads on every navigation (`pathname`), when the tab regains focus, and
+ *  whenever a booking flow saves or clears its draft on the current page (a
+ *  placed order empties the cart at once, not on the next navigation). */
 export function useCartEntries(pathname: string): CartEntry[] {
   const [entries, setEntries] = useState<CartEntry[]>([]);
   useEffect(() => {
     const refresh = () => setEntries(readCartEntries());
     refresh();
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    window.addEventListener(BOOKING_DRAFT_CHANGED_EVENT, refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(BOOKING_DRAFT_CHANGED_EVENT, refresh);
+    };
   }, [pathname]);
   return entries;
 }

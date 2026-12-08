@@ -48,7 +48,11 @@ interface CateringBuilderProps {
   data: CateringBuilderData;
   /** Kitchen dietary offering from Step 1 — defaults new dish diet and veg-only gate. */
   dietaryOffering?: VendorDietaryOffering;
-  onChange: (patch: Partial<CateringBuilderData>) => void;
+  /** A patch, or an updater run against the LATEST data (multi-select chips
+   *  use it so quick successive taps never drop each other). */
+  onChange: (
+    patch: Partial<CateringBuilderData> | ((prev: CateringBuilderData) => Partial<CateringBuilderData>),
+  ) => void;
   onBackToPreviousService: () => void;
   onFinishCatering: () => void;
   /** Saves the draft; given the section the vendor is moving to so a resume
@@ -135,6 +139,7 @@ export default function CateringBuilder({
       <SubnavPills
         items={activeSections.map((s) => ({ id: s.id, label: s.label, short: s.short }))}
         active={activeSection}
+        disabled={saving}
         onSelect={(id) => {
           setActiveSection(id);
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -232,8 +237,12 @@ export default function CateringBuilder({
       {activeSection === "5G" && (
         <Step5GServiceCrew
           essentialService={data.essentialService}
-          onChangeEssentialService={(essentialService) =>
-            onChange({ essentialService })
+          onChangeEssentialService={(next) =>
+            onChange(
+              typeof next === "function"
+                ? (prev) => ({ essentialService: next(prev.essentialService) })
+                : { essentialService: next },
+            )
           }
           onBack={handlePrevSection}
           onContinue={handleNextSection}

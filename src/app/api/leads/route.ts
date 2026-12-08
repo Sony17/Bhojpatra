@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { createStore } from "@/lib/store";
 import { sendLeadAlert } from "@/lib/email";
+import { EMAIL_RE, normalizePhone, PHONE_RE } from "@/lib/validate";
 
 // Leads are captured at request time to Postgres (Neon) — never prerender or
 // cache this handler.
@@ -41,14 +42,8 @@ const store = createStore<Lead>({
   idField: "email",
 });
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Indian mobile: 10 digits starting 6–9, ignoring spaces/dashes and an
-// optional +91 / 0 prefix.
-const PHONE_RE = /^[6-9]\d{9}$/;
-
-function normalizePhone(raw: string): string {
-  return raw.replace(/[\s-]/g, "").replace(/^(\+91|0091|91|0)/, "");
-}
+// Email / Indian-mobile rules come from the shared validator so a 10-digit
+// mobile that starts with "91" (e.g. 9123412040) is never cut down to 8 digits.
 
 export async function POST(request: Request) {
   let body: unknown;

@@ -67,20 +67,21 @@ export async function POST(request: Request) {
 
   const identity = parseSubmissionIdentity(body);
   if (!identity.ok) {
-    return Response.json({ error: identity.error }, { status: 400 });
+    // `field` names the wizard field at fault so the client can jump to it.
+    return Response.json({ error: identity.error, field: identity.field }, { status: 400 });
   }
 
   try {
     const vendor = await findVendorByOwner(guard.id);
     if (!vendor) {
       return Response.json(
-        { error: "Save your business details before submitting." },
+        { error: "Save your business details before submitting.", field: "business" },
         { status: 400 },
       );
     }
     const complete = validateSubmission(vendor, identity.value);
     if (!complete.ok) {
-      return Response.json({ error: complete.error }, { status: 400 });
+      return Response.json({ error: complete.error, field: complete.field }, { status: 400 });
     }
 
     // KYC files may only be linked by the account that uploaded them, under
@@ -89,7 +90,10 @@ export async function POST(request: Request) {
       const doc = docId ? await getKycDocument(docId) : null;
       if (!doc || doc.ownerUserId !== guard.id || doc.docKey !== key) {
         return Response.json(
-          { error: "One of your KYC files couldn't be verified. Please upload it again." },
+          {
+            error: "One of your KYC files couldn't be verified. Please upload it again.",
+            field: "documents",
+          },
           { status: 400 },
         );
       }

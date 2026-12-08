@@ -10,6 +10,10 @@
  * customer; bookings where nothing was collected online (e.g. pure COD) have
  * nothing to settle through the platform and are skipped.
  *
+ * Bhojpatra keeps a platform commission on every booking (see
+ * `@/lib/vendorCommission`): per booking, payout = collected − refunds −
+ * commission − advance already released, never below 0.
+ *
  * Only the "Mark Settled" action persists anything: a snapshot of the payout
  * (vendor, period, bookings, amount, when and by whom) in the `settlements`
  * Postgres table, keyed by the same deterministic id the derivation produces —
@@ -19,7 +23,19 @@ import { createStore, readSingleton } from "@/lib/store";
 import { displayDate, store as refundStore } from "@/lib/refunds";
 import type { StoredOrder } from "@/app/api/bookings/route";
 import type { VendorAdvanceRow, VendorPayee, VendorSettlement } from "@/lib/admin/types";
-import { readVendorApplications } from "@/lib/vendorApplications";
+import {
+  readVendorApplications,
+  type VendorApplicationRecord,
+} from "@/lib/vendorApplications";
+import {
+  DEFAULT_VENDOR_COMMISSION_SETTINGS,
+  VENDOR_COMMISSION_SETTINGS_KEY,
+  maxAdvanceFor,
+  normalizeCommissionSettings,
+  resolveCommissionPercent,
+  vendorPayoutFor,
+  type VendorCommissionSettings,
+} from "@/lib/vendorCommission";
 import {
   DEFAULT_VENDOR_ADVANCE_RULE,
   VENDOR_ADVANCE_SETTINGS_KEY,
@@ -42,7 +58,15 @@ export interface StoredSettlement {
    *  bookings complete in the period afterwards, the derived row can grow past
    *  this; the row stays Settled (the console shows live derived figures). */
   bookings: number;
+  /** What was paid to the vendor (gross − commission − advances). */
   amount: number;
+  /** Frozen at settle time so a later rate change never rewrites a past
+   *  payout. Absent on payouts settled before commission existed (they were
+   *  settled at 0%). */
+  gross?: number;
+  commissionPercent?: number;
+  commissionAmount?: number;
+  advancePaid?: number;
   status: "Settled";
   /** Display date the payout was released, e.g. "20 Jul 2026". */
   settledAt: string;
@@ -209,10 +233,19 @@ export async function paidAdvancesByBooking(
 
 /** Each vendor's payout account, keyed by lower-cased business name (bookings
  *  carry the vendor's display name, not an id). The newest application wins. */
-async function payeesByVendor(): Promise<Map<string, VendorPayee>> {
+/** Every vendor application, or none when the table is unavailable. */
+async function safeApplications(): Promise<VendorApplicationRecord[]> {
+  try {
+    return await readVendorApplications();
+  } catch {
+    return [];
+  }
+}
+
+function payeesByVendor(all: VendorApplicationRecord[]): Map<string, VendorPayee> {
   const byName = new Map<string, VendorPayee>();
   try {
-    const apps = (await readVendorApplications())
+    const apps = all
       .filter((a) => a.payoutAccount || a.upiQrDocId)
       .sort((a, b) => (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""));
     for (const a of apps) {
@@ -234,6 +267,72 @@ async function payeesByVendor(): Promise<Map<string, VendorPayee>> {
 const payeeOf = (payees: Map<string, VendorPayee>, vendor: string) =>
   payees.get(vendor.trim().toLowerCase());
 
+/** The admin's platform-default commission (5% until changed). */
+export async function readVendorCommissionSettings(): Promise<VendorCommissionSettings> {
+  try {
+    const stored = await readSingleton<VendorCommissionSettings>(VENDOR_COMMISSION_SETTINGS_KEY);
+    return normalizeCommissionSettings(stored ?? DEFAULT_VENDOR_COMMISSION_SETTINGS);
+  } catch {
+    return DEFAULT_VENDOR_COMMISSION_SETTINGS;
+  }
+}
+
+/** Each vendor's own commission % (absent → platform default), keyed by
+ *  lower-cased business name like the payees. The newest application wins. */
+function ownCommissionByVendor(all: VendorApplicationRecord[]): Map<string, number | undefined> {
+  const byName = new Map<string, number | undefined>();
+  const apps = [...all].sort((a, b) =>
+    (a.submittedAt ?? "").localeCompare(b.submittedAt ?? ""),
+  );
+  for (const a of apps) byName.set(a.business.trim().toLowerCase(), a.commissionPercent);
+  return byName;
+}
+
+/** Current commission % for a vendor by display name: their own, else the
+ *  platform default. */
+function percentFor(
+  own: Map<string, number | undefined>,
+  defaultPercent: number,
+  vendor: string,
+): number {
+  return resolveCommissionPercent(own.get(vendor.trim().toLowerCase()), defaultPercent);
+}
+
+/** A vendor's effective commission % from their application (or none) — for
+ *  their own dashboard. */
+export async function effectiveCommissionPercent(
+  app: Pick<VendorApplicationRecord, "commissionPercent"> | null | undefined,
+): Promise<{ percent: number; isDefault: boolean }> {
+  const { defaultPercent } = await readVendorCommissionSettings();
+  const own = app?.commissionPercent;
+  const percent = resolveCommissionPercent(own, defaultPercent);
+  return { percent, isDefault: own == null || percent !== own };
+}
+
+/** The commission % a settlement row is taken at: frozen on the stored
+ *  snapshot once settled (0 for payouts settled before commission existed),
+ *  else the vendor's current rate. */
+function settlementPercent(
+  stored: StoredSettlement | undefined,
+  current: number,
+): number {
+  if (stored && isLivePayout(stored)) return stored.commissionPercent ?? 0;
+  return current;
+}
+
+/** Stored payout snapshots (period payouts only), keyed by id. */
+async function storedSettlementsById(): Promise<Map<string, StoredSettlement>> {
+  const byId = new Map<string, StoredSettlement>();
+  try {
+    for (const s of await settlementStore.list()) {
+      if (s.id.startsWith("STL-")) byId.set(s.id, s);
+    }
+  } catch {
+    // Table missing / transient failure — everything reads as Pending.
+  }
+  return byId;
+}
+
 /** The admin's current advance rule (off until configured). */
 export async function readVendorAdvanceRule(): Promise<VendorAdvanceRule> {
   try {
@@ -244,39 +343,33 @@ export async function readVendorAdvanceRule(): Promise<VendorAdvanceRule> {
   }
 }
 
-/** What a Completed booking still owes its vendor: collected money, minus
- *  refunds, minus any advance already released. */
-function balanceOwed(
-  order: StoredOrder,
-  refunded: Map<string, number>,
-  advances: Map<string, StoredVendorAdvance>,
-): number {
-  return (
-    (Number(order.paid) || 0) -
-    (refunded.get(order.id) ?? 0) -
-    (Number(advances.get(order.id)?.amount) || 0)
-  );
-}
-
 /**
  * What Bhojpatra still owes a vendor across the given bookings, by the same
  * rules as `deriveSettlements`: Completed bookings' collected money minus
- * processed refunds and advances already paid, excluding months an admin has
- * already marked Settled.
+ * processed refunds, Bhojpatra's commission and advances already paid,
+ * excluding months an admin has already marked Settled.
  */
 export async function pendingPayoutFor(orders: StoredOrder[]): Promise<number> {
-  const [refunded, settledIds, advances] = await Promise.all([
+  const [refunded, settledIds, advances, apps, settings] = await Promise.all([
     processedRefundsByBooking(),
     settledSettlementIds(),
     paidAdvancesByBooking(),
+    safeApplications(),
+    readVendorCommissionSettings(),
   ]);
+  const own = ownCommissionByVendor(apps);
   let total = 0;
   for (const order of orders) {
     if (order.status !== "Completed" || !order.vendor) continue;
     const period = periodOf(order);
     if (!period || settledIds.has(settlementId(order.vendor, period.key))) continue;
-    const net = balanceOwed(order, refunded, advances);
-    if (net > 0) total += net;
+    const net = (Number(order.paid) || 0) - (refunded.get(order.id) ?? 0);
+    if (net <= 0) continue;
+    total += vendorPayoutFor(
+      net,
+      percentFor(own, settings.defaultPercent, order.vendor),
+      Number(advances.get(order.id)?.amount) || 0,
+    ).payout;
   }
   return total;
 }
@@ -291,13 +384,16 @@ export async function deriveVendorAdvances(): Promise<{
   rule: VendorAdvanceRule;
   advances: VendorAdvanceRow[];
 }> {
-  const [orders, refunded, stored, rule, payees] = await Promise.all([
+  const [orders, refunded, stored, rule, apps, settings] = await Promise.all([
     bookingStore.list(),
     processedRefundsByBooking(),
     paidAdvancesByBooking(true),
     readVendorAdvanceRule(),
-    payeesByVendor(),
+    safeApplications(),
+    readVendorCommissionSettings(),
   ]);
+  const payees = payeesByVendor(apps);
+  const own = ownCommissionByVendor(apps);
 
   const rows: VendorAdvanceRow[] = [];
   for (const order of orders) {
@@ -313,6 +409,10 @@ export async function deriveVendorAdvances(): Promise<{
       0,
       (Number(order.paid) || 0) - (refunded.get(order.id) ?? 0),
     );
+    const bookingAmount = Number(order.amount) || 0;
+    const commissionPercent = percentFor(own, settings.defaultPercent, order.vendor);
+    // Bhojpatra's commission is never advanced to the vendor.
+    const maxAdvance = maxAdvanceFor(bookingAmount, commissionPercent);
     rows.push({
       id: vendorAdvanceId(order.id),
       bookingId: order.id,
@@ -321,9 +421,11 @@ export async function deriveVendorAdvances(): Promise<{
       eventDate: order.date,
       eventDateISO: order.eventDateISO ?? "",
       bookingStatus: order.status,
-      bookingAmount: Number(order.amount) || 0,
+      bookingAmount,
       collected,
-      suggested: vendorAdvanceFor(rule, Number(order.amount) || 0),
+      suggested: Math.min(vendorAdvanceFor(rule, bookingAmount), maxAdvance),
+      commissionPercent,
+      maxAdvance,
       status: !advance
         ? "Pending"
         : advance.razorpayX?.status === "Processing"
@@ -349,12 +451,17 @@ function settlementStatus(s: StoredSettlement | undefined): VendorSettlement["st
 }
 
 export async function deriveSettlements(): Promise<VendorSettlement[]> {
-  const [orders, refundedByBooking, advances, payees] = await Promise.all([
-    bookingStore.list(),
-    processedRefundsByBooking(),
-    paidAdvancesByBooking(),
-    payeesByVendor(),
-  ]);
+  const [orders, refundedByBooking, advances, apps, settings, settledById] =
+    await Promise.all([
+      bookingStore.list(),
+      processedRefundsByBooking(),
+      paidAdvancesByBooking(),
+      safeApplications(),
+      readVendorCommissionSettings(),
+      storedSettlementsById(),
+    ]);
+  const payees = payeesByVendor(apps);
+  const own = ownCommissionByVendor(apps);
 
   const groups = new Map<
     string,
@@ -364,6 +471,9 @@ export async function deriveSettlements(): Promise<VendorSettlement[]> {
       periodKey: string;
       bookings: number;
       amount: number;
+      gross: number;
+      commission: number;
+      commissionPercent: number;
       advancePaid: number;
     }
   >();
@@ -380,28 +490,29 @@ export async function deriveSettlements(): Promise<VendorSettlement[]> {
     const advancePaid = Math.min(net, Number(advances.get(order.id)?.amount) || 0);
 
     const id = settlementId(order.vendor, period.key);
+    // Settled periods keep the % frozen on their snapshot.
+    const commissionPercent = settlementPercent(
+      settledById.get(id),
+      percentFor(own, settings.defaultPercent, order.vendor),
+    );
+    const { commission, payout } = vendorPayoutFor(net, commissionPercent, advancePaid);
     const group = groups.get(id) ?? {
       vendor: order.vendor,
       period: period.label,
       periodKey: period.key,
       bookings: 0,
       amount: 0,
+      gross: 0,
+      commission: 0,
+      commissionPercent,
       advancePaid: 0,
     };
     group.bookings += 1;
-    group.amount += net - advancePaid;
+    group.amount += payout;
+    group.gross += net;
+    group.commission += commission;
     group.advancePaid += advancePaid;
     groups.set(id, group);
-  }
-
-  // Persisted Settled rows re-attach by id (a failed RazorpayX send doesn't).
-  const settledById = new Map<string, StoredSettlement>();
-  try {
-    for (const s of await settlementStore.list()) {
-      if (s.id.startsWith("STL-")) settledById.set(s.id, s);
-    }
-  } catch {
-    // Table missing / transient failure — show all rows as Pending.
   }
 
   return [...groups.values()]
@@ -417,6 +528,9 @@ export async function deriveSettlements(): Promise<VendorSettlement[]> {
         vendor: g.vendor,
         bookings: g.bookings,
         amount: g.amount,
+        gross: g.gross,
+        commission: g.commission,
+        commissionPercent: g.commissionPercent,
         advancePaid: g.advancePaid,
         status: settlementStatus(settledById.get(id)),
         period: g.period,

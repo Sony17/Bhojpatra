@@ -112,6 +112,7 @@ export default function SingleStallBuilder({
       <SubnavPills
         items={STALL_SECTIONS}
         active={activeSection}
+        disabled={saving}
         onSelect={(id) => {
           setActiveSection(id);
           window.scrollTo({ top: 0, behavior: "smooth" });

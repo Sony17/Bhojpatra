@@ -20,21 +20,23 @@ export type StallTileImages = Record<string, string>;
 const unsplash = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=600&q=70`;
 
-/** Starting photos, until the admin saves their own set. */
+/** Starting photos, until the admin saves their own set. Every one is on the
+ *  veg-safe allow-list (`vegSafeImages.ts`) — a tile shows to every guest,
+ *  Pure Veg events included. */
 export const DEFAULT_STALL_TILE_IMAGES: StallTileImages = {
   chaat: unsplash("photo-1601050690597-df0568f70950"),
   juices: unsplash("photo-1544145945-f90425340c7e"),
   beverages: unsplash("photo-1437418747212-8d9709afab22"),
   "south-indian": unsplash("photo-1630383249896-424e482df921"),
-  "north-indian": unsplash("photo-1585937421612-70a008356fbe"),
+  "north-indian": unsplash("photo-1631452180519-c014fe946bc7"),
   chinese: unsplash("photo-1585032226651-759b368d7246"),
-  snacks: unsplash("photo-1565895405227-31cffbe0cf86"),
+  snacks: unsplash("photo-1606491956689-2ea866880c84"),
   desserts: unsplash("photo-1631452180519-c014fe946bc7"),
   "ice-cream": unsplash("photo-1578985545062-69928b1d9587"),
-  "street-food": unsplash("photo-1490645935967-10de6ba17061"),
+  "street-food": "/landing/catering/cu_street.jpg",
   live: unsplash("photo-1567188040759-fb8a883dc6d8"),
   breakfast: unsplash("photo-1556910103-1c02745aae4d"),
-  regional: unsplash("photo-1555939594-58d7cb561ad1"),
+  regional: "/landing/catering/menu_thali.jpg",
   pizza: unsplash("photo-1513104890138-7c749659a591"),
   pasta: unsplash("photo-1473093295043-cdd812d0e601"),
 };

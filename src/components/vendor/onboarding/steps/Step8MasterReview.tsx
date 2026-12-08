@@ -18,6 +18,13 @@ import { SHOW_COVERAGE_CITIES_FIELD, SHOW_CUISINES_FIELD } from "@/lib/vendorDas
 import type { RecognitionBadgeKey } from "@/lib/vendorMenus";
 import { maskAccountNumber } from "@/lib/payoutAccount";
 import { sellsFood } from "@/lib/vendorListingRules";
+import { normalizePhone } from "@/lib/validate";
+import { isValidMobile } from "@/lib/vendorOnboardingWizard";
+import {
+  checkTaxIdentity,
+  SUBMISSION_FIELD_LABELS,
+  type SubmissionField,
+} from "@/lib/vendorOnboarding";
 
 /** "annapurna@okhdfcbank" → "an•••@okhdfcbank" — the review shows which UPI
  *  ID is on file without printing it in full. */
@@ -46,13 +53,68 @@ export type ReviewJump =
   | { step: "baina"; section: string }
   | { step: "counters" | "essentials" };
 
+/** Where a failed Submit's `field` lives: the step to open and the element
+ *  ids (desktop / phone) to scroll to + focus there. */
+export function submissionFieldTarget(
+  field: SubmissionField,
+  data: Pick<OnboardingState, "serviceCategories" | "cateringComponents">,
+): { jump: ReviewJump; focusIds: string[] } {
+  const feast = data.serviceCategories.includes("full-catering");
+  const comps = data.cateringComponents || {};
+  switch (field) {
+    case "phone":
+      return { jump: { step: "details" }, focusIds: ["d-phone", "m-phone"] };
+    case "business":
+      return { jump: { step: "details" }, focusIds: ["d-biz-name", "m-biz-name"] };
+    case "ownerName":
+      return { jump: { step: "details" }, focusIds: ["field-businessName"] };
+    case "city":
+      return { jump: { step: "details" }, focusIds: ["field-city"] };
+    case "dietaryOffering":
+      return { jump: { step: "details" }, focusIds: ["field-dietaryOffering"] };
+    case "gstNumber":
+      return { jump: { step: "kyc" }, focusIds: ["d-gst"] };
+    case "panNumber":
+      return { jump: { step: "kyc" }, focusIds: ["d-pan"] };
+    case "aadhaarNumber":
+      return { jump: { step: "kyc" }, focusIds: ["d-aadhaar"] };
+    case "fssaiNumber":
+      return { jump: { step: "kyc" }, focusIds: ["d-fssai"] };
+    case "payout":
+      return { jump: { step: "kyc" }, focusIds: ["d-holder"] };
+    case "documents":
+      return { jump: { step: "kyc" }, focusIds: ["kyc-docs"] };
+    case "serviceCategories":
+      return { jump: { step: "offerings" }, focusIds: [] };
+    case "priceFrom":
+      return { jump: { step: "catering", section: "5B" }, focusIds: [] };
+    case "stall":
+      return { jump: { step: "stall", section: "6A" }, focusIds: [] };
+    case "baina":
+      return { jump: { step: "baina", section: "7B" }, focusIds: [] };
+    case "counters":
+      return {
+        jump: feast && comps.counters !== false ? { step: "catering", section: "5E" } : { step: "counters" },
+        focusIds: [],
+      };
+    case "essentials":
+      return {
+        jump: feast && comps.essentials !== false ? { step: "catering", section: "5G" } : { step: "essentials" },
+        focusIds: [],
+      };
+  }
+}
+
 interface Step8Props {
   data: OnboardingState;
-  onEdit: (to: ReviewJump) => void;
+  onEdit: (to: ReviewJump, focusIds?: string[]) => void;
   onBack: () => void;
   onSubmit: () => void;
   onPreview: () => void;
   saving?: boolean;
+  /** The last Submit's server error and the field it names. */
+  submitIssue?: { error: string; field?: SubmissionField } | null;
+  onFixIssue?: (field: SubmissionField) => void;
 }
 
 function Section({ icon, title, edit, onEdit, children }: { icon: string; title: string; edit: string; onEdit: () => void; children: ReactNode }) {
@@ -116,6 +178,8 @@ interface ReadinessItem {
   /** Blocks Submit (the server would refuse it too); otherwise a tip. */
   required?: boolean;
   fix: ReviewJump;
+  /** Field ids to focus after the jump (desktop / phone). */
+  focus?: string[];
 }
 
 /** What the customer storefront (Menu · Baina · Live counters · Services ·
@@ -133,6 +197,36 @@ export function storefrontReadiness(data: OnboardingState): ReadinessItem[] {
   const stallItems = stallIds.flatMap((id) => stallDishes(data.stallConfig, data.menu, id));
   const liveCounters = data.counters.filter((c) => isLiveCounterOffering(c.id));
 
+  // Identity + KYC — the same rules the server applies on Submit
+  // (`parseSubmissionIdentity`), caught here so Submit never fails on them.
+  items.push({
+    label: "WhatsApp mobile number (10 digits)",
+    ok: isValidMobile(data.phone),
+    required: true,
+    fix: { step: "details" },
+    focus: ["d-phone", "m-phone"],
+  });
+  // The server's own tax-identity rule (GSTIN, or PAN + Aadhaar; a malformed
+  // GSTIN or a PAN that isn't the one inside it fails even when PAN + Aadhaar
+  // are fine) — the very function Submit runs, so the two can't disagree.
+  const tax = checkTaxIdentity(data);
+  const taxFocus = tax.ok ? "gstNumber" : tax.field;
+  items.push({
+    label: tax.ok ? "GSTIN, or PAN + Aadhaar number" : `GSTIN, or PAN + Aadhaar number — ${tax.error}`,
+    ok: tax.ok,
+    required: true,
+    fix: { step: "kyc" },
+    focus: [taxFocus === "panNumber" ? "d-pan" : taxFocus === "aadhaarNumber" ? "d-aadhaar" : "d-gst"],
+  });
+  if (data.serviceCategories.length && sellsFood(data.serviceCategories)) {
+    items.push({
+      label: "14-digit FSSAI licence",
+      ok: /^\d{14}$/.test(data.fssaiNumber.trim()),
+      required: true,
+      fix: { step: "kyc" },
+      focus: ["d-fssai"],
+    });
+  }
   items.push({ label: "Brand logo for your storefront header", ok: Boolean(data.logo), fix: { step: "details" } });
   items.push({ label: "Cover photo for your catalog card", ok: Boolean(data.image), fix: { step: "details" } });
   if (data.googleRating)
@@ -188,7 +282,16 @@ export function storefrontReadiness(data: OnboardingState): ReadinessItem[] {
   return items;
 }
 
-export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPreview, saving }: Step8Props) {
+export default function Step8MasterReview({
+  data,
+  onEdit,
+  onBack,
+  onSubmit,
+  onPreview,
+  saving,
+  submitIssue,
+  onFixIssue,
+}: Step8Props) {
   const hasFeast = data.serviceCategories.includes("full-catering");
   const hasStall = data.serviceCategories.includes("single-stall");
   const hasBaina = data.serviceCategories.includes("baina-box");
@@ -252,6 +355,31 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
       />
 
       <div className="review-master-container">
+        {/* Submit refused by the server: say WHICH field and jump to it. */}
+        {submitIssue && (
+          <div role="alert" id="review-submit-issue" className="vob-save-error" style={{ alignItems: "center" }}>
+            <span>
+              ⚠️{" "}
+              {submitIssue.field ? (
+                <>
+                  <strong>{SUBMISSION_FIELD_LABELS[submitIssue.field]}:</strong> {submitIssue.error}
+                </>
+              ) : (
+                submitIssue.error
+              )}
+            </span>
+            {submitIssue.field && onFixIssue && (
+              <button
+                type="button"
+                className="btn-review-edit"
+                onClick={() => onFixIssue(submitIssue.field!)}
+              >
+                Fix this ✎
+              </button>
+            )}
+          </div>
+        )}
+
         {/* 0. Storefront readiness */}
         <Section icon="check" title={`Storefront Readiness (${readiness.filter((i) => i.ok).length} of ${readiness.length})`} edit="Preview ✎" onEdit={onPreview}>
           <ul style={{ display: "flex", flexDirection: "column", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
@@ -267,7 +395,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                   )}
                 </span>
                 {!it.ok && (
-                  <button type="button" className="btn-review-edit" onClick={() => onEdit(it.fix)}>
+                  <button type="button" className="btn-review-edit" onClick={() => onEdit(it.fix, it.focus)}>
                     Fix ✎
                   </button>
                 )}
@@ -292,7 +420,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
               <p style={LBL}>Account Holder (From Signup)</p>
               <p style={{ fontSize: 13, fontWeight: 700 }}>
                 {data.ownerName}
-                {data.phone ? ` · +91 ${data.phone}` : ""}{" "}
+                {data.phone ? ` · +91 ${isValidMobile(data.phone) ? normalizePhone(data.phone) : data.phone}` : ""}{" "}
                 <span
                   className="badge"
                   style={{ background: "var(--color-cream)", color: "var(--color-red)", fontSize: 10, padding: "2px 6px", borderRadius: 9999 }}

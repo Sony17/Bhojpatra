@@ -3,7 +3,7 @@
 import { LineIcon } from "@/components/glyphs";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Image from "next/image";
-import { photoNeedsUnoptimized, stallCoverPhoto, vendorCardPhoto } from "@/lib/photoLinks";
+import { hasOwnVendorPhoto, photoNeedsUnoptimized, stallCoverPhoto, vendorCardPhoto } from "@/lib/photoLinks";
 import { isUnoptimized } from "@/lib/homeContentData";
 import type { StallTileImages } from "@/lib/stallTileImages";
 import Link from "next/link";
@@ -37,6 +37,7 @@ import {
   type StallDishesBrief,
 } from "@/lib/vendorStorefront";
 import { stallTypeById, stallTypes, toStallTypeId } from "@/lib/stallTypes";
+import { cardFeastFrom, cardTiers } from "@/lib/vendorCardSummary";
 import { useLang } from "@/lib/i18n";
 import {
   useDayAvailability,
@@ -240,7 +241,7 @@ const LENS_BY_ID = new Map<string, Lens>(LENSES.map((l) => [l.id, l]));
  *  cover photo first, then more services; ties keep roster order. */
 function dedupeListings(list: VendorListing[]): VendorListing[] {
   const score = (v: VendorListing) =>
-    (vendorCardPhoto(v.image) === v.image ? 100 : 0) +
+    (hasOwnVendorPhoto(v.image) ? 100 : 0) +
     (v.serviceCategories?.length ?? 0);
   const keyOf = (v: VendorListing) =>
     `${v.name.trim().toLowerCase().replace(/\s+/g, " ")}|${(v.city ?? "").trim().toLowerCase()}`;
@@ -1963,26 +1964,27 @@ function VendorCard({
     }
   };
 
-  // Exactly one tag rides on the photo, and the lens decides which. A tier lens
-  // pins it to the searched band (a Gold search never shows Silver, even on a
-  // caterer who serves both); a category or add-ons lens names that offering
-  // instead. Browsing with no lens falls back to the caterer's leading band.
+  // The lens decides the photo tags. A tier lens pins the searched band (a
+  // Gold search never shows Silver, even on a caterer who serves both); a
+  // category or add-ons lens names that offering instead. Browsing with no
+  // lens shows every band the caterer serves (an
+  // admin-assigned Silver + Gold reads as both, not just the first).
   const lensDef = lens ? LENS_BY_ID.get(lens) : undefined;
-  const shownTier = isTierLens(lens)
-    ? vendor.tiers.includes(lens)
-      ? lens
-      : undefined
-    : lens
-      ? undefined
-      : vendor.tiers[0];
-  const badge = shownTier
-    ? { label: tierBadgeLabel(shownTier), className: tierBadgeClass(shownTier) }
+  const shownTiers = cardTiers(vendor, lens);
+  const badges: { key: string; label: string; className: string }[] = shownTiers.length
+    ? shownTiers.map((tier) => ({ key: tier, label: tierBadgeLabel(tier), className: tierBadgeClass(tier) }))
     : lensDef
-      ? {
-          label: t(lensDef.label, lensDef.labelHi),
-          className: "bg-white/95 text-maroon",
-        }
-      : undefined;
+      ? [
+          {
+            key: lensDef.id,
+            label: t(lensDef.label, lensDef.labelHi),
+            className: "bg-white/95 text-maroon",
+          },
+        ]
+      : [];
+  // A caterer selling Feast as well as what the CTA sells (a stall, boxes)
+  // shows its feast starting rate too.
+  const feastFrom = cardFeastFrom(vendor, cta.kind);
 
   const shownDiet: VendorListing["diet"] =
     stallDiets && stallDiets.length > 0
@@ -2345,17 +2347,18 @@ function VendorCard({
               {isSample ? t("Sample", "नमूना") : t("New", "नया")}
             </span>
           )}
-          {badge && (
+          {badges.map((b) => (
             <span
+              key={b.key}
               className={
                 "hidden sm:inline " +
                 "rounded px-1.5 py-0.5 text-[10px] font-semibold shadow-sm " +
-                badge.className
+                b.className
               }
             >
-              {badge.label}
+              {b.label}
             </span>
-          )}
+          ))}
         </div>
 
         {/* Compact phones: the price on the photo's gradient, Swiggy-style, so
@@ -2493,6 +2496,7 @@ function VendorCard({
             (compact ? "hidden" : "mt-auto flex pt-2")
           }
         >
+          <div className="min-w-0">
           <p
             className={
               "min-w-0 truncate font-sans font-semibold text-ink sm:text-[13px] " +
@@ -2501,6 +2505,9 @@ function VendorCard({
           >
             {ctaPrice != null ? (
               <>
+                {cta.kind === "feast" && (
+                  <span className="font-normal text-ink/45">{t("Feast from ", "फ़ीस्ट ")}</span>
+                )}
                 {cta.kind === "stall" && (
                   <>
                     <span className="block text-[10px] font-bold uppercase tracking-wide text-ink/55 sm:hidden">
@@ -2522,6 +2529,14 @@ function VendorCard({
               </span>
             )}
           </p>
+          {feastFrom != null && (
+            <p className="truncate text-[11px] text-ink/45">
+              {t("Feast from ", "फ़ीस्ट ")}
+              <span className="font-semibold text-maroon">₹{feastFrom.toLocaleString("en-IN")}</span>
+              {t(" / plate", " / प्लेट")}
+            </p>
+          )}
+          </div>
           {/* The stall-picker grid books from the card tap alone. */}
           {!compact && (
           <div className="relative z-10 flex shrink-0 items-center gap-1.5">

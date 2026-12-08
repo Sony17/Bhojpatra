@@ -5,6 +5,8 @@ import { useState } from "react";
 import { logout, refreshSession, useSessionStatus } from "@/lib/session";
 import VendorOnboarding from "./VendorOnboarding";
 import { writeDraft } from "./draft";
+import { normalizePhone } from "@/lib/validate";
+import { isValidMobile } from "@/lib/vendorOnboardingWizard";
 import PublicShell from "@/components/app/PublicShell";
 import { Button } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
@@ -26,8 +28,19 @@ export default function RegistrationGateway() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitting(true);
     setAuthError("");
+    // Same rule as the onboarding Identity step and the final Submit, so a
+    // number accepted here is never rejected (or cut down) later.
+    if (!isValidMobile(phone)) {
+      setAuthError(
+        t(
+          "Mobile / WhatsApp: enter a valid 10-digit Indian mobile number.",
+          "मोबाइल / व्हाट्सएप: सही 10-अंकों का भारतीय मोबाइल नंबर डालें।",
+        ),
+      );
+      return;
+    }
+    setSubmitting(true);
 
     try {
       const res = await fetch("/api/auth/signup", {
@@ -49,8 +62,9 @@ export default function RegistrationGateway() {
 
       // Accounts don't store a phone — hand the number to the onboarding
       // wizard so Step 1's WhatsApp field arrives filled.
-      const digits = phone.replace(/\D/g, "").slice(-10);
-      if (digits) writeDraft(email, { phone: digits });
+      // Normalised to the 10-digit mobile (a +91 / 0 prefix is dropped only
+      // when the number is longer than 10 digits — never a blind slice).
+      writeDraft(email, { phone: normalizePhone(phone) });
 
       await refreshSession();
     } catch {

@@ -14,10 +14,15 @@ export default function SellerDetailsCard({
   t,
   sellers,
   className = "mt-4",
+  noGstCharged = false,
 }: {
   t: (en: string, hi: string) => string;
   sellers: SellerDetails[];
   className?: string;
+  /** The bill carries no GST (the vendor chose "No GST"). A GSTIN is still
+   *  shown — it identifies the seller — but the card then says plainly that
+   *  no GST is charged, so the number can't read as a tax line. */
+  noGstCharged?: boolean;
 }) {
   const { contact } = useSiteContent();
   if (!sellers.length) return null;
@@ -36,7 +41,16 @@ export default function SellerDetailsCard({
       <ul className="mt-2 divide-y divide-cream-3/80">
         {sellers.map((s) => {
           const rows: [string, string][] = [
-            ...(s.gstin ? [[t("GSTIN", "GSTIN"), s.gstin] as [string, string]] : []),
+            ...(s.gstin
+              ? [
+                  [
+                    noGstCharged
+                      ? t("GSTIN (registration)", "GSTIN (पंजीकरण)")
+                      : t("GSTIN", "GSTIN"),
+                    s.gstin,
+                  ] as [string, string],
+                ]
+              : []),
             ...(s.fssai ? [[t("FSSAI Lic.", "FSSAI लाइसेंस"), s.fssai] as [string, string]] : []),
           ];
           return (
@@ -60,6 +74,14 @@ export default function SellerDetailsCard({
           );
         })}
       </ul>
+      {noGstCharged && sellers.some((s) => s.gstin) && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {t(
+            "No GST is charged on this order — the GSTIN is shown for the seller's identification only.",
+            "इस ऑर्डर पर कोई जीएसटी नहीं लिया जा रहा — GSTIN केवल विक्रेता की पहचान के लिए दिखाया गया है।",
+          )}
+        </p>
+      )}
       {contact.phoneDisplay && (
         <p className="mt-2 border-t border-cream-3/80 pt-2 text-xs text-ink-soft">
           {t("Order issue? Bhojpatra support:", "ऑर्डर में समस्या? Bhojpatra सहायता:")}{" "}

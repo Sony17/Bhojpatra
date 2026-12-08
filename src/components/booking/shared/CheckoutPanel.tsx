@@ -69,7 +69,11 @@ export default function CheckoutPanel({
   onGateway,
   manualWithGateway,
   sellers = [],
+  sellerNoGst = false,
 }: {
+  /** The bill charges no GST — the "Sold by" card says the GSTIN is
+   *  identification only. */
+  sellerNoGst?: boolean;
   t: (en: string, hi: string) => string;
   venue: string;
   setVenue: (v: string) => void;
@@ -904,7 +908,7 @@ export default function CheckoutPanel({
     </p>
     </>
     )}
-    <SellerDetailsCard t={t} sellers={sellers} />
+    <SellerDetailsCard t={t} sellers={sellers} noGstCharged={sellerNoGst} />
     </>
     )}
     </>

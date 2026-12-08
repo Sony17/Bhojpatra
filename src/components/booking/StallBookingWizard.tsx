@@ -67,6 +67,7 @@ import {
   type Coupon,
   type VendorListing,
   type StallTerms,
+  type AddOn,
   listingOfferings,
 } from "@/lib/data";
 import { slugifyName } from "@/lib/bookings";
@@ -74,6 +75,8 @@ import {
   readStallDraft,
   writeStallDraft,
   clearStallDraft,
+  patchStallDraft,
+  stripConsumedStallParams,
   type StallItemMap as ItemMap,
 } from "@/lib/stallDraft";
 import { useLocations, OTHER_LOCATION_ID } from "@/lib/locations";
@@ -103,6 +106,13 @@ import {
 } from "@/lib/occasions";
 import { useServices } from "@/lib/services";
 import { vendorEssentialPackage } from "@/lib/vendorListingRules";
+import {
+  readStallVendorExtras,
+  stallExtrasFor,
+  stallExtrasTotal,
+  type StallVendorExtrasLoad,
+  type VendorExtraRow,
+} from "@/lib/stallExtras";
 import type { VendorEssentialService } from "@/lib/vendorMenus";
 import type { ServicePackage } from "@/lib/data";
 import {
@@ -190,6 +200,8 @@ const BRANDS_HREF = "/vendors?category=single-stall";
 // (admin console, My Bookings, invoices, the server's lead-time backstop)
 // keeps working unchanged.
 const STALL_PACKAGE_ID = "custom";
+/** No service package until the guest chooses one (see `serviceId`). */
+const DEFAULT_STALL_SERVICE_ID = "";
 
 type Lang = "en" | "hi";
 type City = (typeof cities)[number];
@@ -392,6 +404,11 @@ export default function StallBookingWizard({
   const forcePick = useRef(
     new URLSearchParams(initialSearch).get("pick") === "1",
   );
+  // The stall the saved draft held, known the moment the draft is read — the
+  // `?vendor=` hand-off below runs in the same commit as the rehydrate, before
+  // its `setStallId` lands, and must not mistake "same stall" for "new stall"
+  // (which wiped the guest's courses and sent them back to step 1).
+  const draftStallRef = useRef("");
   // Per-browser booking salt — see lib/bookingSalt.ts. Re-keyed to the account
   // once the session is known (below), so two people on one browser never
   // share a booking id.
@@ -425,6 +442,8 @@ export default function StallBookingWizard({
   // the mount-time defaults over the saved draft on the very first pass (seen
   // on in-app navigation: a saved add-on vanished on arrival).
   const [draftReady, setDraftReady] = useState(false);
+  // Back from "Create an account" at checkout: reopen on payment, not the cart.
+  const [resumePay, setResumePay] = useState(false);
 
   const brandsBaseHref = BRANDS_HREF;
 
@@ -493,7 +512,9 @@ export default function StallBookingWizard({
   );
   const [venue, setVenue] = useState<string>(initialQuery.venue ?? "");
   const [venueFee, setVenueFee] = useState<number>(0);
-  const [selectedAddOns, setSelectedAddOns] = useState<string[]>(
+  // Every extra the guest ticked, as saved. What the order actually carries is
+  // `selectedAddOns` below — these narrowed to what this stall offers.
+  const [addOnPicks, setSelectedAddOns] = useState<string[]>(
     initialQuery.addOnIds ?? [],
   );
   // add-on id → the catalogue vendor running it. A Single Stall order keeps one
@@ -502,11 +523,12 @@ export default function StallBookingWizard({
   // Optional feast-wide service package (crew, buffet setup). Unlike the tiered
   // flow this is not mandatory — a single stall often needs nothing extra.
   const platformServices = useServices();
-  // No service until the guest opts in (a Book link from /service-packages
-  // may pre-pick one); "" = no service. Never add a paid package unasked —
-  // the server re-prices from the same claim, so the two stay in step.
+  // Essentials open on "No Service": a crew package is a large, optional
+  // line (₹10,000 for 100 guests on Package A — a third of a small stall
+  // bill), so it only joins the order when the guest picks one themselves
+  // (or a /service-packages "Book" link carried `?service=`). "" = none.
   const [serviceId, setServiceId] = useState<string>(
-    initialQuery.serviceId ?? "",
+    initialQuery.serviceId ?? DEFAULT_STALL_SERVICE_ID,
   );
 
   // Step 3 — confirm.
@@ -548,9 +570,15 @@ export default function StallBookingWizard({
     DEFAULT_REFERRAL_RATES,
   );
 
-  // A single stall suits small functions too — kitty parties, poojas… — so
-  // this flow also gets the admin's Single-Stall-only occasions.
+  // Single Stall offers the admin's occasion list minus the big functions
+  // they marked "Feast only" (Wedding & its ceremonies by default), plus the
+  // Single-Stall-only small functions. Whether Wedding is bookable here is the
+  // admin's call (Settings → Occasions → "Feast only"), not this component's;
+  // a Feast-only id carried in by a link is re-chosen (see occasionOffered).
   const occasionList = useOccasions({ singleStall: true });
+  // The feast flows' list — only to NAME a Feast-only occasion a link carried
+  // in (`?occasion=wedding`), so the guest is told why it must be re-chosen.
+  const feastOccasionList = useOccasions();
   const locations = useLocations();
 
   const resolveOccasion = (id: string): OccasionOption | undefined => {
@@ -586,7 +614,10 @@ export default function StallBookingWizard({
       // Clamped: drafts saved under the old four-step flow may say step 4.
       if (typeof d.step === "number" && !forcePick.current)
         setStep(Math.min(TOTAL_STEPS, Math.max(1, d.step)));
-      if (d.stallId && !forcePick.current) setStallId(d.stallId);
+      if (d.stallId && !forcePick.current) {
+        setStallId(d.stallId);
+        draftStallRef.current = d.stallId;
+      }
       if (typeof d.activeCat === "number") setActiveCat(d.activeCat);
       if (d.categoryItems) setCategoryItems(d.categoryItems);
       if (d.occasionId) setOccasionId(d.occasionId);
@@ -604,6 +635,8 @@ export default function StallBookingWizard({
       // A saved "" is a deliberate "no service" — keep it, don't re-default.
       if (typeof d.serviceId === "string") setServiceId(d.serviceId);
       if (d.counter && toStallTypeId(d.counter)) setCounterType(toStallTypeId(d.counter));
+      if (d.checkoutStage === "pay" && d.step === TOTAL_STEPS && !forcePick.current)
+        setResumePay(true);
     }
     hydrated.current = true;
     setDraftReady(true);
@@ -612,8 +645,11 @@ export default function StallBookingWizard({
   // Prefill from the query string — the Hero booking bar, a brand page's "book
   // this stall", or a partner's share link. The same values already seeded the
   // initial state; re-applied here so they win over a rehydrated draft.
+  // Read from the server-passed query (not window.location): the URL is
+  // tidied of these one-shot params below, and React's dev double-run of mount
+  // effects must still see them.
   useEffect(() => {
-    const q = parseStallQuery(new URLSearchParams(window.location.search));
+    const q = initialQuery;
     if (q.occasionId) setOccasionId(q.occasionId);
     if (q.customOccasion) setCustomOccasion(q.customOccasion);
     if (q.eventDate) setEventDate(q.eventDate);
@@ -640,22 +676,20 @@ export default function StallBookingWizard({
     }
     // `?pick=1` ("See all stall types") lands on the stall-type grid even when
     // a saved draft already holds a stall — the rest of the draft is kept.
-    const sp = new URLSearchParams(window.location.search);
     if (forcePick.current) {
       setStallId("");
       setPendingVendorId("");
       setStep(1);
     }
-    if (sp.get("pick") === "1") {
-      sp.delete("pick");
-      const qs = sp.toString();
-      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Persist the draft on every change (once the rehydrate above has run).
+  // Persist the draft on every change (once the rehydrate above has run) —
+  // but never once the order is placed: `finishOrder` cleared it, and a late
+  // write (any brief field settling on the success screen) would put the
+  // booked order back in the header cart.
   useEffect(() => {
-    if (!draftReady) return;
+    if (!draftReady || confirmed) return;
     writeStallDraft({
       step,
       stallId,
@@ -671,7 +705,7 @@ export default function StallBookingWizard({
       nonVegMix,
       venue,
       venueFee,
-      selectedAddOns,
+      selectedAddOns: addOnPicks,
       addOnVendor,
       serviceId,
       counter: counterType,
@@ -691,26 +725,28 @@ export default function StallBookingWizard({
     nonVegMix,
     venue,
     venueFee,
-    selectedAddOns,
+    addOnPicks,
     addOnVendor,
     serviceId,
     counterType,
     draftReady,
+    confirmed,
   ]);
 
   // When the URL didn't pass a city, reuse the detected / persisted one.
   useEffect(() => {
-    const sp = new URLSearchParams(window.location.search);
+    const sp = new URLSearchParams(initialSearch);
     if (sp.get("city") || sp.get("loc")) return;
     const stored = readStoredLocation();
     if (!stored?.cityId) return;
     setCityId(stored.cityId);
     if (stored.customCity) setCustomCity(stored.customCity);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Resolve a venue passed by id to its name + booking fee.
   useEffect(() => {
-    const venueParam = new URLSearchParams(window.location.search).get("venue");
+    const venueParam = new URLSearchParams(initialSearch).get("venue");
     if (!venueParam) return;
     let active = true;
     fetchVenueById(venueParam).then((v) => {
@@ -722,6 +758,24 @@ export default function StallBookingWizard({
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A deep link's event details are one-shot: applied above, then saved in the
+  // draft. Left in the address bar they would be re-applied on every return —
+  // the sign-up page's "Continue your booking" (`?next=` = this URL), a reload
+  // — and `?vendor=` would re-run the brand hand-off, resetting the order to
+  // the menu step. Tidy them away so a return resumes the saved draft (step,
+  // courses, extras, service). `ref` stays: the referral isn't in the draft.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const tidied = stripConsumedStallParams(url.searchParams);
+    if (tidied === url.searchParams.toString()) return;
+    window.history.replaceState(
+      null,
+      "",
+      `${url.pathname}${tidied ? `?${tidied}` : ""}${url.hash}`,
+    );
   }, []);
 
   // Keep the header's location bar and this wizard's city in lockstep.
@@ -824,6 +878,8 @@ export default function StallBookingWizard({
     if (!sessionStatus) return;
     if (sessionStatus.name) setCustomerName((n) => n || sessionStatus.name!);
     if (sessionStatus.email) setCustomerEmail((e) => e || sessionStatus.email!);
+    // The mobile given at sign-up / saved on My Profile.
+    if (sessionStatus.phone) setCustomerPhone((p) => p || sessionStatus.phone!);
   }, [sessionStatus]);
 
   // Tie the booking id to the account: a different account signing in on this
@@ -1160,30 +1216,81 @@ export default function StallBookingWizard({
   // The stall vendor's own crew & setup offer (Event Essentials), when they
   // price it per guest — offered first in "Serving & Essentials", beside the
   // platform packages, and re-priced from their record on the server.
+  // …and their own live counters / extras from onboarding, at their own
+  // prices — the Extras step sells THESE when they declared any.
+  // `status`: the vendor's extras list is only known once /api/vendors/[id]
+  // has answered (`readStallVendorExtras` — the server's own rule). Until then
+  // ("loading") or after a failed load ("error") the Extras step offers and
+  // bills NOTHING rather than the platform list at platform prices.
   const [vendorEssential, setVendorEssential] = useState<{
     id: string;
+    status: "ready" | "error";
     pkg: ServicePackage | null;
+    counters: VendorExtraRow[];
   } | null>(null);
+  const [extrasRetry, setExtrasRetry] = useState(0);
   const stallVendorId = stall?.id ?? "";
   const stallVendorName = stall?.name ?? "";
   useEffect(() => {
     if (!stallVendorId) return;
     let live = true;
     fetch(`/api/vendors/${encodeURIComponent(stallVendorId)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { vendor?: { essentialService?: VendorEssentialService | null } } | null) => {
-        if (!live) return;
-        setVendorEssential({
-          id: stallVendorId,
-          pkg: vendorEssentialPackage(stallVendorName, d?.vendor?.essentialService),
-        });
+      .then(async (r) => {
+        const body: {
+          vendor?: { essentialService?: VendorEssentialService | null };
+        } | null = await r.json().catch(() => null);
+        return {
+          load: readStallVendorExtras(r.status, body),
+          essential: body?.vendor?.essentialService ?? null,
+        };
       })
-      .catch(() => {});
+      .catch(() => ({
+        load: { state: "error" } as StallVendorExtrasLoad,
+        essential: null,
+      }))
+      .then(({ load, essential }) => {
+        if (!live) return;
+        setVendorEssential(
+          load.state === "ready"
+            ? {
+                id: stallVendorId,
+                status: "ready",
+                pkg: vendorEssentialPackage(stallVendorName, essential),
+                counters: load.counters,
+              }
+            : { id: stallVendorId, status: "error", pkg: null, counters: [] },
+        );
+      });
     return () => {
       live = false;
     };
-  }, [stallVendorId, stallVendorName]);
-  const ownCrew = vendorEssential?.id === stallVendorId ? vendorEssential.pkg : null;
+  }, [stallVendorId, stallVendorName, extrasRetry]);
+  const extrasStatus: "loading" | "ready" | "error" =
+    vendorEssential?.id === stallVendorId ? vendorEssential.status : "loading";
+  const ownCrew =
+    vendorEssential?.id === stallVendorId && vendorEssential.status === "ready"
+      ? vendorEssential.pkg
+      : null;
+  // The Extras list: the stall vendor's own counters at their own prices, or
+  // the platform's when they have no public profile / declared none — the
+  // rule `/api/bookings` re-prices with (`stallExtrasFor`, lib/stallExtras).
+  // Not known yet (loading / failed) → nothing on offer, nothing billed.
+  const ownCounters =
+    extrasStatus === "ready" && vendorEssential ? vendorEssential.counters : null;
+  const { items: stallAddOns, own: ownExtras } = useMemo(
+    () =>
+      extrasStatus === "ready"
+        ? stallExtrasFor(ownCounters)
+        : { items: [] as AddOn[], own: false },
+    [extrasStatus, ownCounters],
+  );
+  // The extras actually on this order: the guest's ticks narrowed to what
+  // this stall offers (a platform pick saved before the stall was chosen, or
+  // one this vendor doesn't run, never bills).
+  const selectedAddOns = useMemo(
+    () => addOnPicks.filter((id) => stallAddOns.some((a) => a.id === id)),
+    [addOnPicks, stallAddOns],
+  );
   const services = useMemo<ServicePackage[]>(
     () => (ownCrew ? [ownCrew, ...platformServices] : platformServices),
     [ownCrew, platformServices],
@@ -1211,8 +1318,11 @@ export default function StallBookingWizard({
     }
     setMissingBrand("");
     // A different stall than the draft held invalidates every dish pick — item
-    // ids are vendor-scoped.
-    if (stallId !== target.id) setCategoryItems({});
+    // ids are vendor-scoped. `stallId` may not yet hold the rehydrated draft's
+    // stall (same commit), so the draft's own record decides too.
+    const currentStall = stallId || draftStallRef.current;
+    const sameStall = currentStall === target.id;
+    if (!sameStall) setCategoryItems({});
     setStallId(target.id);
     // The guest's own event city always wins; only when they have none yet
     // does the stall's home city stand in (a live vendor cooks locally).
@@ -1221,8 +1331,12 @@ export default function StallBookingWizard({
       const loc = locations.find((c) => c.name.toLowerCase() === home);
       if (loc) setCityId(loc.id);
     }
-    setActiveCat(0);
-    setStep(1);
+    // A new stall opens on its menu; the same stall resumes where the guest
+    // was (its picks are intact — the resume check below re-validates them).
+    if (!sameStall) {
+      setActiveCat(0);
+      setStep(1);
+    }
     setPendingVendorId("");
   }, [stalls, pendingVendorId, menuSettled, stallId, cityId, locations]);
 
@@ -1359,11 +1473,8 @@ export default function StallBookingWizard({
   const subtotal = perPlate * guests;
 
   const addOnsTotal = useMemo<number>(
-    () =>
-      addOns
-        .filter((a) => selectedAddOns.includes(a.id))
-        .reduce((sum, a) => sum + (a.perPlate ? a.price * guests : a.price), 0),
-    [selectedAddOns, guests],
+    () => stallExtrasTotal(stallAddOns, selectedAddOns, guests),
+    [stallAddOns, selectedAddOns, guests],
   );
 
   const selectedService = services.find((s) => s.id === serviceId);
@@ -1388,20 +1499,40 @@ export default function StallBookingWizard({
   );
   // …and per counter, only the vendors who actually run it — a chaat counter
   // can't be handed to a caterer who never declared one.
+  // When the stall vendor sells their own extras, the stall vendor runs every
+  // one of them — there is no other caterer to pick.
+  const stallListing = useMemo(
+    () =>
+      catalogVendors.find((v) => v.id === stallId) ??
+      (stall
+        ? catalogVendors.find((v) => brandKey(v.name) === brandKey(stall.name))
+        : undefined),
+    [catalogVendors, stallId, stall],
+  );
+  const extrasRoster = useMemo<VendorListing[]>(
+    () => (ownExtras ? (stallListing ? [stallListing] : []) : counterVendors),
+    [ownExtras, stallListing, counterVendors],
+  );
   const vendorsForCounter = (addOnId: string): VendorListing[] =>
-    counterVendors.filter((v) => listingOfferings(v).includes(addOnId));
+    ownExtras
+      ? extrasRoster
+      : counterVendors.filter((v) => listingOfferings(v).includes(addOnId));
 
   // A counter's vendor: the guest's pick when it's still valid (runs the
   // counter, in reach, serves the plate), else the first eligible one so a
-  // selected counter is never vendorless while someone can run it.
+  // selected counter is never vendorless while someone can run it. The stall
+  // vendor's own extras are always theirs.
   const addOnVendorId = (addOnId: string): string => {
+    if (ownExtras) return stallId;
     const pool = vendorsForCounter(addOnId);
     const chosen = addOnVendor[addOnId];
     if (chosen && pool.some((v) => v.id === chosen)) return chosen;
     return pool[0]?.id ?? "";
   };
   const addOnVendorName = (addOnId: string): string =>
-    counterVendors.find((v) => v.id === addOnVendorId(addOnId))?.name ?? "";
+    ownExtras
+      ? (stall?.name ?? "")
+      : (counterVendors.find((v) => v.id === addOnVendorId(addOnId))?.name ?? "");
 
   // "Sold by" at checkout: the stall plus each counter's vendor, deduped. A
   // counter vendor comes from the catalog, so its verified details are looked
@@ -1422,7 +1553,7 @@ export default function StallBookingWizard({
   });
 
   const toggleAddOn = (id: string) => {
-    const addOn = addOns.find((a) => a.id === id);
+    const addOn = stallAddOns.find((a) => a.id === id);
     if (addOn) {
       const adding = !selectedAddOns.includes(id);
       const label = lang === "hi" ? addOn.nameHi : addOn.name;
@@ -1434,7 +1565,7 @@ export default function StallBookingWizard({
       );
     }
     if (selectedAddOns.includes(id)) {
-      setSelectedAddOns(selectedAddOns.filter((x) => x !== id));
+      setSelectedAddOns((prev) => prev.filter((x) => x !== id));
       setAddOnVendor((m) => {
         if (!(id in m)) return m;
         const next = { ...m };
@@ -1442,7 +1573,7 @@ export default function StallBookingWizard({
         return next;
       });
     } else {
-      setSelectedAddOns([...selectedAddOns, id]);
+      setSelectedAddOns((prev) => [...prev.filter((x) => x !== id), id]);
     }
   };
 
@@ -1519,7 +1650,7 @@ export default function StallBookingWizard({
     () => ({
       name: sessionStatus?.name ?? "",
       email: sessionStatus?.email ?? "",
-      phone: lastBookingPhone,
+      phone: sessionStatus?.phone || lastBookingPhone,
     }),
     [sessionStatus, lastBookingPhone],
   );
@@ -1651,6 +1782,17 @@ export default function StallBookingWizard({
   const occasionOffered =
     occasionId === OTHER_OCCASION_ID ||
     occasionList.some((o) => o.id === occasionId);
+  /** A big function (Feast only) carried in that Single Stall doesn't book. */
+  const feastOnlyOccasion =
+    occasionId && !occasionOffered
+      ? feastOccasionList.find((o) => o.id === occasionId)
+      : undefined;
+  const feastOnlyOccasionText = feastOnlyOccasion
+    ? t(
+        `${feastOnlyOccasion.name} is booked as a full Feast, not a Single Stall — choose another occasion, or plan a Feast.`,
+        `${feastOnlyOccasion.nameHi} पूरे फीस्ट के रूप में बुक होता है, सिंगल स्टॉल में नहीं — कोई और अवसर चुनें, या फीस्ट प्लान करें।`,
+      )
+    : "";
 
   /* ─── Validation per step ──────────────────────────────────────────── */
   const stepValid = (s: number): boolean => {
@@ -1676,7 +1818,23 @@ export default function StallBookingWizard({
         return true;
     }
   };
-  const canNext = stepValid(step);
+  // Ticked extras can't be priced until the stall vendor's own list has
+  // answered — Continue / Pay wait (with a retry on failure) rather than bill
+  // them against the wrong price list. Kept out of `stepValid` so a resumed
+  // draft isn't sent back a step just because the list is still loading.
+  const extrasBlocker: Blocker | null =
+    addOnPicks.length > 0 && extrasStatus !== "ready"
+      ? {
+          text:
+            extrasStatus === "error"
+              ? t(
+                  "We couldn't load this stall's extras — tap Retry in Extras & Counters",
+                  "इस स्टॉल के एक्स्ट्रा लोड नहीं हो सके — एक्स्ट्रा और काउंटर में फिर से कोशिश करें",
+                )
+              : t("Loading this stall's extras…", "इस स्टॉल के एक्स्ट्रा लोड हो रहे हैं…"),
+        }
+      : null;
+  const canNext = stepValid(step) && !(step === 2 && extrasBlocker);
 
   const blockersFor = (s: number): Blocker[] => {
     if (stepValid(s)) return [];
@@ -1684,7 +1842,10 @@ export default function StallBookingWizard({
     if (s === 2) {
       const out: Blocker[] = [];
       if (!occasionOffered)
-        out.push({ text: t("Choose an occasion", "अवसर चुनें"), field: "occasion" });
+        out.push({
+          text: feastOnlyOccasionText || t("Choose an occasion", "अवसर चुनें"),
+          field: "occasion",
+        });
       else if (
         occasionId === OTHER_OCCASION_ID &&
         customOccasion.trim() === ""
@@ -1752,14 +1913,19 @@ export default function StallBookingWizard({
           "इस स्टॉल के मेन्यू से कम से कम एक व्यंजन चुनें।",
         );
   };
-  const nextBlockers = blockersFor(step);
+  const nextBlockers = [
+    ...blockersFor(step),
+    ...(step === 2 && extrasBlocker ? [extrasBlocker] : []),
+  ];
   // Review re-checks every earlier rule: the event brief is still editable
   // there, so a date pulled inside the notice window or a plate switched to
   // pure veg (emptying a set-menu stall) must block payment — otherwise the
   // advance is taken and the booking POST then rejects the order.
   const reviewBlocker =
     step === TOTAL_STEPS
-      ? [...blockersFor(1), ...blockersFor(2)].map((b) => b.text).join(" • ")
+      ? [...blockersFor(1), ...blockersFor(2), ...(extrasBlocker ? [extrasBlocker] : [])]
+          .map((b) => b.text)
+          .join(" • ")
       : "";
 
   // A resumed draft is re-checked once the live roster has answered: its date
@@ -1913,7 +2079,7 @@ export default function StallBookingWizard({
     const menuLines = menuGroups
       .map((g) => `  • ${g.heading}: ${g.items.join(", ")}`)
       .join("\n");
-    const addOnLines = addOns
+    const addOnLines = stallAddOns
       .filter((a) => selectedAddOns.includes(a.id))
       .map((a) => {
         const v = addOnVendorName(a.id);
@@ -1977,7 +2143,7 @@ export default function StallBookingWizard({
         amount: subtotal,
       });
     }
-    addOns
+    stallAddOns
       .filter((a) => selectedAddOns.includes(a.id))
       .forEach((a) => {
         const v = addOnVendorName(a.id);
@@ -2045,7 +2211,7 @@ export default function StallBookingWizard({
     const menuLines = menuGroups
       .map((g) => `${g.heading}: ${g.items.join(", ")}`)
       .join("\n");
-    const addOnLines = addOns
+    const addOnLines = stallAddOns
       .filter((a) => selectedAddOns.includes(a.id))
       .map((a) => {
         const v = addOnVendorName(a.id);
@@ -2142,7 +2308,7 @@ export default function StallBookingWizard({
         [
           ...(stall ? [{ id: stall.id, name: stall.name }] : []),
           ...selectedAddOns.flatMap((id) => {
-            const v = counterVendors.find((x) => x.id === addOnVendorId(id));
+            const v = extrasRoster.find((x) => x.id === addOnVendorId(id));
             return v ? [{ id: v.id, name: v.name }] : [];
           }),
         ].map((v) => [v.id, v] as const),
@@ -2533,6 +2699,20 @@ export default function StallBookingWizard({
               : "hidden"
         }
       >
+        {feastOnlyOccasion && (
+          <p
+            role="status"
+            className="mb-3 rounded-2xl border border-maroon/20 bg-cream/40 px-4 py-3 text-sm text-ink"
+          >
+            {feastOnlyOccasionText}{" "}
+            <a
+              href={`/book?occasion=${encodeURIComponent(feastOnlyOccasion.id)}`}
+              className="font-semibold text-maroon underline underline-offset-4"
+            >
+              {t("Plan a Feast", "फीस्ट प्लान करें")} →
+            </a>
+          </p>
+        )}
         {renderEventBar(true)}
       </div>
 
@@ -2624,6 +2804,12 @@ export default function StallBookingWizard({
               t={t}
               lang={lang}
               guests={guests}
+              addOnItems={stallAddOns}
+              extrasStatus={extrasStatus}
+              onRetryExtras={() => {
+                setVendorEssential(null);
+                setExtrasRetry((n) => n + 1);
+              }}
               selectedAddOns={selectedAddOns}
               toggleAddOn={toggleAddOn}
               addOnVendorId={addOnVendorId}
@@ -2631,7 +2817,7 @@ export default function StallBookingWizard({
               services={services}
               serviceId={serviceId}
               setServiceId={pickService}
-              counterVendors={counterVendors}
+              counterVendors={extrasRoster}
               vendorsForCounter={vendorsForCounter}
               nonVegGuests={nonVegGuests}
             />
@@ -2640,6 +2826,8 @@ export default function StallBookingWizard({
           {step === TOTAL_STEPS && (
               <StepStallConfirm
                 t={t}
+                resumePay={resumePay}
+                onResumeSpent={setResumePay}
                 sellers={orderSellers}
                 stall={stall}
                 cartMenu={cartMenu}
@@ -2652,6 +2840,7 @@ export default function StallBookingWizard({
                 venue={venue}
                 setVenue={setVenue}
                 venueFee={venueFee}
+                addOnItems={stallAddOns}
                 selectedAddOns={selectedAddOns}
                 addOnVendorName={addOnVendorName}
                 serviceName={selectedService?.name ?? ""}
@@ -3687,6 +3876,9 @@ function StepStallDetails({
   t,
   lang,
   guests,
+  addOnItems,
+  extrasStatus,
+  onRetryExtras,
   selectedAddOns,
   toggleAddOn,
   addOnVendorId,
@@ -3701,6 +3893,12 @@ function StepStallDetails({
   t: (en: string, hi: string) => string;
   lang: Lang;
   guests: number;
+  /** What this stall sells as extras (`stallExtrasFor`). */
+  addOnItems: AddOn[];
+  /** Whether the stall vendor's own extras list has answered. Until it is
+   *  "ready" nothing can be picked (the list isn't known yet). */
+  extrasStatus: "loading" | "ready" | "error";
+  onRetryExtras: () => void;
   selectedAddOns: string[];
   toggleAddOn: (id: string) => void;
   addOnVendorId: (id: string) => string;
@@ -3728,6 +3926,33 @@ function StepStallDetails({
         >
           {t("+ Add extras & counters", "+ एक्स्ट्रा और काउंटर जोड़ें")}
         </button>
+      ) : extrasStatus !== "ready" ? (
+        <div
+          role={extrasStatus === "error" ? "alert" : "status"}
+          className="rounded-2xl border border-maroon/15 bg-cream/40 p-4 text-sm text-ink"
+        >
+          {extrasStatus === "error" ? (
+            <>
+              <p className="font-semibold">
+                {t(
+                  "We couldn't load this stall's extras & counters.",
+                  "इस स्टॉल के एक्स्ट्रा और काउंटर लोड नहीं हो सके।",
+                )}
+              </p>
+              <p className="mt-1">
+                {t(
+                  "Check your connection and try again — the prices depend on this caterer.",
+                  "कनेक्शन जाँचें और फिर से कोशिश करें — कीमतें इसी कैटरर पर निर्भर हैं।",
+                )}
+              </p>
+              <Button className="mt-3" size="sm" onClick={onRetryExtras}>
+                {t("Retry", "फिर से कोशिश करें")}
+              </Button>
+            </>
+          ) : (
+            <p>{t("Loading this stall's extras & counters…", "इस स्टॉल के एक्स्ट्रा और काउंटर लोड हो रहे हैं…")}</p>
+          )}
+        </div>
       ) : (
       <>
       {/* Occasion / date / city / guests come from the event brief above, and
@@ -3746,6 +3971,7 @@ function StepStallDetails({
         lang={lang}
         t={t}
         guests={guests}
+        items={addOnItems}
         selectedAddOns={selectedAddOns}
         toggleAddOn={toggleAddOn}
         packageName={t("Single Stall", "सिंगल स्टॉल")}
@@ -3815,6 +4041,7 @@ function StepStallConfirm({
   foodPreference,
   city,
   venue,
+  addOnItems,
   selectedAddOns,
   addOnVendorName,
   serviceName,
@@ -3866,7 +4093,14 @@ function StepStallConfirm({
   summary,
   paySummary,
   sellers,
+  resumePay = false,
+  onResumeSpent,
 }: {
+  /** Reopen on payment — the guest left it to create an account. */
+  resumePay?: boolean;
+  /** Called (with false) once this screen closes: "reopen on payment" is for
+   *  the one return from sign-up, not every later visit to the cart. */
+  onResumeSpent?: (v: boolean) => void;
   /** Opens the event brief (occasion, date, city) for editing. */
   onEditEvent: () => void;
   onBrandsNavigate?: (detail?: string) => void;
@@ -3886,6 +4120,7 @@ function StepStallConfirm({
   foodPreference: string;
   city: City | undefined;
   venue: string;
+  addOnItems: AddOn[];
   selectedAddOns: string[];
   addOnVendorName: (id: string) => string;
   serviceName: string;
@@ -3938,8 +4173,12 @@ function StepStallConfirm({
   blocker: string;
 }) {
   // Cart first (order, coupon, details), then payment on its own screen. An
-  // order that already took money reopens straight on payment.
-  const [stage, setStage] = useState<"cart" | "pay">(paidAmount > 0 ? "pay" : "cart");
+  // order that already took money — or a guest back from signing up at the
+  // payment step — reopens straight on payment.
+  const [stage, setStage] = useState<"cart" | "pay">(
+    paidAmount > 0 || resumePay ? "pay" : "cart",
+  );
+  useEffect(() => () => onResumeSpent?.(false), [onResumeSpent]);
   const sessionStatus = useSessionStatus();
   const payReady = sessionStatus != null;
   // Checkout on phones: the floating support button would sit on the totals.
@@ -3967,12 +4206,15 @@ function StepStallConfirm({
           onLoginSubmit={() =>
             stallToast(t("Signing you in…", "आपको साइन इन किया जा रहा है…"))
           }
-          onCreateAccountClick={() =>
+          onCreateAccountClick={() => {
+            // The draft (courses, extras, service, step) is already saved;
+            // mark that "Continue your booking" should land back on payment.
+            patchStallDraft({ checkoutStage: "pay" });
             stallToast(
               t("Opening sign up…", "साइन अप खोला जा रहा है…"),
               "default",
-            )
-          }
+            );
+          }}
         />
       </>
     );
@@ -4184,7 +4426,7 @@ function StepStallConfirm({
             onAction={onEditExtras}
           />
           <ul className="divide-y divide-cream-3/70 border-t border-cream-3 text-[13px]">
-            {addOns
+            {addOnItems
               .filter((a) => selectedAddOns.includes(a.id))
               .map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-3 px-3 py-1">
@@ -4279,6 +4521,7 @@ function StepStallConfirm({
         paySummary={paySummary}
         onGateway={setGatewayLive}
         sellers={sellers}
+        sellerNoGst={(stall?.gstRate ?? DEFAULT_VENDOR_GST_RATE) === 0}
       />
       )}
 

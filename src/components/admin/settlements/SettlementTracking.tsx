@@ -3,8 +3,8 @@
 /**
  * Settlement Tracking — vendor payouts, one row per vendor (expand for each
  * period entry). Each entry is a period's worth of a
- * vendor's completed bookings that Bhojpatra owes out, net of any advance
- * already released. Distinct from Payments (money coming IN from customers):
+ * vendor's completed bookings that Bhojpatra owes out: Gross (collected, net
+ * of refunds) − Bhojpatra's commission − any advance already released. Distinct from Payments (money coming IN from customers):
  * this is money going OUT to vendors. Admins send the transfer (Razorpay
  * dashboard / UPI / bank) and record it here with its reference. The Vendor
  * Advances tab handles the pre-event part of the payout.
@@ -23,6 +23,7 @@ import EmptyState from "@/components/admin/shared/EmptyState";
 import { exportCsv } from "@/components/admin/shared/exportCsv";
 import { money } from "@/components/admin/shared/money";
 import { Banknote, Wallet, Store, ChevronRight } from "@/components/admin/shared/icons";
+import { formatCommissionPercent } from "@/lib/vendorCommission";
 import { Button } from "@/components/ui";
 import LoadingSkeleton from "@/components/admin/shared/LoadingSkeleton";
 import type { VendorSettlement } from "@/lib/admin/types";
@@ -123,6 +124,9 @@ function PeriodPayouts() {
       due: pending.reduce((s, r) => s + r.amount, 0),
       settled: settled.reduce((s, r) => s + r.amount, 0),
       vendors: new Set(all.map((r) => r.vendor)).size,
+      // Bhojpatra's commission across every completed booking shown.
+      commission: all.reduce((s, r) => s + (r.commission ?? 0), 0),
+      commissionSettled: settled.reduce((s, r) => s + (r.commission ?? 0), 0),
     };
   }, [rows]);
 
@@ -208,8 +212,11 @@ function PeriodPayouts() {
         Vendor: r.vendor,
         Period: r.period,
         Bookings: r.bookings,
+        Gross: r.gross ?? r.amount,
+        "Commission %": r.commissionPercent ?? 0,
+        Commission: r.commission ?? 0,
         "Advance Paid": r.advancePaid ?? 0,
-        Amount: r.amount,
+        Payout: r.amount,
         Status: r.status,
       })),
     );
@@ -232,16 +239,39 @@ function PeriodPayouts() {
     },
     { key: "bookings", header: "Bookings", cell: (r) => <span className="text-ink-soft">{r.bookings}</span> },
     {
-      key: "amount",
-      header: "Payout",
+      key: "gross",
+      header: "Gross",
+      cell: (r) => <span className="text-ink">{money(r.gross ?? r.amount)}</span>,
+      className: "text-right",
+      headerClassName: "text-right",
+    },
+    {
+      key: "commission",
+      header: "Commission",
       cell: (r) => (
         <div>
-          <p className="font-display font-semibold text-ink">{money(r.amount)}</p>
-          {(r.advancePaid ?? 0) > 0 && (
-            <p className="text-xs text-ink-soft">after {money(r.advancePaid!)} advance</p>
-          )}
+          <p className="text-ink">− {money(r.commission ?? 0)}</p>
+          <p className="text-xs text-ink-soft">{formatCommissionPercent(r.commissionPercent ?? 0)}</p>
         </div>
       ),
+      className: "text-right",
+      headerClassName: "text-right",
+    },
+    {
+      key: "advance",
+      header: "Advance",
+      cell: (r) => (
+        <span className="text-ink-soft">
+          {(r.advancePaid ?? 0) > 0 ? `− ${money(r.advancePaid!)}` : "—"}
+        </span>
+      ),
+      className: "text-right",
+      headerClassName: "text-right",
+    },
+    {
+      key: "amount",
+      header: "Payout",
+      cell: (r) => <p className="font-display font-semibold text-ink">{money(r.amount)}</p>,
       className: "text-right",
       headerClassName: "text-right",
     },
@@ -283,9 +313,15 @@ function PeriodPayouts() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
         <StatCard icon={Banknote} label="Due to Vendors" value={money(stats.due)} />
         <StatCard icon={Wallet} label="Settled" value={money(stats.settled)} />
+        <StatCard
+          icon={Banknote}
+          label="Platform Commission"
+          value={money(stats.commission)}
+          sub={`${money(stats.commissionSettled)} on settled payouts`}
+        />
         <StatCard icon={Store} label="Vendors" value={String(stats.vendors)} />
       </div>
 
@@ -356,7 +392,7 @@ function PeriodPayouts() {
                       columns={columns}
                       rows={g.entries}
                       getRowKey={(r) => r.id}
-                      minWidthClass="min-w-[640px]"
+                      minWidthClass="min-w-[860px]"
                       bare
                     />
                   </div>
@@ -375,7 +411,10 @@ function PeriodPayouts() {
           open
           title="Record vendor payout"
           subtitle={
-            `${settling.vendor} · ${settling.period} · ${settling.bookings} booking${settling.bookings === 1 ? "" : "s"}. Send the transfer first, then record it here.`
+            `${settling.vendor} · ${settling.period} · ${settling.bookings} booking${settling.bookings === 1 ? "" : "s"}. ` +
+            `Gross ${money(settling.gross ?? settling.amount)} − commission ${money(settling.commission ?? 0)} (${formatCommissionPercent(settling.commissionPercent ?? 0)})` +
+            ((settling.advancePaid ?? 0) > 0 ? ` − advance ${money(settling.advancePaid!)}` : "") +
+            ` = ${money(settling.amount)}. Send the transfer first, then record it here.`
           }
           payee={settling.payee}
           payoutsEnabled={payoutsEnabled}

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { vendorCardPhoto } from "@/lib/photoLinks";
 import type { OnboardingState } from "../VendorOnboarding";
 import { BtnBack, BtnNext, Sheet } from "../ui";
 
@@ -14,8 +15,9 @@ export default function StorefrontPreviewModal({
   onClose: () => void;
   data: OnboardingState;
 }) {
-  const hero =
-    data.image || "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=70";
+  // No cover yet → the diet-neutral logo placeholder (never a stock food
+  // photo: the old one was a meat platter, wrong for a Pure Veg kitchen).
+  const hero = vendorCardPhoto(data.image);
   const signature = data.featured.slice(0, 4);
   return (
     <Sheet

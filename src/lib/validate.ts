@@ -13,9 +13,25 @@ export const PHONE_RE = /^[6-9]\d{9}$/;
 export const GST_RE =
   /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
-/** Strip spaces/dashes and an optional +91 / 0091 / 91 / 0 prefix. */
+/**
+ * Strip spaces/dashes/dots/brackets and a country / trunk prefix — but ONLY
+ * when the number is longer than 10 digits. A plain 10-digit mobile that
+ * happens to start with "91" (e.g. 9123412040) or "0" is never cut down:
+ *   "+91 91234 12040" / "919123412040" / "00919123412040" → "9123412040"
+ *   "09123412040"                                       → "9123412040"
+ *   "9123412040"                                        → "9123412040"
+ * Anything else comes back digit-cleaned but otherwise untouched, so it fails
+ * {@link PHONE_RE} instead of being silently truncated into a "valid" number.
+ */
 export function normalizePhone(raw: string): string {
-  return raw.replace(/[\s-]/g, "").replace(/^(\+91|0091|91|0)/, "");
+  const cleaned = raw.trim().replace(/[\s\-().]/g, "");
+  const plus = cleaned.startsWith("+");
+  const digits = plus ? cleaned.slice(1) : cleaned;
+  if (!/^\d*$/.test(digits)) return cleaned;
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 14 && digits.startsWith("0091")) return digits.slice(4);
+  if (!plus && digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return plus ? cleaned : digits;
 }
 
 export function isValidEmail(v: unknown): v is string {

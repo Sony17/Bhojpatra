@@ -165,6 +165,9 @@ export interface VendorApplication extends PendingVendorApproval {
   /** Catering categories the vendor chose at registration. Without
    *  "full-catering" the vendor doesn't offer Feast and has no tiers. */
   cateringCategories?: string[];
+  /** Bhojpatra commission (%) the admin set for this vendor. Absent → the
+   *  platform default applies (see `@/lib/vendorCommission`). Admin-only. */
+  commissionPercent?: number;
   /** Rejected with a request to fix and resubmit (vs. a final rejection). */
   changesRequested?: boolean;
   /** The admin's note to the vendor on the last reject / changes request. */
@@ -190,7 +193,9 @@ export interface VendorApplicationEvent {
     | "reopened"
     | "document"
     /** The vendor changed the GST rate billed on their food. */
-    | "gst-rate";
+    | "gst-rate"
+    /** The admin changed the vendor's Bhojpatra commission %. */
+    | "commission";
   note?: string;
 }
 
@@ -201,10 +206,15 @@ export interface VendorOfferSummary {
   priceFrom: number;
   dietaryOffering?: string;
   serviceCities: string[];
+  /** Feast (plated) courses only — never a Single Stall's mirrored dishes. */
   courses: { name: string; dishes: number; perPlate: number }[];
-  stalls: { name: string; perPlate?: number; minPax?: number }[];
+  /** Single Stalls with their own dish lists (`stallConfig.menus`). */
+  stalls: { name: string; dishes?: number; dishNames?: string[]; perPlate?: number; minPax?: number }[];
   bainaBoxes: { name: string; price: number }[];
+  /** Live food counters only (Feast Extras are listed in `feastExtras`). */
   counters: number;
+  /** Feast Extras the vendor offers (mocktail bar, hi-tea…), by name. */
+  feastExtras?: string[];
   /** Caterer's own Gold rate (₹/plate), when set. */
   goldRate?: number;
   /** Brand logo URL, when uploaded. */
@@ -282,7 +292,8 @@ export interface AdminBooking {
    *  — the team follows up: reassign, or cancel + refund. */
   vendorDeclined?: boolean;
   declineReason?: string;
-  /** The booked vendor accepted it from the Vendor Portal. */
+  /** The booked vendor accepted it in the Vendor Portal. Flag-only — `status`
+   *  stays as it was (Pending until the advance lands). */
   vendorAcknowledged?: boolean;
   /** Only an open checkout so far (created before payment, nothing paid). */
   awaitingPayment?: boolean;
@@ -352,7 +363,16 @@ export interface VendorSettlement {
   id: string;
   vendor: string;
   bookings: number;
+  /** What the settlement pays the vendor: gross − commission − advances
+   *  (never below 0 per booking). */
   amount: number;
+  /** Money collected on these bookings, net of refunds — the commission base. */
+  gross?: number;
+  /** Bhojpatra commission kept on these bookings, whole rupees. */
+  commission?: number;
+  /** The % that commission was taken at (the vendor's own, else the platform
+   *  default; frozen at settle time once settled). */
+  commissionPercent?: number;
   /** Vendor advances already released on these bookings (already deducted
    *  from `amount`). */
   advancePaid?: number;
@@ -386,8 +406,13 @@ export interface VendorAdvanceRow {
   bookingAmount: number;
   /** Money collected from the customer so far, net of refunds. */
   collected: number;
-  /** What the current rule says to advance on this booking. */
+  /** What the current rule says to advance on this booking (never more than
+   *  `maxAdvance`). */
   suggested: number;
+  /** The vendor's commission % on this booking (own, else platform default). */
+  commissionPercent?: number;
+  /** Largest advance allowed: booking value minus Bhojpatra's commission. */
+  maxAdvance?: number;
   status: "Pending" | "Processing" | "Paid";
   /** Why the last RazorpayX send failed (the row is Pending again). */
   lastFailure?: string;

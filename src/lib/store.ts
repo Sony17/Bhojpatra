@@ -329,7 +329,10 @@ export async function adminWaitingCounts(since: {
   // - applications: status Pending; re-review = Verified with a document
   //   back to Pending (needsReReview);
   // - venues: status Pending, not deleted;
-  // - menus: owner-run vendors whose moderation is Pending or unset;
+  // - menus: owner-run vendors whose moderation is Pending or unset AND whose
+  //   KYC application is Verified — the Menus "Pending Review" bucket
+  //   (moderationBucket). The application is matched the applicationForOwner
+  //   way: by ownerUserId, else by email on an application with no owner id.
   // - support: status Open.
   const rows = await runQuery(
     `select
@@ -341,9 +344,19 @@ export async function adminWaitingCounts(since: {
        (select count(*) from venues
          where data->>'status' = 'Pending'
            and coalesce(data->>'deleted', 'false') <> 'true') as venues,
-       (select count(*) from vendors
-         where coalesce(data->>'ownerUserId', '') <> ''
-           and coalesce(data->>'moderation', 'Pending') = 'Pending') as menus,
+       (select count(*) from vendors v
+         where coalesce(v.data->>'ownerUserId', '') <> ''
+           and coalesce(v.data->>'moderation', 'Pending') = 'Pending'
+           and coalesce(
+                 (select a.data->>'status' from vendor_applications a
+                   where a.data->>'ownerUserId' = v.data->>'ownerUserId'
+                   limit 1),
+                 (select a.data->>'status' from vendor_applications a
+                   where coalesce(a.data->>'ownerUserId', '') = ''
+                     and coalesce(v.data->>'ownerEmail', '') <> ''
+                     and lower(trim(a.data->>'email')) = lower(trim(v.data->>'ownerEmail'))
+                   limit 1)
+               ) = 'Verified') as menus,
        (select count(*) from support_tickets
          where data->>'status' = 'Open') as support_open,
        (select count(*) from leads

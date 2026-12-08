@@ -249,7 +249,13 @@ export function DietMark({ diet }: { diet?: string }) {
    Rendered into the shell's footer slot so it docks to the bottom of the
    onboarding frame exactly like the prototype. */
 /** Shell-owned mount points for the sticky footer and the builder sub-nav. */
-export const ShellSlots = createContext<{ footer: HTMLElement | null; subnav: HTMLElement | null }>({
+export const ShellSlots = createContext<{
+  footer: HTMLElement | null;
+  subnav: HTMLElement | null;
+  /** What the footer's Continue says while a save is running
+   *  (e.g. "Saving your stall menu…"); falls back to "Saving...". */
+  savingLabel?: string;
+}>({
   footer: null,
   subnav: null,
 });
@@ -275,7 +281,7 @@ export function FlowFooter({
   hideBack?: boolean;
   center?: ReactNode;
 }) {
-  const slot = useContext(ShellSlots).footer;
+  const { footer: slot, savingLabel } = useContext(ShellSlots);
   const { t } = useLang();
 
   const bar = (
@@ -290,8 +296,18 @@ export function FlowFooter({
         <R d={backLabel ?? t("← Back", "← पीछे")} m={mBackLabel} />
       </button>
       <div className="vob-footer-center">{center ?? t("Bhojpatra Vendor Onboarding V2", "भोजपत्र वेंडर रजिस्ट्रेशन V2")}</div>
-      <button type="button" className="btn-next" onClick={onContinue} disabled={saving || !onContinue}>
-        {saving ? t("Saving...", "सेव हो रहा है...") : <R d={continueLabel ?? t("Continue →", "आगे बढ़ें →")} m={mContinueLabel} />}
+      <button
+        type="button"
+        className="btn-next"
+        onClick={onContinue}
+        disabled={saving || !onContinue}
+        aria-busy={saving || undefined}
+      >
+        {saving ? (
+          savingLabel ?? t("Saving...", "सेव हो रहा है...")
+        ) : (
+          <R d={continueLabel ?? t("Continue →", "आगे बढ़ें →")} m={mContinueLabel} />
+        )}
       </button>
     </footer>
   );
@@ -409,10 +425,13 @@ export function SubnavPills({
   items,
   active,
   onSelect,
+  disabled = false,
 }: {
   items: { id: string; label: string; short: string }[];
   active: string;
   onSelect: (id: string) => void;
+  /** A section save is in flight — the pills can't move the view under it. */
+  disabled?: boolean;
 }) {
   const slot = useContext(ShellSlots).subnav;
   const bar = (
@@ -424,7 +443,10 @@ export function SubnavPills({
             type="button"
             className={cn("subnav-pill", it.id === active && "active")}
             aria-current={it.id === active ? "step" : undefined}
-            onClick={() => onSelect(it.id)}
+            disabled={disabled}
+            onClick={() => {
+              if (!disabled) onSelect(it.id);
+            }}
           >
             <R d={it.label} m={it.short} />
           </button>

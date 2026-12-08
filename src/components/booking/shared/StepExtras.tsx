@@ -42,7 +42,12 @@ export default function StepExtras({
   onSkip,
   skipDisabled = false,
   collapsible = false,
+  items,
 }: {
+  /** The extras to list — the Single Stall flow passes its stall vendor's own
+   *  counters at their own prices (`stallExtrasFor`). Absent = the platform's
+   *  generic `addOns` (the tiered flow). */
+  items?: AddOn[];
   /** Fold the list behind one "Browse" row until the guest opens it, and keep
    *  each picked counter's caterer + set menu folded behind its own toggle.
    *  Used by the Single Stall flow, where extras are a side-dish to the stall. */
@@ -81,6 +86,7 @@ export default function StepExtras({
    *  (the tiered flow, where the tier is the only gate). */
   eligibleVendorsFor?: (addOnId: string) => VendorListing[];
 }) {
+  const list = items ?? addOns;
   const vendorsFor = (addOnId: string): VendorListing[] =>
     eligibleVendorsFor ? eligibleVendorsFor(addOnId) : eligibleVendors;
   // Free-text filter over the add-on roster. Matches the English/Hindi names,
@@ -124,7 +130,7 @@ export default function StepExtras({
   };
   const query = addOnQuery.trim().toLowerCase();
   const catOf = (a: AddOn): AddOnCategory => a.category ?? "counter";
-  const visibleAddOns = addOns.filter((a) => {
+  const visibleAddOns = list.filter((a) => {
     const matchesCat = activeCat === "all" || catOf(a) === activeCat;
     const matchesQuery =
       !query ||
@@ -238,7 +244,7 @@ export default function StepExtras({
         >
           {/* A peek at the counters themselves — their own photos. */}
           <span aria-hidden="true" className="flex shrink-0 -space-x-3">
-            {addOns.slice(0, 3).map((a) => (
+            {list.slice(0, 3).map((a) => (
               <span
                 key={a.id}
                 className="relative block h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-cream-2 shadow-sm"
@@ -260,8 +266,8 @@ export default function StepExtras({
             </span>
             <span className="block text-xs text-ink-soft">
               {t(
-                `Optional · ${addOns.length} available`,
-                `वैकल्पिक · ${addOns.length} उपलब्ध`,
+                `Optional · ${list.length} available`,
+                `वैकल्पिक · ${list.length} उपलब्ध`,
               )}
             </span>
           </span>

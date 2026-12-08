@@ -14,6 +14,7 @@ import {
 import type { VendorBadgesState } from "@/lib/vendorMenus";
 import { VENDOR_GST_RATES, type VendorGstRate } from "@/lib/bookingPricing";
 import { CardTitle, ChoiceChip, ContentCard, FieldError, FlowFooter, R, StepHeading } from "../ui";
+import { firstErrorKey } from "@/lib/vendorOnboardingWizard";
 
 export interface KycDocState {
   fileName: string;
@@ -48,6 +49,8 @@ interface Step2KycComplianceProps {
   onBack: () => void;
   onContinue: () => void;
   saving?: boolean;
+  /** Continue label override — "Save & return to Review" when editing from Review. */
+  continueLabel?: string;
   /** Whether the vendor's services include food — undefined until picked
    *  (Step 3). FSSAI is required for food, hidden for Essentials-only, and
    *  optional before services are chosen (Step 3 then insists on it). */
@@ -60,6 +63,24 @@ const DOCS = [
   { key: "pan", icon: "idcard", label: "PAN Card" },
   { key: "aadhaar", icon: "idcard", label: "Aadhaar Card" },
   { key: "fssai", icon: "leaf", label: "FSSAI Licence" },
+];
+
+/** Error keys → the element to scroll to, in ON-SCREEN order. */
+const KYC_FIELD_ANCHORS: [string, string][] = [
+  ["gstNumber", "d-gst"],
+  ["panNumber", "d-pan"],
+  ["aadhaarNumber", "d-aadhaar"],
+  ["fssaiNumber", "d-fssai"],
+  ["gstRate", "d-gst-rate"],
+  ["documents", "kyc-docs"],
+  ["payout.holderName", "d-holder"],
+  ["payout.accountType", "d-acct-type"],
+  ["payout.accountNumber", "d-acct"],
+  ["payout.confirmAccountNumber", "d-acct2"],
+  ["payout.ifsc", "d-ifsc"],
+  ["payout.bankName", "d-bank"],
+  ["payout.branch", "d-branch"],
+  ["payout.upiId", "d-upi"],
 ];
 
 /** Optional proof for the payout account, uploaded in the payout card. */
@@ -81,12 +102,14 @@ export default function Step2KycCompliance({
   onBack,
   onContinue,
   saving = false,
+  continueLabel,
   foodServices,
 }: Step2KycComplianceProps) {
   const fssaiRequired = foodServices === true;
   // Essentials-only vendors never see FSSAI (unless one is already on file).
   const showFssai = foodServices !== false || Boolean(data.fssaiNumber) || Boolean(data.documents.fssai?.id);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  /** Fields flagged on the last Continue. */
+  const [flagged, setErrors] = useState<Record<string, string>>({});
   const [ifscLookup, setIfscLookup] = useState<IfscLookup>("idle");
   const payout = data.payout;
 
@@ -143,7 +166,8 @@ export default function Step2KycCompliance({
     }
   };
 
-  const handleContinue = () => {
+  /** Every rule, against the CURRENT values. */
+  const validate = (): Record<string, string> => {
     const e: Record<string, string> = {};
     const gst = data.gstNumber.trim();
     const fssai = data.fssaiNumber.trim();
@@ -170,8 +194,31 @@ export default function Step2KycCompliance({
     if (Object.values(data.documents).some((d) => d.status === "uploading")) {
       e.documents = "Please wait for your document uploads to finish.";
     }
+    return e;
+  };
+
+  // Only fields that are STILL failing stay flagged: once a GSTIN is entered
+  // the "Without a GSTIN, Aadhaar is required" flag on the empty Aadhaar box
+  // goes away — only fields actually required right now are marked.
+  const current = validate();
+  const errors: Record<string, string> = Object.fromEntries(
+    Object.keys(flagged)
+      .filter((k) => flagged[k] && current[k])
+      .map((k) => [k, current[k]]),
+  );
+
+  const handleContinue = () => {
+    const e = validate();
     setErrors(e);
-    if (Object.keys(e).length) return;
+    const first = firstErrorKey(e, KYC_FIELD_ANCHORS.map(([k]) => k));
+    if (first) {
+      // Scroll to the FIRST problem on screen (not the bottom of the form).
+      const anchor = KYC_FIELD_ANCHORS.find(([k]) => k === first)?.[1];
+      const el = anchor ? document.getElementById(anchor) : null;
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el instanceof HTMLInputElement) el.focus({ preventScroll: true });
+      return;
+    }
     onContinue();
   };
 
@@ -377,7 +424,7 @@ export default function Step2KycCompliance({
           </span>
         </div>
 
-        <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
+        <div id="kyc-docs" style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed var(--color-cream-30)" }}>
           <span className="form-label vob-d" style={{ marginBottom: 8, display: "block" }}>
             Document Uploads
           </span>
@@ -413,7 +460,7 @@ export default function Step2KycCompliance({
             <FieldError>{errors["payout.holderName"]}</FieldError>
           </div>
           <div className="form-group">
-            <span className="form-label">
+            <span className="form-label" id="d-acct-type">
               <R d="Account Type" m="Account type" />
             </span>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -547,7 +594,7 @@ export default function Step2KycCompliance({
         </div>
       </ContentCard>
 
-      <FlowFooter onBack={onBack} onContinue={handleContinue} saving={saving} />
+      <FlowFooter onBack={onBack} onContinue={handleContinue} saving={saving} continueLabel={continueLabel} />
     </div>
   );
 }

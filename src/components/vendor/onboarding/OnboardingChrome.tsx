@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 import { useLang } from "@/lib/i18n";
+import { isPhaseCompleted } from "@/lib/vendorOnboardingWizard";
 
 /* ── Top bar (.wizard-header): logo + "Vendor Partner Onboarding V2" + Sign In ── */
 export function OnboardingAppBar({ onSignIn }: { onSignIn: () => void }) {
@@ -47,11 +48,14 @@ export function PhaseStepper({
   phase,
   maxReached,
   onJump,
+  disabled = false,
 }: {
   /** 0-based active phase */
   phase: number;
   maxReached: number;
   onJump: (idx: number) => void;
+  /** A navigation save is in flight — no phase is reachable until it lands. */
+  disabled?: boolean;
 }) {
   const { t } = useLang();
   const pct = Math.round((phase / (PHASES.length - 1)) * 100);
@@ -60,9 +64,11 @@ export function PhaseStepper({
       <div className="stepper-track">
         {PHASES.map((p, idx) => {
           const label = t(p.en, p.hi);
-          const done = idx < phase;
+          // Phases before the furthest one reached stay ✓ while the vendor
+          // goes back to edit an earlier one.
+          const done = isPhaseCompleted(idx, phase, maxReached);
           const active = idx === phase;
-          const reachable = idx <= maxReached && idx < PHASES.length - 1;
+          const reachable = !disabled && idx <= maxReached && idx < PHASES.length - 1;
           return (
             <Fragment key={p.en}>
               <div

@@ -3,6 +3,7 @@ import StatusBadge from "@/components/admin/shared/StatusBadge";
 import EmptyState from "@/components/admin/shared/EmptyState";
 import { money } from "@/components/admin/shared/money";
 import type { AdminBooking } from "@/lib/admin/types";
+import { vendorResponseOf, VENDOR_RESPONSE_LABEL } from "@/lib/admin/bookingStatusDisplay";
 
 /**
  * Compact, reusable bookings table for cross-module views (a vendor's bookings,
@@ -51,7 +52,16 @@ export default function BookingsMiniTable({
     {
       key: "status",
       header: "Status",
-      cell: (b) => <StatusBadge status={b.status} />,
+      cell: (b) => {
+        // Accept is flag-only — show the vendor's answer beside the status.
+        const r = vendorResponseOf(b);
+        return (
+          <div className="flex flex-col items-end gap-0.5">
+            <StatusBadge status={b.status} />
+            {r && <span className="text-[10px] font-semibold text-ink-soft">{VENDOR_RESPONSE_LABEL[r]}</span>}
+          </div>
+        );
+      },
       className: "whitespace-nowrap text-right",
       headerClassName: "text-right",
     },

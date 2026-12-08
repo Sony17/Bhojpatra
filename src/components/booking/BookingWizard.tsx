@@ -81,7 +81,7 @@ import {
 import { type VendorTier } from "@/lib/admin/types";
 import { dishOnTier, ownCourseQuota, tierRate } from "@/lib/tiers";
 import { slugifyName } from "@/lib/bookings";
-import { seedStallDraftBrief } from "@/lib/stallDraft";
+import { BOOKING_DRAFT_CHANGED_EVENT, seedStallDraftBrief } from "@/lib/stallDraft";
 import { useLocations, OTHER_LOCATION_ID } from "@/lib/locations";
 import {
   readStoredLocation,
@@ -234,6 +234,9 @@ function writeBookingDraft(draft: BookingDraft): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    // The header cart re-reads drafts on this event (see lib/cart) rather than
+    // waiting for the next navigation.
+    window.dispatchEvent(new Event(BOOKING_DRAFT_CHANGED_EVENT));
   } catch {
     /* storage full / disabled — persistence is best-effort */
   }
@@ -243,6 +246,8 @@ function clearBookingDraft(): void {
   if (typeof window === "undefined") return;
   try {
     window.sessionStorage.removeItem(DRAFT_KEY);
+    // Order placed / started over — the cart badge drops straight away.
+    window.dispatchEvent(new Event(BOOKING_DRAFT_CHANGED_EVENT));
   } catch {
     /* ignore */
   }
@@ -3122,6 +3127,7 @@ export default function BookingWizard() {
               selectedAddOns={selectedAddOns}
               addOnVendorNames={addOnVendorNames}
               sellers={orderSellers}
+              sellerNoGst={foodGstRate === 0}
               serviceName={selectedService?.name}
               serviceTotal={serviceTotal}
               onEditMenu={() => setStep(2)}
@@ -5163,10 +5169,14 @@ function StepConfirm({
   onBeforePay,
   whatsappHref,
   sellers,
+  sellerNoGst = false,
 }: {
   t: (en: string, hi: string) => string;
   /** Verified "Sold by" details of every vendor on the order. */
   sellers: SellerDetails[];
+  /** The bill charges no GST (every vendor on it is "No GST") — the "Sold by"
+   *  card then labels any GSTIN as identification only. */
+  sellerNoGst?: boolean;
   occasion: OccasionOption | undefined;
   packageName: string;
   eventDate: string;
@@ -5546,6 +5556,7 @@ function StepConfirm({
         confirmError={confirmError}
         whatsappHref={whatsappHref}
         sellers={sellers}
+        sellerNoGst={sellerNoGst}
       />
     </form>
   );

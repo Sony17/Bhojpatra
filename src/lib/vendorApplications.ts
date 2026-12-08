@@ -64,6 +64,10 @@ export interface VendorApplicationRecord {
   /** Admin's explicit tier decision during review. Overrides the baseline and
    *  drives the vendor's public badges once set. */
   assignedTiers?: VendorTier[];
+  /** Bhojpatra commission % the admin set (at approval or later). Absent →
+   *  the platform default (`@/lib/vendorCommission`). Admin-owned: carried
+   *  over on resubmission, never shown to customers. */
+  commissionPercent?: number;
   gstNumber: string;
   /** Business PAN (wizard submissions since PAN was added). The Aadhaar
    *  number lives only on its `documents` entry. */
@@ -219,6 +223,7 @@ export function toAdminApplication(
     speciality: r.speciality,
     requestedTiers: r.requestedTiers,
     assignedTiers: r.assignedTiers,
+    ...(r.commissionPercent != null ? { commissionPercent: r.commissionPercent } : {}),
     ...(r.cateringCategories ? { cateringCategories: r.cateringCategories } : {}),
     submitted: r.submitted,
     status: r.status,

@@ -1,5 +1,7 @@
 "use client";
 
+import { vendorDisplayId } from "@/lib/vendorDisplayId";
+
 /** Handover: "09. Registration successfully submitted!" (view-complete). */
 export default function Step9Complete({
   vendorId,
@@ -57,7 +59,7 @@ export default function Step9Complete({
           {vendorId && (
             <>
               <div style={{ fontSize: 11, color: "var(--color-black-60)" }}>Assigned Bhojpatra Vendor ID</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-red)", letterSpacing: 1, marginTop: 2 }}>{vendorId}</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "var(--color-red)", letterSpacing: 1, marginTop: 2 }}>{vendorDisplayId(vendorId)}</div>
             </>
           )}
           {applicationId && (
@@ -93,7 +95,7 @@ export default function Step9Complete({
           ✓
         </div>
         <h2 style={{ fontSize: 20, fontWeight: 800 }}>Registration Submitted!</h2>
-        {vendorId && <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 6 }}>Vendor ID: {vendorId}</p>}
+        {vendorId && <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 6 }}>Vendor ID: {vendorDisplayId(vendorId)}</p>}
         {applicationId && (
           <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 2 }}>Application ID: {applicationId}</p>
         )}

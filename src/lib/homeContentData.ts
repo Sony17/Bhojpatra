@@ -503,7 +503,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
         id: "brand-silver-platter",
         name: "Silver Platter",
         nameHi: "सिल्वर प्लैटर",
-        logo: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=200&h=200&q=80",
+        logo: "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=200&h=200&q=80",
         image:
           "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=600&h=600&q=80",
         location: "Noida",

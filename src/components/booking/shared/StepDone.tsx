@@ -57,8 +57,7 @@ export default function StepDone({
   /** A manual UPI/QR transfer was reported and awaits the team's check. */
   verifying?: boolean;
   /** Something the guest should know about the order that doesn't change its
-   *  outcome (e.g. the post-payment status read failed). Shown as a popup and
-   *  pauses the auto-redirect so they can read it. */
+   *  outcome (e.g. the post-payment status read failed). Shown as a popup. */
   attention?: ErrorDialogSpec;
 }) {
   const { showError } = useErrorDialog();
@@ -67,10 +66,9 @@ export default function StepDone({
   const balance = Math.max(0, total - paidAmount);
   const fullyPaid = paidAmount >= total;
 
-  // After the success screen has been seen, return the guest to the Bhojpatra
-  // home page — a visible countdown they can cancel (to download the menu,
-  // share, or just linger). `null` means the redirect was called off.
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(15);
+  // No auto-redirect: this screen holds the booking ID and the invoice, and a
+  // timed hop home lost both for anyone who looked away. The guest leaves
+  // when they choose ("View my bookings" / "Back to home" below).
   useEffect(() => {
     if (!attention) return;
     showError(attention);
@@ -81,26 +79,11 @@ export default function StepDone({
     try {
       await onDownload();
     } catch {
-      // Hold the redirect so the guest can retry or read the popup.
-      setSecondsLeft(null);
       showError(
         downloadFailureSpec({ t, bookingId, retry: () => void handleDownload() }),
       );
     }
   };
-  useEffect(() => {
-    // A pending notice holds the redirect so the guest can read it.
-    if (secondsLeft === null || attention) return;
-    if (secondsLeft <= 0) {
-      window.location.assign("/");
-      return;
-    }
-    const timer = setTimeout(
-      () => setSecondsLeft((s) => (s === null ? null : s - 1)),
-      1000,
-    );
-    return () => clearTimeout(timer);
-  }, [secondsLeft, attention]);
 
   return (
     <div className="mx-auto max-w-2xl text-center">
@@ -256,22 +239,6 @@ export default function StepDone({
       <div className="mt-1 flex justify-center">
         <BackLink href="/" label={t("Back to home", "होम पर वापस")} />
       </div>
-
-      {secondsLeft !== null && !attention && (
-        <p className="mt-4 text-sm text-ink-soft">
-          {t(
-            `Taking you back to Bhojpatra in ${secondsLeft}s…`,
-            `${secondsLeft} सेकंड में आपको भोजपत्र होम पेज पर ले जा रहे हैं…`,
-          )}{" "}
-          <button
-            type="button"
-            onClick={() => setSecondsLeft(null)}
-            className="font-semibold text-maroon underline underline-offset-2"
-          >
-            {t("Stay on this page", "इसी पेज पर रहें")}
-          </button>
-        </p>
-      )}
 
       {/* Turn a happy booking into word-of-mouth — promote Bhojpatra to friends. */}
       <p className="mt-8 text-sm text-ink-soft">

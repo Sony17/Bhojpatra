@@ -36,23 +36,24 @@ import {
   cleanServiceCities,
   cleanStallConfig,
 } from "@/lib/vendorMenus";
-import { isValidGst, normalizeGst, parseListQuery } from "@/lib/validate";
+import {
+  EMAIL_RE,
+  isValidGst,
+  normalizeGst,
+  normalizePhone,
+  parseListQuery,
+  PHONE_RE,
+} from "@/lib/validate";
 import { sendVendorApplicationAlert } from "@/lib/email";
-import type { VendorOfferSummary } from "@/lib/admin/types";
+import { buildOfferSummary } from "@/lib/admin/offerSummary";
 import type { LiveVendorRecord } from "@/lib/vendorMenus";
-import { cateringCategories, menuCategories } from "@/lib/data";
+import { cateringCategories } from "@/lib/data";
 import { PLATFORM_STALL_CATEGORIES } from "@/lib/stallTypes";
 
 // Applications are submitted at request time and appended to a JSON store on
 // disk — never prerender or cache this handler.
 export const dynamic = "force-dynamic";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^[6-9]\d{9}$/;
-
-function normalizePhone(raw: string): string {
-  return raw.replace(/[\s-]/g, "").replace(/^(\+91|0091|91|0)/, "");
-}
 
 function str(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
@@ -291,8 +292,10 @@ export async function GET(request: Request) {
       (!r.ownerUserId &&
         vendors.find((v) => v.ownerEmail?.trim().toLowerCase() === email)) ||
       null;
+    // Review summary: feast courses vs stall menus, live counters only —
+    // see `lib/admin/offerSummary`.
     const summary = vendor
-      ? offerSummary(vendor, effectiveGstRateOf(records, vendor), r)
+      ? buildOfferSummary(vendor, effectiveGstRateOf(records, vendor), r)
       : null;
     return {
       ...toAdminApplication(r),
@@ -327,7 +330,6 @@ export async function GET(request: Request) {
 }
 
 const SERVICE_NAME = new Map(cateringCategories.map((c) => [c.id, c.name]));
-const COURSE_NAME = new Map(menuCategories.map((c) => [c.id, c.name]));
 
 const STALL_NAME = new Map(PLATFORM_STALL_CATEGORIES.map((c) => [c.id, c.name]));
 
@@ -351,65 +353,3 @@ function specialityOf(
   return parts.join(" · ") || declared || "Catering";
 }
 
-/** Compact review summary of a vendor's saved (current, possibly pending)
- *  listing for the approvals console. */
-function offerSummary(
-  v: LiveVendorRecord,
-  gstRateBilled: number,
-  app?: { serviceCities?: string[]; city?: string },
-): VendorOfferSummary {
-  // Where they serve: the listing's own cities, else what the application
-  // declared, else their home city — never a bare dash.
-  const serviceCities = v.serviceCities?.length
-    ? v.serviceCities
-    : app?.serviceCities?.length
-      ? app.serviceCities
-      : [v.city || app?.city || ""].filter(Boolean);
-  return {
-    vendorId: v.id,
-    services: (v.serviceCategories ?? []).map((id) => SERVICE_NAME.get(id) ?? id),
-    priceFrom: v.priceFrom,
-    ...(v.dietaryOffering ? { dietaryOffering: v.dietaryOffering } : {}),
-    serviceCities,
-    courses: v.menu
-      .filter((s) => !s.hidden && s.items.length)
-      .map((s) => ({
-        name: COURSE_NAME.get(s.categoryId) ?? s.categoryId,
-        dishes: s.items.length,
-        perPlate: s.perPlate,
-      })),
-    stalls: (v.stallConfig?.categories ?? []).map((c) => ({
-      name: c,
-      ...(v.stallConfig?.categoryPricing?.[c]?.fixedPerPlate
-        ? { perPlate: v.stallConfig.categoryPricing[c].fixedPerPlate }
-        : {}),
-      ...(v.stallConfig?.categoryPricing?.[c]?.minPaxGuarantee
-        ? { minPax: v.stallConfig.categoryPricing[c].minPaxGuarantee }
-        : {}),
-    })),
-    bainaBoxes: (v.bainaBoxes ?? []).map((b) => ({ name: b.sizeLabel ? `${b.name} (${b.sizeLabel})` : b.name, price: b.price })),
-    counters: v.counters?.length ?? 0,
-    ...(v.goldRate ? { goldRate: v.goldRate } : {}),
-    ...(v.logo ? { logo: v.logo } : {}),
-    ...(v.googleRating ? { googleRating: v.googleRating } : {}),
-    ...(v.googleReviews !== undefined ? { googleReviews: v.googleReviews } : {}),
-    ...(v.googlePlaceUrl ? { googlePlaceUrl: v.googlePlaceUrl } : {}),
-    ...(v.essentialService
-      ? {
-          essentials: {
-            includes: v.essentialService.includes,
-            pricing:
-              v.essentialService.perGuest > 0
-                ? `₹${v.essentialService.perGuest} / guest`
-                : v.essentialService.onRequest
-                  ? "Rate on request"
-                  : "Included with feast",
-          },
-        }
-      : {}),
-    ...(v.stallNoticeDays != null ? { stallNoticeDays: v.stallNoticeDays } : {}),
-    moderation: v.moderation ?? "Pending",
-    ...(v.gstRate !== undefined ? { gstRatePicked: v.gstRate } : {}),
-    gstRateBilled,
-  };
-}

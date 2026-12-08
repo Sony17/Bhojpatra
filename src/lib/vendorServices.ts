@@ -41,7 +41,9 @@
  *
  * Nothing here writes or deletes data — it only decides what to present.
  */
-import type { LiveVendorRecord } from "@/lib/vendorMenus";
+import { isFeastExtraOffering, isLiveCounterOffering } from "@/lib/vendorCounterKinds";
+import type { CutleryTierOption, LiveVendorRecord, VendorCounter } from "@/lib/vendorMenus";
+import { vendorOfferings } from "@/lib/data";
 
 export type VendorServiceId =
   | "feast"
@@ -114,6 +116,27 @@ export interface OptedServices {
   categories: string[];
 }
 
+// Feast Extras / live-counter / essential id lists live in ONE place
+// (vendorCounterKinds) — onboarding's CounterModal and admin approvals read the
+// same lists, so the dashboard's split can never drift from the wizard's.
+export {
+  FEAST_EXTRA_OFFERING_IDS,
+  isFeastExtraOffering,
+  isLiveCounterOffering as isLiveCounterOfferingId,
+} from "@/lib/vendorCounterKinds";
+
+/** The vendor's `counters` array split the way the wizard builds it. */
+export function splitCounters(counters: readonly VendorCounter[] | undefined): {
+  live: VendorCounter[];
+  extras: VendorCounter[];
+} {
+  const list = counters ?? [];
+  return {
+    live: list.filter((c) => isLiveCounterOffering(c.id)),
+    extras: list.filter((c) => isFeastExtraOffering(c.id)),
+  };
+}
+
 function feastDishCount(v: VendorServicesInput): number {
   return (v.menu ?? [])
     .filter((s) => FEAST_COURSES.includes(s.categoryId))
@@ -139,9 +162,10 @@ export function optedServices(vendor: VendorServicesInput | null | undefined): O
     if (declared.includes("essential")) on.add("essentials");
     if (feast) {
       const comps = v.cateringComponents;
+      const split = splitCounters(v.counters);
       const has: Record<"counters" | "extras" | "essentials" | "addons", boolean> = {
-        counters: Boolean(v.counters?.length),
-        extras: Boolean(v.customOfferings?.length),
+        counters: split.live.length > 0,
+        extras: split.extras.length > 0 || Boolean(v.customOfferings?.length),
         essentials: Boolean(v.essentialService),
         addons: Boolean(v.cutleryTier),
       };
@@ -156,8 +180,9 @@ export function optedServices(vendor: VendorServicesInput | null | undefined): O
     if (feastDishCount(v) > 0) on.add("feast");
     if (v.stallConfig?.categories?.length) on.add("stall");
     if (v.bainaBoxes?.length) on.add("baina");
-    if (v.counters?.length) on.add("counters");
-    if (v.customOfferings?.length) on.add("extras");
+    const split = splitCounters(v.counters);
+    if (split.live.length) on.add("counters");
+    if (split.extras.length || v.customOfferings?.length) on.add("extras");
     if (v.cutleryTier) on.add("addons");
     if (v.essentialService) on.add("essentials");
   }
@@ -182,4 +207,126 @@ export function isServiceOpted(vendor: VendorServicesInput | null | undefined, i
 /** True when any of the given services is opted. */
 export function hasAnyService(opted: OptedServices, ...ids: VendorServiceId[]): boolean {
   return ids.some((id) => opted.ids.includes(id));
+}
+
+/* ── Dashboard service summaries ──────────────────────────────────────────── */
+
+/** Tableware packages as the wizard's step 5H names them (Packages A–D). */
+export const TABLEWARE_PACKAGE_LABELS: Record<CutleryTierOption, { badge: string; name: string }> = {
+  essential: { badge: "Package A", name: "Eco Disposables" },
+  standard: { badge: "Package B", name: "Ceramic & Steel" },
+  premium: { badge: "Package C", name: "Bone China Crockery" },
+  ultra: { badge: "Package D", name: "Royal Gold / Silver" },
+};
+
+/** "Package A · Eco Disposables" (falls back to the raw value for legacy data). */
+export function tablewareLabel(tier: string | undefined): string {
+  if (!tier) return "";
+  const p = TABLEWARE_PACKAGE_LABELS[tier as CutleryTierOption];
+  return p ? `${p.badge} · ${p.name}` : tier;
+}
+
+const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const FEAST_COURSE_IDS = FEAST_COURSES;
+
+/** Display name of a counter / extra: the vendor's own, else the platform's. */
+export function offeringName(c: Pick<VendorCounter, "id" | "name">): string {
+  return c.name?.trim() || vendorOfferings.find((o) => o.id === c.id)?.name || c.id;
+}
+
+/** Each Feast tier with its OWN rate: "Silver ₹799 · Gold ₹1,299". Silver is
+ *  `priceFrom`, Gold is `goldRate` (see LiveVendorRecord). */
+export function feastTierRates(v: Pick<LiveVendorRecord, "priceFrom" | "goldRate"> | null | undefined): string {
+  const parts: string[] = [];
+  if (v?.priceFrom && v.priceFrom > 0) parts.push(`Silver ${inr(v.priceFrom)}`);
+  if (v?.goldRate && v.goldRate > 0) parts.push(`Gold ${inr(v.goldRate)}`);
+  return parts.join(" · ");
+}
+
+export interface ServiceSummary {
+  key: VendorServiceId;
+  title: string;
+  /** Saved data exists for this service (what the wizard wrote). */
+  configured: boolean;
+  detail: string;
+}
+
+export type ServiceSummaryInput = VendorServicesInput &
+  Partial<Pick<LiveVendorRecord, "priceFrom" | "goldRate">>;
+
+/**
+ * One summary per OPTED service, derived from the exact fields the onboarding
+ * wizard writes — the single source for the dashboard's "Services & Catalog
+ * Health" panel, the My Services cards and the sidebar count (so they can
+ * never disagree). Live Counters and Feast Extras share `counters`; they are
+ * split by offering id exactly as the wizard does.
+ */
+export function serviceSummaries(
+  vendor: ServiceSummaryInput | null | undefined,
+  opted: OptedServices = optedServices(vendor),
+  /** Display name of a stall category id (the portal's `stallCategoryName`). */
+  stallName?: (id: string) => string,
+): ServiceSummary[] {
+  const v = vendor ?? {};
+  const dishes = (v.menu ?? [])
+    .filter((s) => FEAST_COURSE_IDS.includes(s.categoryId))
+    .reduce((n, s) => n + (s.items?.length ?? 0), 0);
+  const stallCats = v.stallConfig?.categories ?? [];
+  const stallRates = Object.values(v.stallConfig?.categoryPricing ?? {})
+    .map((p) => p?.fixedPerPlate ?? 0)
+    .filter((n) => n > 0);
+  const split = splitCounters(v.counters);
+  const liveActive = split.live.filter((c) => !c.hidden);
+  const extraNames = [
+    ...split.extras.filter((c) => !c.hidden).map(offeringName),
+    ...(v.customOfferings ?? []).map((o) => o.title).filter(Boolean),
+  ];
+  const boxes = v.bainaBoxes?.length ?? 0;
+  const ess = v.essentialService;
+  const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const tiers = feastTierRates(v as LiveVendorRecord);
+
+  const all: Record<VendorServiceId, Omit<ServiceSummary, "key" | "title">> = {
+    feast: {
+      configured: dishes > 0 || Boolean(v.priceFrom),
+      detail: [tiers, plural(dishes, "Dish", "Dishes")].filter(Boolean).join(" · "),
+    },
+    stall: {
+      configured: stallCats.length > 0,
+      detail: [
+        stallCats.length
+          ? stallName
+            ? stallCats.map(stallName).join(", ")
+            : plural(stallCats.length, "Stall")
+          : "No stalls yet",
+        stallRates.length ? `from ${inr(Math.min(...stallRates))}/plate` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    },
+    baina: { configured: boxes > 0, detail: plural(boxes, "Box Size") },
+    counters: {
+      configured: split.live.length > 0,
+      detail:
+        plural(liveActive.length, "Active Counter") +
+        (split.live.length > liveActive.length ? ` · ${split.live.length - liveActive.length} paused` : ""),
+    },
+    extras: {
+      configured: extraNames.length > 0,
+      detail: extraNames.length > 2 ? `${extraNames.slice(0, 2).join(" & ")} +${extraNames.length - 2}` : extraNames.join(" & "),
+    },
+    addons: { configured: Boolean(v.cutleryTier), detail: `Tableware: ${tablewareLabel(v.cutleryTier)}` },
+    essentials: {
+      configured: Boolean(ess),
+      detail: ess
+        ? [
+            plural(ess.includes?.length ?? 0, "Inclusion"),
+            ess.onRequest ? "Rate on request" : ess.perGuest > 0 ? `${inr(ess.perGuest)}/guest` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : "",
+    },
+  };
+  return opted.ids.map((key) => ({ key, title: VENDOR_SERVICE_NAMES[key].en, ...all[key] }));
 }

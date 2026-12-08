@@ -7,7 +7,8 @@ import {
   SHOW_COVERAGE_CITIES_FIELD,
   SHOW_CUISINES_FIELD,
 } from "@/lib/vendorDashboardFlags";
-import { normalizePhone, PHONE_RE } from "@/lib/validate";
+import { normalizePhone } from "@/lib/validate";
+import { firstErrorKey, isValidMobile } from "@/lib/vendorOnboardingWizard";
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 import { useLang } from "@/lib/i18n";
@@ -46,7 +47,21 @@ interface Step1IdentityOpsProps {
   onChange: (updated: Partial<Step1Data>) => void;
   onContinue: () => void;
   saving?: boolean;
+  /** Continue label override — "Save & return to Review" when editing from Review. */
+  continueLabel?: string;
 }
+
+/** Step 1 fields in on-screen order (Continue scrolls to the first error). */
+const STEP1_FIELD_ORDER = [
+  "dietaryOffering",
+  "businessName",
+  "phone",
+  "city",
+  "state",
+  "cuisines",
+  "serviceCities",
+  "googlePlaceUrl",
+];
 
 /** Handover: Primary Kitchen City options. */
 export const KITCHEN_CITIES = [
@@ -78,6 +93,7 @@ export default function Step1IdentityOps({
   onChange,
   onContinue,
   saving = false,
+  continueLabel,
 }: Step1IdentityOpsProps) {
   const { t } = useLang();
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -86,7 +102,9 @@ export default function Step1IdentityOps({
   // Values carried over from signup render read-only. A value the signup did
   // not capture (business name / mobile) is asked here once, inline.
   const [editingBiz, setEditingBiz] = useState(!data.businessName);
-  const [editingPhone, setEditingPhone] = useState(!data.phone);
+  // An invalid stored number (e.g. a truncated one) opens for correction —
+  // it is never shown read-only as if it were fine.
+  const [editingPhone, setEditingPhone] = useState(!isValidMobile(data.phone));
 
   const toggle = (key: "cuisines" | "serviceCities", value: string) => {
     const list = data[key] || [];
@@ -109,7 +127,7 @@ export default function Step1IdentityOps({
         "आगे बढ़ने से पहले कृपया अपने किचन का भोजन प्रकार चुनें।",
       );
     if (!data.businessName.trim()) e.businessName = t("Registered Business Name is required.", "रजिस्टर्ड बिज़नेस का नाम ज़रूरी है।");
-    if (!PHONE_RE.test(normalizePhone(data.phone || ""))) e.phone = t("Enter a valid 10-digit WhatsApp mobile number.", "सही 10-अंकों का व्हाट्सएप मोबाइल नंबर डालें।");
+    if (!isValidMobile(data.phone)) e.phone = t("Enter a valid 10-digit WhatsApp mobile number.", "सही 10-अंकों का व्हाट्सएप मोबाइल नंबर डालें।");
     if (!data.city.trim()) e.city = t("Primary Kitchen City is required.", "प्राथमिक किचन शहर ज़रूरी है।");
     if (!data.state.trim()) e.state = t("State is required.", "राज्य ज़रूरी है।");
     // Hidden fields are never required — a vendor can't fix what isn't shown.
@@ -130,11 +148,13 @@ export default function Step1IdentityOps({
         "अपना गूगल मैप्स लिंक जोड़ें ताकि हमारी टीम आपकी रेटिंग जाँच सके।",
       );
     setErrors(e);
-    const first = Object.keys(e)[0];
+    if (e.businessName) setEditingBiz(true);
+    if (e.phone) setEditingPhone(true);
+    const first = firstErrorKey(e, STEP1_FIELD_ORDER);
     if (first) {
-      if (first === "businessName") setEditingBiz(true);
-      if (first === "phone") setEditingPhone(true);
-      document.getElementById(`field-${first}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Phone + business name live in the account card (field-businessName).
+      const anchor = first === "phone" ? "field-businessName" : `field-${first}`;
+      document.getElementById(anchor)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     onContinue();
@@ -144,9 +164,18 @@ export default function Step1IdentityOps({
     onChange({ businessName: v });
     if (errors.businessName) setErrors((p) => ({ ...p, businessName: "" }));
   };
+  // Keep what the vendor types (digits, spaces, +91) — no live stripping, so
+  // a number is never cut down mid-typing. It is normalised to 10 digits on
+  // blur once valid (and again when saved / submitted).
   const editPhone = (v: string) => {
-    onChange({ phone: v });
+    onChange({ phone: v.replace(/[^\d+\s-]/g, "").slice(0, 16) });
     if (errors.phone) setErrors((p) => ({ ...p, phone: "" }));
+  };
+  const settlePhone = () => {
+    if (isValidMobile(data.phone)) {
+      const n = normalizePhone(data.phone);
+      if (n !== data.phone) onChange({ phone: n });
+    }
   };
 
   const cuisineChips = withExtras(CUISINE_CHIPS, data.cuisines || []);
@@ -178,6 +207,10 @@ export default function Step1IdentityOps({
         value={data.phone}
         autoComplete="off"
         onChange={(e) => editPhone(e.target.value)}
+        onBlur={settlePhone}
+        inputMode="tel"
+        maxLength={16}
+        aria-invalid={Boolean(errors.phone) || undefined}
         placeholder={t("10-digit mobile number", "10-अंकों का मोबाइल नंबर")}
         aria-label={t("Registered WhatsApp Mobile", "रजिस्टर्ड व्हाट्सएप मोबाइल")}
         style={{ padding: "6px 10px" }}
@@ -195,7 +228,7 @@ export default function Step1IdentityOps({
       {t("Edit ✎", "बदलें ✎")}
     </button>
   );
-  const phoneDisplay = data.phone ? `+91 ${data.phone}` : "—";
+  const phoneDisplay = data.phone ? `+91 ${isValidMobile(data.phone) ? normalizePhone(data.phone) : data.phone}` : "—";
 
   return (
     <div className="animate-in fade-in duration-200">
@@ -585,7 +618,7 @@ export default function Step1IdentityOps({
         </div>
       </ContentCard>
 
-      <FlowFooter onContinue={handleContinue} saving={saving} hideBack />
+      <FlowFooter onContinue={handleContinue} saving={saving} hideBack continueLabel={continueLabel} />
     </div>
   );
 }

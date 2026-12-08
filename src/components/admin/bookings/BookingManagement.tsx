@@ -22,6 +22,14 @@ import { Calendar, ShieldCheck, Wallet } from "@/components/admin/shared/icons";
 import { queryBookings } from "@/lib/admin/mockData";
 import { servingTimeLabel } from "@/lib/data";
 import type { AdminBooking, BookingStatus } from "@/lib/admin/types";
+import {
+  bookingKpis,
+  paymentStateOf,
+  vendorResponseOf,
+  PAYMENT_STATE_LABEL,
+  VENDOR_RESPONSE_LABEL,
+  type VendorResponse,
+} from "@/lib/admin/bookingStatusDisplay";
 
 const PAGE_SIZE = 8;
 
@@ -79,6 +87,36 @@ function toAdminBooking(o: Record<string, unknown>): AdminBooking {
     ...(o.vendorAcknowledged === true ? { vendorAcknowledged: true } : {}),
     ...(o.awaitingPayment === true ? { awaitingPayment: true } : {}),
   };
+}
+
+/** The vendor's answer to a booking (accept is flag-only, so `status` alone
+ *  never shows it): solid = accepted, outline = declined, muted = waiting. */
+function VendorResponseChip({ response }: { response: VendorResponse }) {
+  const tone =
+    response === "accepted"
+      ? "bg-ink text-cream"
+      : response === "declined"
+        ? "border border-maroon text-maroon"
+        : "bg-cream-2 text-ink";
+  return (
+    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${tone}`}>
+      {VENDOR_RESPONSE_LABEL[response]}
+    </span>
+  );
+}
+
+/** Booking status + where the money is + the vendor's answer, side by side. */
+function StatusCell({ b }: { b: AdminBooking }) {
+  const response = vendorResponseOf(b);
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <StatusBadge status={b.status} />
+      <span className="whitespace-nowrap text-[11px] text-ink-soft">
+        {PAYMENT_STATE_LABEL[paymentStateOf(b)]}
+      </span>
+      {response && <VendorResponseChip response={response} />}
+    </div>
+  );
 }
 
 /** The booked vendor's portal response, in words. */
@@ -157,15 +195,8 @@ export default function BookingManagement({
     setPage(1);
   };
 
-  const stats = useMemo(() => {
-    const revenue = rows.reduce((s, b) => s + b.amount, 0);
-    return {
-      total: rows.length,
-      confirmed: rows.filter((b) => b.status === "Confirmed").length,
-      pending: rows.filter((b) => b.status === "Pending").length,
-      revenue,
-    };
-  }, [rows]);
+  // Every row lands in exactly one bucket, so the tiles add up to the total.
+  const stats = useMemo(() => bookingKpis(rows), [rows]);
 
   // Reuse the shared selector against live rows so locally-updated statuses are
   // respected (no duplicated filter logic).
@@ -210,8 +241,11 @@ export default function BookingManagement({
         Amount: b.amount,
         Paid: b.paid,
         Status: b.status,
-        "Declined by vendor": b.vendorDeclined ? "Yes" : "",
-        "Vendor response": vendorResponse(b),
+        Payment: PAYMENT_STATE_LABEL[paymentStateOf(b)],
+        "Vendor response": (() => {
+          const r = vendorResponseOf(b);
+          return r ? VENDOR_RESPONSE_LABEL[r] : "";
+        })(),
         Referral: b.referralCode ?? "",
         "Payment ref": b.paymentRef ?? "",
       })),
@@ -270,7 +304,6 @@ export default function BookingManagement({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-ink">{b.customer}</p>
-            {b.vendorDeclined && b.status !== "Cancelled" && <Flag>Declined by vendor</Flag>}
             {b.awaitingPayment && <Flag>Checkout open</Flag>}
             {b.referralCode && (
               <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-2 py-0.5 text-[10px] font-semibold text-cream">
@@ -298,7 +331,7 @@ export default function BookingManagement({
       className: "text-right",
       headerClassName: "text-right",
     },
-    { key: "status", header: "Status", cell: (b) => <StatusBadge status={b.status} /> },
+    { key: "status", header: "Status · Payment · Vendor", cell: (b) => <StatusCell b={b} /> },
   ];
 
   return (
@@ -313,12 +346,31 @@ export default function BookingManagement({
 
       {loadError && <LoadErrorNotice what="bookings" onRetry={retryLoad} />}
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={Calendar} label="Total Bookings" value={String(stats.total)} />
-        <StatCard icon={ShieldCheck} label="Confirmed" value={String(stats.confirmed)} />
-        <StatCard icon={Calendar} label="Pending" value={String(stats.pending)} />
-        <StatCard icon={Wallet} label="Gross Value" value={money(stats.revenue)} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+        <StatCard icon={Calendar} label="Total Bookings" value={String(stats.total)} sub="Pending + Confirmed + Completed + Cancelled + Checkout open" />
+        <StatCard icon={Wallet} label="Gross Value" value={money(stats.grossValue)} />
+        <StatCard
+          icon={Calendar}
+          label="Pending"
+          value={String(stats.pending)}
+          sub={
+            stats.pendingVendorAccepted
+              ? `Advance due · ${stats.pendingVendorAccepted} vendor-accepted`
+              : "Advance due"
+          }
+        />
+        <StatCard icon={ShieldCheck} label="Confirmed" value={String(stats.confirmed)} sub="Advance received" />
       </div>
+      <div className="grid grid-cols-3 gap-3 sm:gap-5">
+        <StatCard icon={ShieldCheck} label="Completed" value={String(stats.completed)} />
+        <StatCard icon={Calendar} label="Cancelled" value={String(stats.cancelled)} />
+        <StatCard icon={Wallet} label="Checkout open" value={String(stats.checkoutOpen)} sub="Started, nothing paid" />
+      </div>
+      {stats.vendorDeclined > 0 && (
+        <p role="status" className="text-sm font-semibold text-maroon">
+          {stats.vendorDeclined} open booking{stats.vendorDeclined === 1 ? "" : "s"} declined by the vendor — reassign or cancel.
+        </p>
+      )}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <SearchBar value={q} onChange={onFilter(setQ)} placeholder="Search by customer, vendor or ID…" className="lg:max-w-sm lg:flex-1" />
@@ -368,7 +420,8 @@ export default function BookingManagement({
           <div className="space-y-5">
             <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <StatusBadge status={selected.status} />
-              {selected.vendorDeclined && <Flag>Declined by vendor</Flag>}
+              <Flag>{PAYMENT_STATE_LABEL[paymentStateOf(selected)]}</Flag>
+              {vendorResponseOf(selected) && <VendorResponseChip response={vendorResponseOf(selected)!} />}
               <span className="text-xs text-ink-soft">{selected.id}</span>
             </div>
 

@@ -2,8 +2,9 @@ import { requireRole } from "@/lib/auth";
 import { createStore } from "@/lib/store";
 import { findVendorByOwner } from "@/lib/vendorMenus";
 import type { StoredOrder } from "@/app/api/bookings/route";
-import { orderMatchesVendor, toVendorOrderSummary } from "@/lib/vendorOrders";
-import { pendingPayoutFor } from "@/lib/settlements";
+import { bucketVendorOrders, orderMatchesVendor, toVendorOrderSummary } from "@/lib/vendorOrders";
+import { effectiveCommissionPercent, pendingPayoutFor } from "@/lib/settlements";
+import { findApplicationForOwner } from "@/lib/vendorApplications";
 
 export const dynamic = "force-dynamic";
 
@@ -48,20 +49,18 @@ export async function GET() {
 
     // Buckets follow the vendor's response, not `status` (which tracks payment:
     // Pending = advance not yet in, Confirmed = advance received).
-    const active = (o: (typeof mapped)[number]) =>
-      (o.status === "Pending" || o.status === "Confirmed") && !o.vendorDeclined;
-    const pending = mapped.filter((o) => active(o) && !o.vendorAcknowledged);
-    const confirmed = mapped.filter((o) => active(o) && o.vendorAcknowledged);
-    const completed = mapped.filter((o) => o.status === "Completed");
-    const cancelled = mapped.filter(
-      (o) => o.status === "Cancelled" || (o.vendorDeclined && o.status !== "Completed"),
-    );
+    const { pending, confirmed, completed, cancelled } = bucketVendorOrders(mapped);
 
     // Settlements are paid per booking, not split between vendors, so only
     // bookings this vendor served alone count towards their payout.
-    const pendingPayout = await pendingPayoutFor(
-      vendorBookings.filter((b) => b.vendors?.length === 1),
-    );
+    const [pendingPayout, commission] = await Promise.all([
+      pendingPayoutFor(vendorBookings.filter((b) => b.vendors?.length === 1)),
+      // The vendor's own Bhojpatra commission % (read-only on their
+      // dashboard). Best-effort: unknown → omitted, never guessed.
+      findApplicationForOwner(guard)
+        .then((app) => effectiveCommissionPercent(app))
+        .catch(() => null),
+    ]);
 
     return Response.json({
       pending,
@@ -70,7 +69,8 @@ export async function GET() {
       cancelled,
       orders: mapped,
       pendingPayout,
-    });
+      ...(commission ? { commissionPercent: commission.percent } : {}),
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     console.error("Failed to load vendor orders", err);
     return Response.json(

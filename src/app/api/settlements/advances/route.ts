@@ -84,9 +84,17 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   }
-  if (!Number.isFinite(amount) || amount <= 0 || amount > row.bookingAmount) {
+  // Bhojpatra's commission is never advanced: the cap is the booking value
+  // minus the vendor's commission.
+  const cap = row.maxAdvance ?? row.bookingAmount;
+  if (!Number.isFinite(amount) || amount <= 0 || amount > cap) {
     return Response.json(
-      { error: "Enter an amount between ₹1 and the booking value." },
+      {
+        error:
+          cap < row.bookingAmount
+            ? `Enter an amount between ₹1 and ₹${cap.toLocaleString("en-IN")} (booking value minus Bhojpatra's ${row.commissionPercent}% commission).`
+            : "Enter an amount between ₹1 and the booking value.",
+      },
       { status: 400 },
     );
   }

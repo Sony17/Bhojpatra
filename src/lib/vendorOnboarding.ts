@@ -61,10 +61,95 @@ export interface SubmissionIdentity {
   docIds: Partial<Record<OnboardingDocKey, string>>;
 }
 
-type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+/**
+ * The wizard field a failed submission points at, so the client can say
+ * WHICH field is wrong and jump straight to it (never a bare "invalid number"
+ * with no hint where it lives).
+ */
+export type SubmissionField =
+  | "ownerName"
+  | "phone"
+  | "gstNumber"
+  | "panNumber"
+  | "aadhaarNumber"
+  | "fssaiNumber"
+  | "payout"
+  | "documents"
+  | "business"
+  | "city"
+  | "dietaryOffering"
+  | "serviceCategories"
+  | "priceFrom"
+  | "stall"
+  | "baina"
+  | "counters"
+  | "essentials";
+
+/** Human name of each {@link SubmissionField} — shown beside the error. */
+export const SUBMISSION_FIELD_LABELS: Record<SubmissionField, string> = {
+  ownerName: "Owner name (Identity)",
+  phone: "WhatsApp mobile number (Identity)",
+  gstNumber: "GSTIN (KYC)",
+  panNumber: "PAN (KYC)",
+  aadhaarNumber: "Aadhaar number (KYC)",
+  fssaiNumber: "FSSAI licence (KYC)",
+  payout: "Payout account (KYC)",
+  documents: "KYC documents (KYC)",
+  business: "Registered business name (Identity)",
+  city: "Primary kitchen city (Identity)",
+  dietaryOffering: "Dietary offering (Identity)",
+  serviceCategories: "Services you offer (Offerings)",
+  priceFrom: "Silver per-plate rate (Feast Builder)",
+  stall: "Single Stall setup (Stall Builder)",
+  baina: "Baina Box catalog (Baina Builder)",
+  counters: "Live counters",
+  essentials: "Event Essentials",
+};
+
+type Result<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string; field: SubmissionField };
 
 const str = (v: unknown, max = 120) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
+
+/**
+ * The tax-identity rule of a submission — a GSTIN, OR a PAN together with the
+ * owner's Aadhaar (a vendor below the GST threshold has no GSTIN). Any number
+ * given must be valid, and a PAN given beside a GSTIN must be the one inside
+ * it. Shared by the server ({@link parseSubmissionIdentity}) and the wizard's
+ * Review readiness, so the checklist and Submit can never disagree.
+ */
+export function checkTaxIdentity(body: {
+  gstNumber?: unknown;
+  panNumber?: unknown;
+  aadhaarNumber?: unknown;
+}): Result<{ gstNumber: string; panNumber: string; aadhaarNumber: string }> {
+  const gstNumber = normalizeGst(str(body.gstNumber, 20));
+  if (gstNumber && !isValidGst(gstNumber)) {
+    return { ok: false, error: "Please enter a valid 15-character GSTIN.", field: "gstNumber" };
+  }
+  const panNumber = normalizePan(str(body.panNumber, 20));
+  if (panNumber && !isValidPan(panNumber)) {
+    return { ok: false, error: "Please enter a valid 10-character PAN.", field: "panNumber" };
+  }
+  if (gstNumber && panNumber && panOfGstin(gstNumber) !== panNumber) {
+    return { ok: false, error: "Your PAN must match the PAN inside your GSTIN.", field: "panNumber" };
+  }
+  const aadhaarNumber = normalizeAadhaar(str(body.aadhaarNumber, 20));
+  if (aadhaarNumber && !isValidAadhaar(aadhaarNumber)) {
+    return { ok: false, error: "Please enter a valid 12-digit Aadhaar number.", field: "aadhaarNumber" };
+  }
+  if (!gstNumber && !(panNumber && aadhaarNumber)) {
+    return {
+      ok: false,
+      error: "Enter your GSTIN, or your PAN and Aadhaar number.",
+      // Point at the half of the PAN + Aadhaar pair that's missing.
+      field: panNumber ? "aadhaarNumber" : aadhaarNumber ? "panNumber" : "gstNumber",
+    };
+  }
+  return { ok: true, value: { gstNumber, panNumber, aadhaarNumber } };
+}
 
 /** Parse + strictly validate the identity/KYC part of a submission body. */
 export function parseSubmissionIdentity(
@@ -72,42 +157,21 @@ export function parseSubmissionIdentity(
 ): Result<SubmissionIdentity> {
   const ownerName = str(body.ownerName, 80);
   if (ownerName.length < 2) {
-    return { ok: false, error: "Owner name is required." };
+    return { ok: false, error: "Owner name is required.", field: "ownerName" };
   }
   const phone = normalizePhone(str(body.phone, 20));
   if (!PHONE_RE.test(phone)) {
-    return { ok: false, error: "Please enter a valid 10-digit mobile number." };
+    return { ok: false, error: "WhatsApp mobile number: enter a valid 10-digit Indian mobile (Identity step).", field: "phone" };
   }
-  // Tax identity: a GSTIN, OR a PAN together with the owner's Aadhaar (a
-  // vendor below the GST threshold has no GSTIN). Any number given must be
-  // valid, and a PAN given beside a GSTIN must be the one inside it.
-  const gstNumber = normalizeGst(str(body.gstNumber, 20));
-  if (gstNumber && !isValidGst(gstNumber)) {
-    return { ok: false, error: "Please enter a valid 15-character GSTIN." };
-  }
-  const panNumber = normalizePan(str(body.panNumber, 20));
-  if (panNumber && !isValidPan(panNumber)) {
-    return { ok: false, error: "Please enter a valid 10-character PAN." };
-  }
-  if (gstNumber && panNumber && panOfGstin(gstNumber) !== panNumber) {
-    return { ok: false, error: "Your PAN must match the PAN inside your GSTIN." };
-  }
-  const aadhaarNumber = normalizeAadhaar(str(body.aadhaarNumber, 20));
-  if (aadhaarNumber && !isValidAadhaar(aadhaarNumber)) {
-    return { ok: false, error: "Please enter a valid 12-digit Aadhaar number." };
-  }
-  if (!gstNumber && !(panNumber && aadhaarNumber)) {
-    return {
-      ok: false,
-      error: "Enter your GSTIN, or your PAN and Aadhaar number.",
-    };
-  }
+  const tax = checkTaxIdentity(body);
+  if (!tax.ok) return tax;
+  const { gstNumber, panNumber, aadhaarNumber } = tax.value;
   const fssaiNumber = str(body.fssaiNumber, 20).replace(/\s/g, "");
   if (fssaiNumber && !FSSAI_RE.test(fssaiNumber)) {
-    return { ok: false, error: "FSSAI licence must be exactly 14 digits." };
+    return { ok: false, error: "FSSAI licence must be exactly 14 digits.", field: "fssaiNumber" };
   }
   const payout = parsePayoutAccount(body.payout);
-  if (!payout.ok) return payout;
+  if (!payout.ok) return { ok: false, error: payout.error, field: "payout" };
   const rawDocs = (body.docIds ?? {}) as Record<string, unknown>;
   const docIds: SubmissionIdentity["docIds"] = {};
   for (const key of ["gst", "pan", "aadhaar", "fssai", "cheque", "upiQr"] as const) {
@@ -138,43 +202,43 @@ export function validateSubmission(
   identity?: Pick<SubmissionIdentity, "fssaiNumber">,
 ): Result<true> {
   if (!vendor.business || vendor.business.trim().length < 2) {
-    return { ok: false, error: "Add your registered business name." };
+    return { ok: false, error: "Add your registered business name.", field: "business" };
   }
   if (!vendor.city?.trim()) {
-    return { ok: false, error: "Add your primary kitchen city." };
+    return { ok: false, error: "Add your primary kitchen city.", field: "city" };
   }
   const services = vendor.serviceCategories ?? [];
   // Dietary offering + FSSAI apply to food only — an Essentials-only vendor
   // (service crew, tableware) has neither a kitchen nor a food licence.
   const food = !services.length || sellsFood(services);
   if (food && !vendor.dietaryOffering) {
-    return { ok: false, error: "Select your kitchen's dietary offering." };
+    return { ok: false, error: "Select your kitchen's dietary offering.", field: "dietaryOffering" };
   }
   if (!services.length) {
-    return { ok: false, error: "Select at least one service you offer." };
+    return { ok: false, error: "Select at least one service you offer.", field: "serviceCategories" };
   }
   if (food && identity && !FSSAI_RE.test(identity.fssaiNumber)) {
-    return { ok: false, error: "Add your 14-digit FSSAI licence — it's required to sell food." };
+    return { ok: false, error: "Add your 14-digit FSSAI licence — it's required to sell food.", field: "fssaiNumber" };
   }
   if (services.includes("full-catering") && !(vendor.priceFrom > 0)) {
-    return { ok: false, error: "Set your Silver per-plate rate for Feast Booking." };
+    return { ok: false, error: "Set your Silver per-plate rate for Feast Booking.", field: "priceFrom" };
   }
   if (
     services.includes("single-stall") &&
     !vendor.stallConfig?.categories?.length
   ) {
-    return { ok: false, error: "Add at least one stall to your Single Stall setup." };
+    return { ok: false, error: "Add at least one stall to your Single Stall setup.", field: "stall" };
   }
   if (services.includes("baina-box") && !vendor.bainaBoxes?.length) {
-    return { ok: false, error: "Add at least one Baina Box to your catalog." };
+    return { ok: false, error: "Add at least one Baina Box to your catalog.", field: "baina" };
   }
   if (services.includes("live-stall") && !vendor.counters?.length) {
-    return { ok: false, error: "Add at least one live counter, or untick Live Counters." };
+    return { ok: false, error: "Add at least one live counter, or untick Live Counters.", field: "counters" };
   }
   if (services.includes("essential")) {
     const e = vendor.essentialService;
     if (!e?.includes.length) {
-      return { ok: false, error: "Pick what your Event Essentials crew includes." };
+      return { ok: false, error: "Pick what your Event Essentials crew includes.", field: "essentials" };
     }
     if (
       !services.includes("full-catering") &&
@@ -184,6 +248,7 @@ export function validateSubmission(
       return {
         ok: false,
         error: "Set your Event Essentials rate per guest, or choose “Rate on request”.",
+        field: "essentials",
       };
     }
   }

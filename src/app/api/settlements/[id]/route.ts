@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 // { status: "Settled", send: true, target: "bank" | "upi" } instead SENDS the
 // payout now through RazorpayX to the vendor's verified account. One-way: a Settled payout can't be reopened.
 // What gets persisted is a snapshot of the derived row (vendor, period,
-// bookings, amount) plus who released it and when, for audit.
+// bookings, amount, gross, commission % and ₹, advances) plus who released it and when, for audit.
 export async function PATCH(
   request: Request,
   ctx: { params: Promise<{ id: string }> },
@@ -100,6 +100,11 @@ export async function PATCH(
     periodKey: periodKeyOfId(row.id),
     bookings: row.bookings,
     amount: row.amount,
+    // Commission is frozen here: a later rate change never rewrites this payout.
+    gross: row.gross ?? row.amount,
+    commissionPercent: row.commissionPercent ?? 0,
+    commissionAmount: row.commission ?? 0,
+    advancePaid: row.advancePaid ?? 0,
     status: "Settled",
     settledAt: displayDate(now),
     createdAt: now.toISOString(),

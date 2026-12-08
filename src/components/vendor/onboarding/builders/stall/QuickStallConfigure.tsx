@@ -360,7 +360,7 @@ export default function QuickStallConfigure({
                 />
               </div>
               <div className="form-group" style={{ marginBottom: 0 }}>
-                <FormLabel>Dish Photo</FormLabel>
+                <FormLabel>Dish Photo (optional)</FormLabel>
                 <PhotoUploadButton
                   currentPhoto={item.photo}
                   kind="dish"

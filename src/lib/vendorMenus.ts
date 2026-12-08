@@ -16,7 +16,7 @@
  * item ids are minted as `${vendorId}-${index}` because the wizard relies on
  * that prefix to drop a de-selected vendor's items (multi-vendor tiers).
  */
-import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl } from "@/lib/photoLinks";
+import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl, normalizeVendorImage } from "@/lib/photoLinks";
 import { normalizeGuestTiers } from "@/lib/servicePricing";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 export { cleanGooglePlaceUrl, impliedServiceCategories } from "@/lib/vendorListingRules";
@@ -670,6 +670,27 @@ function normalizeVendorItems(r: LiveVendorRecord): LiveVendorRecord {
   return changed ? { ...r, menu } : r;
 }
 
+/**
+ * Read-time cover fix: a record still carrying the legacy stock cover (a meat
+ * skewer platter the menu route stored for every vendor without a photo) or no
+ * cover at all reads as the diet-neutral logo placeholder — on the live record
+ * and its approved snapshot alike, so every surface (catalog card, storefront
+ * hero, wishlist, admin Menu Moderation) and the moderation diff agree. Not
+ * written back on its own: the vendor's next save stores the placeholder.
+ * Same object when nothing changed.
+ */
+export function withDefaultCover(r: LiveVendorRecord): LiveVendorRecord {
+  const image = normalizeVendorImage(r.image);
+  const snap = r.approvedSnapshot;
+  const snapImage = snap ? normalizeVendorImage(snap.image) : undefined;
+  if (image === r.image && (!snap || snapImage === snap.image)) return r;
+  return {
+    ...r,
+    image,
+    ...(snap && snapImage ? { approvedSnapshot: { ...snap, image: snapImage } } : {}),
+  };
+}
+
 /** All vendor records, seeding the fixture specialists on first read. */
 export async function ensureSeededVendors(): Promise<LiveVendorRecord[]> {
   const stored = await store.list();
@@ -693,9 +714,9 @@ export async function ensureSeededVendors(): Promise<LiveVendorRecord[]> {
   const missing = [...seedRecords(), ...placeholderSpecialistSeeds()].filter(
     (s) => !have.has(s.id),
   );
-  if (missing.length === 0) return rows;
+  if (missing.length === 0) return rows.map(withDefaultCover);
   await store.upsertMany(missing);
-  return [...rows, ...missing];
+  return [...rows, ...missing].map(withDefaultCover);
 }
 
 export async function findVendorByOwner(
@@ -706,7 +727,7 @@ export async function findVendorByOwner(
   // marketplace per Continue. Owner records are never seeds, so the seed
   // top-up doesn't apply; the legacy dish-name repair still does.
   const rows = await store.listWhere("ownerUserId", userId);
-  return rows.length ? normalizeVendorItems(rows[0]) : null;
+  return rows.length ? withDefaultCover(normalizeVendorItems(rows[0])) : null;
 }
 
 export async function findVendorById(

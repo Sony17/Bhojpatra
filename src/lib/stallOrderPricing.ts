@@ -8,12 +8,13 @@
 // (`computeOrderTotals`), so the two can only disagree when something was
 // tampered with or a price changed under the guest.
 
+import { servicePackages, type ServicePackage } from "@/lib/data";
 import {
-  addOns,
-  servicePackages,
-  type ServicePackage,
-} from "@/lib/data";
-import { assembleMenuCategories, findVendorById, publishedView } from "@/lib/vendorMenus";
+  assembleMenuCategories,
+  findVendorById,
+  toPublicVendorProfile,
+} from "@/lib/vendorMenus";
+import { stallExtrasFor, stallExtrasTotal } from "@/lib/stallExtras";
 import { VENDOR_ESSENTIAL_SERVICE_ID, vendorEssentialPackage } from "@/lib/vendorListingRules";
 import { readSingleton } from "@/lib/store";
 import {
@@ -80,10 +81,19 @@ export async function readServices(): Promise<ServicePackage[]> {
   return Array.isArray(list) && list.length ? list : servicePackages;
 }
 
-/** The stall vendor's own crew package (published view only), or undefined. */
-async function vendorEssentialFor(stallId: string) {
+/** The stall vendor's public profile — built by the SAME function, behind the
+ *  SAME gate (owned record → published view → has a public offering), that
+ *  `/api/vendors/[id]` serves the wizard. The wizard's Extras list and crew
+ *  package come from that response's `counters` / `essentialService`, so the
+ *  bill and the re-price can only read one source. Null = no public profile
+ *  (the route 404s) → the platform extras list on both sides. */
+async function stallVendorView(stallId: string) {
   const record = await findVendorById(stallId);
-  const live = record ? publishedView(record) : null;
+  return record ? toPublicVendorProfile(record, []) : null;
+}
+
+/** The stall vendor's own crew package (public profile only), or undefined. */
+function vendorEssentialFrom(live: Awaited<ReturnType<typeof stallVendorView>>) {
   return live
     ? (vendorEssentialPackage(live.business, live.essentialService) ?? undefined)
     : undefined;
@@ -188,16 +198,22 @@ export async function expectedStallTotal(
   if (menu === null) return null;
   const { perPlate, categoryIds, gstRate } = menu;
 
-  const addOnsTotal = addOns
-    .filter((a) => claim.addOnIds.includes(a.id))
-    .reduce((sum, a) => sum + (a.perPlate ? a.price * guests : a.price), 0);
+  const live = await stallVendorView(claim.stallId);
+
+  // Extras: the stall vendor's own declared counters at THEIR prices when they
+  // have any, else the platform list — the same rule the wizard bills by
+  // (`stallExtrasFor`, fed there by `/api/vendors/[id]`'s resolved counters —
+  // the very `counters` field read here). An id that isn't on offer for this
+  // stall counts for nothing.
+  const extras = stallExtrasFor(live?.counters ?? null);
+  const addOnsTotal = stallExtrasTotal(extras.items, claim.addOnIds, guests);
 
   // The stall vendor's own crew package is priced from their published
   // Event Essentials rate; every other id is an admin service package.
   const service = !claim.serviceId
     ? undefined
     : claim.serviceId === VENDOR_ESSENTIAL_SERVICE_ID
-      ? await vendorEssentialFor(claim.stallId)
+      ? vendorEssentialFrom(live)
       : (await readServices()).find((s) => s.id === claim.serviceId);
   const serviceCharge = service ? serviceTotal(service, guests) : 0;
 

@@ -10,7 +10,7 @@
  * GET/PATCH /api/vendor/orders and GET/POST /api/vendor/availability.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import CreamLogo from "@/components/CreamLogo";
 import MenuBuilder from "@/components/vendor/MenuBuilder";
@@ -20,7 +20,12 @@ import type { LiveVendorRecord } from "@/lib/vendorMenus";
 import { dishReviewKey } from "@/lib/contentReview";
 import { stallMenuId } from "@/lib/stallTypes";
 import type { VendorApplicationStage } from "@/lib/vendorOnboarding";
-import type { VendorOrderSummary } from "@/lib/vendorOrders";
+import {
+  applyVendorOrderUpdate,
+  vendorOrderBrief,
+  vendorOrderStatusLabel,
+  type VendorOrderSummary,
+} from "@/lib/vendorOrders";
 import { sortTiers } from "@/lib/admin/types";
 import { isBainaOrder } from "@/lib/orderUnit";
 import { cn } from "@/components/ui/cn";
@@ -40,7 +45,10 @@ import {
 } from "@/lib/vendorDashboardFlags";
 import {
   optedServices,
+  serviceSummaries,
+  splitCounters,
   VENDOR_SERVICE_NAMES,
+  type ServiceSummary,
   type OptedServices,
   type VendorServiceId,
   type VendorServicesInput,
@@ -55,8 +63,26 @@ interface OrdersPayload {
   /** Orders this vendor declined, or the customer/team cancelled — kept for
    *  the vendor's records under the Orders "Declined" filter. */
   cancelled: VendorOrderSummary[];
-  /** What Bhojpatra still owes this vendor (unsettled Completed bookings). */
+  /** What Bhojpatra still owes this vendor (unsettled Completed bookings),
+   *  already net of Bhojpatra's commission. */
   pendingPayout: number;
+  /** This vendor's Bhojpatra commission % (their own, else the platform
+   *  default). Absent when it couldn't be read — then nothing is shown. */
+  commissionPercent?: number;
+}
+
+/** Read-only "Bhojpatra commission: 5% per booking" line. */
+function CommissionNote({ percent, className }: { percent?: number; className?: string }) {
+  const { t } = useLang();
+  if (percent == null) return null;
+  const pct = `${Number(percent.toFixed(2))}%`;
+  return (
+    <p className={cn("text-[12.5px] text-ink/65", className)}>
+      {t("Bhojpatra commission: ", "Bhojpatra कमीशन: ")}
+      <span className="font-bold text-ink">{t(`${pct} per booking`, `हर बुकिंग पर ${pct}`)}</span>
+      {t(" — kept from each booking before your payout.", " — आपके भुगतान से पहले हर बुकिंग से काटा जाता है।")}
+    </p>
+  );
 }
 
 const inr = (n: number) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
@@ -93,7 +119,9 @@ function fmtLong(o: VendorOrderSummary) {
 }
 const title = (o: VendorOrderSummary) => `${o.occasion} (${o.customer})`;
 const place = (o: VendorOrderSummary) => [o.venue, o.city].filter(Boolean).join(", ") || o.city;
-const pkg = (o: VendorOrderSummary) => o.service?.name || o.invoice?.packageName || "";
+/** What was booked (stall / feast package) — never `service`, which is the
+ *  Essentials add-on (see `vendorOrderBrief`). */
+const pkg = (o: VendorOrderSummary) => vendorOrderBrief(o).packageName;
 /** What the order's count means: boxes for a Baina order (its box count rides
  *  in `guests`), guests for everything else. */
 function headcount(o: VendorOrderSummary, t: (en: string, hi: string) => string) {
@@ -209,14 +237,27 @@ export default function VendorDashboard() {
     setTimeout(() => setToast(""), 3500);
   }, []);
 
+  // Each fetch takes a ticket; only the newest one may write state, so a slow
+  // earlier load (e.g. the initial one on a cold Neon) can never land after an
+  // accept/decline and put the answered request back on screen.
+  const ordersSeq = useRef(0);
   const loadOrders = useCallback(async () => {
+    const seq = ++ordersSeq.current;
     const r = await fetch("/api/vendor/orders", { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
+    if (seq !== ordersSeq.current) return;
     if (!d) {
       setOrdersError(true);
       return;
     }
-    setOrders({ pending: d.pending ?? [], confirmed: d.confirmed ?? [], completed: d.completed ?? [], cancelled: d.cancelled ?? [], pendingPayout: Number(d.pendingPayout) || 0 });
+    setOrders({
+      pending: d.pending ?? [],
+      confirmed: d.confirmed ?? [],
+      completed: d.completed ?? [],
+      cancelled: d.cancelled ?? [],
+      pendingPayout: Number(d.pendingPayout) || 0,
+      ...(Number.isFinite(d.commissionPercent) ? { commissionPercent: Number(d.commissionPercent) } : {}),
+    });
     setOrdersError(false);
   }, []);
 
@@ -258,20 +299,17 @@ export default function VendorDashboard() {
     if (r?.ok) {
       setReview(null);
       setDeclining(null);
-      // Reflect the answer at once — the "action needed" banner, the badge
-      // and the pipeline must not wait on the refetch below.
-      const stamp = new Date().toISOString();
-      setOrders((prev) => {
-        const rest = prev.pending.filter((x) => x.id !== o.id);
-        return action === "accept"
-          ? { ...prev, pending: rest, confirmed: [...prev.confirmed.filter((x) => x.id !== o.id), { ...o, vendorAcknowledged: true, acknowledgedAt: stamp }] }
-          : {
-              ...prev,
-              pending: rest,
-              confirmed: prev.confirmed.filter((x) => x.id !== o.id),
-              cancelled: [{ ...o, vendorDeclined: true, declinedAt: stamp, ...(reason ? { vendorNotes: reason } : {}) }, ...prev.cancelled.filter((x) => x.id !== o.id)],
-            };
-      });
+      // Move the order into its new bucket right away from the PATCH response
+      // (accepted → Confirmed list, declined → out of the pipeline), and
+      // invalidate any load still in flight — the refetch below only confirms.
+      ordersSeq.current++;
+      const updated: VendorOrderSummary =
+        d?.order && typeof d.order === "object"
+          ? (d.order as VendorOrderSummary)
+          : action === "accept"
+            ? { ...o, vendorAcknowledged: true, acknowledgedAt: new Date().toISOString() }
+            : { ...o, vendorDeclined: true, declinedAt: new Date().toISOString(), ...(reason ? { vendorNotes: reason } : {}) };
+      setOrders((prev) => applyVendorOrderUpdate(prev, updated));
     }
     await loadOrders();
     return Boolean(r?.ok);
@@ -296,7 +334,6 @@ export default function VendorDashboard() {
     (vendor?.moderation === "Pending" && Boolean(vendor?.approvedSnapshot) && Boolean(vendor?.verified));
   const status = vendorStatus(vendor, live, application);
   const services = useMemo(() => buildServices(vendor, opted), [vendor, opted]);
-  const configured = services.filter((s) => s.configured);
   const initials = (vendor?.business || fallbackName || "Your Business").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
   // Upcoming = confirmed events from today onward, soonest first.
@@ -331,7 +368,7 @@ export default function VendorDashboard() {
   // who opted into Single Stall.
   const nav: { id: Tab; label: string; icon: IconName; count?: number; soft?: boolean }[] = [
     { id: "dashboard", label: t("Dashboard", "डैशबोर्ड"), icon: "dashboard" },
-    { id: "services", label: t("My Services", "मेरी सेवाएं"), icon: "services", count: configured.length, soft: true },
+    { id: "services", label: t("My Services", "मेरी सेवाएं"), icon: "services", count: services.length, soft: true },
     { id: "orders", label: t("Orders", "ऑर्डर"), icon: "orders", count: orders.pending.length },
     { id: "calendar" as Tab, label: t("Calendar", "कैलेंडर"), icon: "calendar" as IconName },
   ];
@@ -680,70 +717,16 @@ function MoreSheet({
 }
 
 /* ── Services model (the 7 V2 services, in handover order) ────────────────── */
-interface ServiceCard {
-  key: VendorServiceId;
-  title: string;
+interface ServiceCard extends ServiceSummary {
   titleHi: string;
-  configured: boolean;
-  status: string;
-  detail: string;
 }
 
-/** The vendor's services — ONLY the ones they opted into at onboarding
- *  (`opted`, see src/lib/vendorServices.ts); the rest are not built at all, so
- *  no card, count, stat or empty-state prompt can leak for them. */
+/** The vendor's services — ONLY the ones they opted into at onboarding, each
+ *  summarised from the exact data the wizard saved (`serviceSummaries` in
+ *  src/lib/vendorServices.ts — the one source for the Catalog Health panel,
+ *  My Services and the sidebar count). */
 function buildServices(v: LiveVendorRecord | null, opted: OptedServices): ServiceCard[] {
-  return buildAllServices(v)
-    .filter((s) => opted.ids.includes(s.key))
-    .map((s) => ({ ...s, titleHi: VENDOR_SERVICE_NAMES[s.key].hi }));
-}
-
-function buildAllServices(v: LiveVendorRecord | null): Omit<ServiceCard, "titleHi">[] {
-  const cats = v?.serviceCategories || [];
-  const comps = v?.cateringComponents || {};
-  const courses = ["welcome", "starters", "main", "breads", "sweets"];
-  const dishes = (v?.menu || []).filter((s) => courses.includes(s.categoryId)).reduce((n, s) => n + s.items.length, 0);
-  const tierList = v?.tiers?.length ? sortTiers(v.tiers) : ["Silver"];
-  const tier = tierList.join(" · ");
-  // Each band with the caterer's own rate for it: `priceFrom` is their Silver
-  // rate and `goldRate` their Gold rate — never a Silver price under "Gold".
-  const bandRate: Record<string, number | undefined> = { Silver: v?.priceFrom, Gold: v?.goldRate };
-  const rateText = tierList
-    .map((b) => (bandRate[b] ? `${b} ₹${bandRate[b]!.toLocaleString("en-IN")}/p` : b))
-    .join(" · ");
-  const stallCats = v?.stallConfig?.categories || [];
-  const stallRates = Object.values(v?.stallConfig?.categoryPricing || {})
-    .map((p) => p.fixedPerPlate)
-    .filter((n) => n > 0);
-  const counters = v?.counters || [];
-  const extras = v?.customOfferings || [];
-
-  const feast = Boolean(v && (cats.includes("full-catering") || dishes));
-  // The declared offering decides — a leftover stall config on a vendor who
-  // never picked Single Stall must not show it as Active. Records saved before
-  // categories existed fall back to having stall categories configured.
-  const stall = cats.length ? cats.includes("single-stall") : stallCats.length > 0;
-  const baina = Boolean(cats.includes("baina-box") || v?.bainaBoxes?.length);
-  const hasCounters = comps.counters !== false && counters.length > 0;
-  const hasExtras = comps.extras !== false && extras.length > 0;
-  const hasAddons = comps.addons !== false && Boolean(v?.cutleryTier);
-  const hasEssentials = comps.essentials !== false && Boolean(v?.essentialService);
-
-  return [
-    { key: "feast", title: "Feast Booking", configured: feast, status: tier, detail: `${rateText} · ${dishes} ${dishes === 1 ? "Dish" : "Dishes"}` },
-    {
-      key: "stall",
-      title: "Single Stall",
-      configured: stall,
-      status: "Active",
-      detail: stallRates.length ? `Active · Fixed (₹${Math.min(...stallRates)}/p)` : `Active · ${stallCats.map(stallCategoryName).join(", ") || "No categories"}`,
-    },
-    { key: "baina", title: "Baina Boxes", configured: baina, status: "Active", detail: `Active · ${v?.bainaBoxes?.length ?? 0} Box Sizes` },
-    { key: "counters", title: "Live Counters", configured: hasCounters, status: "Active", detail: `${counters.length} Active Counter${counters.length === 1 ? "" : "s"}` },
-    { key: "extras", title: "Extras", configured: hasExtras, status: "Active", detail: `${extras.map((e) => e.title).slice(0, 2).join(" & ")} Active` },
-    { key: "addons", title: "Add-ons", configured: hasAddons, status: "Active", detail: `Tableware: ${v?.cutleryTier ?? ""}` },
-    { key: "essentials", title: "Essentials", configured: hasEssentials, status: "Active", detail: `${v?.essentialService?.includes.length ?? 0} Inclusions` },
-  ];
+  return serviceSummaries(v, opted, stallCategoryName).map((s) => ({ ...s, titleHi: VENDOR_SERVICE_NAMES[s.key].hi }));
 }
 
 /* ── Dashboard Home ───────────────────────────────────────────────────────── */
@@ -788,10 +771,12 @@ function serviceHasContent(v: LiveVendorRecord | null, id: VendorServiceId): boo
       return Boolean(v?.stallConfig?.categories?.length);
     case "baina":
       return Boolean(v?.bainaBoxes?.length);
+    // counters[] also holds Feast Extras (mocktail, hi-tea…) — split it the
+    // way the wizard does so this agrees with serviceSummaries.
     case "counters":
-      return Boolean(v?.counters?.length);
+      return splitCounters(v?.counters).live.length > 0;
     case "extras":
-      return Boolean(v?.customOfferings?.length);
+      return splitCounters(v?.counters).extras.some((c) => !c.hidden) || Boolean(v?.customOfferings?.length);
     case "addons":
       return Boolean(v?.cutleryTier);
     case "essentials":
@@ -861,7 +846,7 @@ function menuSpread(o: VendorOrderSummary, vendor: LiveVendorRecord | null) {
   for (const s of vendor?.menu || []) for (const it of s.items) diets.set(String(it.name).toLowerCase(), it.diet);
   for (const list of Object.values(vendor?.stallConfig?.menus || {})) for (const it of list) diets.set(String(it.name).toLowerCase(), it.diet);
   const dishes = (o.invoice?.menu || [])
-    .flatMap((g) => g.items.split(","))
+    .flatMap((g) => g.items.split(/[,·]/))
     .map((d) => d.trim())
     .filter(Boolean)
     .map((d) => ({ name: d, diet: diets.get(d.toLowerCase()) }));
@@ -1038,7 +1023,9 @@ function DesktopHome(ctx: HomeCtx) {
         ]
       : []),
     ...(SHOW_FINANCES_TAB
-      ? [[t("Pending Payout", "बाकी भुगतान"), "wallet", inr(payout), t("Completed events, awaiting settlement", "पूरे हुए इवेंट, भुगतान बाकी")] as [string, IconName, string, string]]
+      ? [[t("Pending Payout", "बाकी भुगतान"), "wallet", inr(payout), orders.commissionPercent != null
+            ? t(`Completed events, after ${Number(orders.commissionPercent.toFixed(2))}% Bhojpatra commission`, `पूरे हुए इवेंट, ${Number(orders.commissionPercent.toFixed(2))}% Bhojpatra कमीशन के बाद`)
+            : t("Completed events, awaiting settlement", "पूरे हुए इवेंट, भुगतान बाकी")] as [string, IconName, string, string]]
       : []),
   ];
 
@@ -1050,6 +1037,7 @@ function DesktopHome(ctx: HomeCtx) {
           <StatusPills label={t(ctx.status.label, ctx.status.labelHi)} tier={tier} diet={diet} />
         </div>
         <p className="mt-2 text-[12.5px] text-ink/65">{t(ctx.status.note, ctx.status.noteHi)}</p>
+        <CommissionNote percent={orders.commissionPercent} className="mt-1" />
         <DisapprovedNotice vendor={vendor} opted={ctx.opted} />
         {!live && ctx.status.label !== "Pending Review" && ctx.status.label !== "Hidden by Admin" && (
           <Link href="/vendor/register" className="mr-5 mt-1 inline-block text-[12.5px] font-bold text-maroon hover:underline">
@@ -1319,11 +1307,19 @@ function MobileHome(ctx: HomeCtx) {
         {tier && <span className="rounded-[3px] bg-cream px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-maroon">{tier}</span>}
       </div>
       <DisapprovedNotice vendor={ctx.vendor} opted={ctx.opted} />
-      {needsRegistration ? (
+      <CommissionNote percent={orders.commissionPercent} />
+      {needsRegistration && (
         <Button href="/vendor/register" fullWidth>
           {t("Finish my registration →", "मेरा रजिस्ट्रेशन पूरा करें →")}
         </Button>
-      ) : !ctx.vendor?.verified ? (
+      )}
+      {/* Like desktop, the KYC link is always there while unverified — even
+          next to "Finish my registration". */}
+      {needsRegistration && !ctx.vendor?.verified ? (
+        <Link href={PROFILE_HREF} className="tap self-start text-[12.5px] font-bold text-maroon hover:underline">
+          {t("Complete Profile & KYC →", "प्रोफ़ाइल और KYC पूरा करें →")}
+        </Link>
+      ) : needsRegistration ? null : !ctx.vendor?.verified ? (
         <Button href={PROFILE_HREF} fullWidth>
           {t("Complete Profile & KYC →", "प्रोफ़ाइल और KYC पूरा करें →")}
         </Button>
@@ -1415,7 +1411,7 @@ function MobileHome(ctx: HomeCtx) {
                 : t("None scheduled", "कुछ तय नहीं"),
               false,
             ],
-            ...(SHOW_FINANCES_TAB ? [[t("Pending Payout", "बाकी भुगतान"), inrCompact(payout), t("Awaiting settlement", "भुगतान बाकी"), true] as [string, string, string, boolean]] : []),
+            ...(SHOW_FINANCES_TAB ? [[t("Pending Payout", "बाकी भुगतान"), inrCompact(payout), orders.commissionPercent != null ? t(`After ${Number(orders.commissionPercent.toFixed(2))}% commission`, `${Number(orders.commissionPercent.toFixed(2))}% कमीशन के बाद`) : t("Awaiting settlement", "भुगतान बाकी"), true] as [string, string, string, boolean]] : []),
             ...(SHOW_REVIEWS_TAB
               ? [
                   [
@@ -1452,7 +1448,14 @@ function MobileHome(ctx: HomeCtx) {
                   <span className="min-w-0 truncate">
                     <strong>{fmtDate(o, { day: "numeric", month: "short" })}</strong> · {o.occasion} ({headcount(o, t)})
                   </span>
-                  <span className="shrink-0 rounded-[3px] bg-maroon px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-cream">Confirmed</span>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-[3px] px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px]",
+                      o.status === "Confirmed" ? "bg-maroon text-cream" : "border border-maroon bg-white text-maroon",
+                    )}
+                  >
+                    {vendorOrderStatusLabel(o)}
+                  </span>
                 </button>
               </li>
             ))}
@@ -1485,7 +1488,9 @@ function BookingList({ list, onOpen }: { list: VendorOrderSummary[]; onOpen?: (o
               <span className="block text-[13.5px] font-bold">{title(o)}</span>
               <span className="mt-0.5 block text-[11.5px] text-ink/60">{[place(o), headcount(o, t), pkg(o)].filter(Boolean).join(" · ")}</span>
             </span>
-            <span className={cn(PILL, "shrink-0 bg-maroon text-cream")}>Confirmed</span>
+            <span className={cn(PILL, "shrink-0", o.status === "Confirmed" ? "bg-maroon text-cream" : "border border-maroon bg-white text-maroon")}>
+              {vendorOrderStatusLabel(o)}
+            </span>
           </button>
         </li>
       ))}
@@ -1520,7 +1525,7 @@ function ServicesHub({ services, opted, onEdit }: { services: ServiceCard[]; opt
           <p className="mt-0.5 text-[12.5px] text-ink/60">
             {SHOW_MENU_BUILDER
               ? "Your live offerings. Edit them in the menu builder below — changes go to admin review before they appear to customers."
-              : "Your live offerings from onboarding. Contact Partner Helpdesk if you need a change."}
+              : "Your offerings from onboarding. Use “Edit in onboarding” to change one — your live listing stays up while the edit is reviewed."}
           </p>
         </div>
         {SHOW_ADD_CONFIGURE_SERVICES_CTA && (
@@ -1561,8 +1566,11 @@ function ServicesHub({ services, opted, onEdit }: { services: ServiceCard[]; opt
               {body}
             </button>
           ) : (
-            <div key={s.key} className={cn(CARD, "p-4")}>
+            <div key={s.key} className={cn(CARD, "flex flex-col p-4")}>
               {body}
+              <Link href={PROFILE_HREF} className="mt-2 self-start text-xs font-bold text-maroon hover:underline">
+                {s.configured ? "Edit in onboarding →" : "Set up in onboarding →"}
+              </Link>
             </div>
           );
         })}
@@ -1727,7 +1735,7 @@ function OrdersPipeline({
       ))}
       <div className={cn(CARD, "flex flex-col gap-4 p-5")}>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="font-sans text-base font-extrabold">Confirmed Event Orders ({upcoming.length})</h2>
+          <h2 className="font-sans text-base font-extrabold">Accepted Event Orders ({upcoming.length})</h2>
           <span className="text-[11px] text-ink/55">Sorted chronologically</span>
         </div>
         <BookingList list={upcoming} onOpen={onPrep} />
@@ -1800,6 +1808,64 @@ function DeclineOrderSheet({
   );
 }
 
+/** What the kitchen has to cook and serve: the booked package / stall at its
+ *  per-plate rate, every dish, the extras and the service packages — with
+ *  per-plate, per-guest and total amounts labelled as what they are. */
+function OrderBriefBlock({ order }: { order: VendorOrderSummary }) {
+  const brief = vendorOrderBrief(order);
+  const priced = (l: { rate?: number; unit?: "plate" | "guest"; total: number }) =>
+    l.rate != null && l.unit ? `${inr(l.rate)}/${l.unit} × ${order.guests} = ${inr(l.total)}` : `${inr(l.total)} total`;
+  return (
+    <div className="mt-3 space-y-3 text-sm">
+      {brief.packageName && (
+        <p>
+          <span className="font-semibold">Package:</span> {brief.packageName}
+          {brief.perPlate != null ? ` (${inr(brief.perPlate)}/plate)` : ""}
+        </p>
+      )}
+      <div>
+        <p className="font-semibold">Menu to prepare</p>
+        {brief.menu.length ? (
+          <ul className="mt-1 space-y-1 text-xs text-ink/80">
+            {brief.menu.map((g, i) => (
+              <li key={`${g.heading}-${i}`}>
+                {g.heading && <strong>{g.heading}: </strong>}
+                {g.dishes.join(", ")}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-xs text-ink/60">No dishes were listed on this order — call the customer to confirm the menu.</p>
+        )}
+      </div>
+      {brief.extras.length > 0 && (
+        <div>
+          <p className="font-semibold">Extras</p>
+          <ul className="mt-1 space-y-0.5 text-xs text-ink/80">
+            {brief.extras.map((l, i) => (
+              <li key={`${l.name}-${i}`}>
+                {l.name} · {priced(l)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {brief.services.length > 0 && (
+        <div>
+          <p className="font-semibold">Services</p>
+          <ul className="mt-1 space-y-0.5 text-xs text-ink/80">
+            {brief.services.map((l, i) => (
+              <li key={`${l.name}-${i}`}>
+                {l.name} · {priced(l)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BookingReviewModal({
   order,
   onClose,
@@ -1843,9 +1909,9 @@ function BookingReviewModal({
           </>,
         )}
         {row("pin", <>Venue: {place(order)}</>)}
-        {order.service && row("services", <>Package: {order.service.name} ({inr(order.service.price)} total)</>)}
         {row("wallet", <>Estimated Catering Total: {inr(order.amount)}</>)}
       </ul>
+      <OrderBriefBlock order={order} />
       <p className="mt-4 rounded-control bg-cream/20 p-3 text-xs text-ink/80">
         <strong>Capacity Confirmation:</strong> Acknowledging confirms that your kitchen has adequate ingredient inventory,
         chefs, and service crew to cater this event on {fmtDate(order, { day: "numeric", month: "short" })}. Once accepted,
@@ -1887,16 +1953,7 @@ function PrepSheetModal({ order, onClose }: { order: VendorOrderSummary | null; 
         </div>
       </div>
       <p className="mt-3 text-xs text-ink/80">Venue: {place(order)}</p>
-      {pkg(order) && <p className="mt-1 text-xs text-ink/80">Package: {pkg(order)}</p>}
-      {(order.invoice?.menu || []).length > 0 && (
-        <div className="mt-3 space-y-1.5 text-xs">
-          {order.invoice!.menu.map((g) => (
-            <p key={g.heading}>
-              <strong>{g.heading}:</strong> {g.items}
-            </p>
-          ))}
-        </div>
-      )}
+      <OrderBriefBlock order={order} />
       {order.note && (
         <p className="mt-3 rounded-control border border-cream bg-cream/10 p-3 text-xs text-ink/80">
           <strong>Host Special Instructions:</strong> {order.note}

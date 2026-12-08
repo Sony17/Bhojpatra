@@ -472,7 +472,7 @@ export default function Step6AStallWorkspace({
                       No dishes added to {currentName} yet
                     </h4>
                     <p style={{ fontSize: 11.5, color: "var(--color-black-60)", maxWidth: 360, margin: "0 auto 12px" }}>
-                      Add at least 1 food item with photo, dietary marker, and per-plate pricing to complete this stall menu.
+                      Add at least 1 food item with its dietary marker and per-plate price to complete this stall menu. A photo is optional, but helps customers choose.
                     </p>
                     <button
                       type="button"

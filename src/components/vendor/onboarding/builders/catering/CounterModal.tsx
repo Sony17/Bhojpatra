@@ -10,16 +10,18 @@ import { BtnBack, BtnNext, FieldError, FormLabel, Sheet } from "../../ui";
 
 /** Platform offerings shown under "Feast Extras" (5F); everything else that
  *  isn't a whole-event service is a Live Counter (5E). Staff / tableware live
- *  in Essentials (5G) and Tableware Add-ons (5H). */
-export const EXTRA_OFFERING_IDS = ["mocktail", "hi-tea", "coffee", "decor"];
-const ESSENTIAL_IDS = ["staff", "tableware"];
-
-export function isExtraOffering(id: string) {
-  return EXTRA_OFFERING_IDS.includes(id);
-}
-export function isLiveCounterOffering(id: string) {
-  return !EXTRA_OFFERING_IDS.includes(id) && !ESSENTIAL_IDS.includes(id);
-}
+ *  in Essentials (5G) and Tableware Add-ons (5H). The lists live in
+ *  `@/lib/vendorCounterKinds` so the dashboard, admin approvals and the
+ *  wizard all split `counters[]` the same way. */
+import {
+  isFeastExtraOffering as isExtraOffering,
+  isLiveCounterOffering,
+} from "@/lib/vendorCounterKinds";
+export {
+  FEAST_EXTRA_OFFERING_IDS as EXTRA_OFFERING_IDS,
+  isFeastExtraOffering as isExtraOffering,
+  isLiveCounterOffering,
+} from "@/lib/vendorCounterKinds";
 
 interface CounterModalProps {
   isOpen: boolean;

@@ -18,11 +18,18 @@ import { isLiveCounterOffering } from "../catering/CounterModal";
 
 export type ServiceAddonKind = "counters" | "essentials";
 
+type AddonsPatch = { counters?: VendorCounter[]; essentialService?: VendorEssentialService };
+
 interface ServiceAddonsBuilderProps {
   kind: ServiceAddonKind;
   counters: VendorCounter[];
   essentialService: VendorEssentialService;
-  onChange: (patch: { counters?: VendorCounter[]; essentialService?: VendorEssentialService }) => void;
+  /** A patch, or an updater run against the LATEST values (quick chip taps). */
+  onChange: (
+    patch:
+      | AddonsPatch
+      | ((prev: { counters: VendorCounter[]; essentialService: VendorEssentialService }) => AddonsPatch),
+  ) => void;
   onBack: () => void;
   onFinish: () => void;
   onSaveDraft?: () => void;
@@ -87,7 +94,13 @@ export default function ServiceAddonsBuilder({
   return (
     <Step5GServiceCrew
       essentialService={essentialService}
-      onChangeEssentialService={(next) => onChange({ essentialService: next })}
+      onChangeEssentialService={(next) =>
+        onChange(
+          typeof next === "function"
+            ? (prev) => ({ essentialService: next(prev.essentialService) })
+            : { essentialService: next },
+        )
+      }
       onBack={onBack}
       onContinue={onFinish}
       onSaveDraft={onSaveDraft}

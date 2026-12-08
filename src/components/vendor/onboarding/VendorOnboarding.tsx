@@ -21,7 +21,15 @@ import type {
   VendorOnboardingDraft,
   VendorOnboardingBranch,
 } from "@/lib/vendorMenus";
-import type { VendorApplicationStage } from "@/lib/vendorOnboarding";
+import type { SubmissionField, VendorApplicationStage } from "@/lib/vendorOnboarding";
+import {
+  continueTarget,
+  createSaveGate,
+  phoneForSave,
+  pickStoredPhone,
+  resumePointForSave,
+  type ResumePoint,
+} from "@/lib/vendorOnboardingWizard";
 import VendorContextHeader from "./VendorContextHeader";
 import Step1IdentityOps from "./steps/Step1IdentityOps";
 import Step2KycCompliance, { type PayoutForm } from "./steps/Step2KycCompliance";
@@ -32,7 +40,7 @@ import BainaBuilder from "./builders/baina/BainaBuilder";
 import ServiceAddonsBuilder from "./builders/services/ServiceAddonsBuilder";
 import type { CourseQuotas } from "./builders/catering/Step5BPricingQuotas";
 import { activeCateringSections } from "./builders/catering/CateringBuilder";
-import Step8MasterReview, { type ReviewJump } from "./steps/Step8MasterReview";
+import Step8MasterReview, { submissionFieldTarget, type ReviewJump } from "./steps/Step8MasterReview";
 import Step9Complete from "./steps/Step9Complete";
 import StorefrontPreviewModal from "./components/StorefrontPreviewModal";
 import { PhaseStepper } from "./OnboardingChrome";
@@ -162,6 +170,26 @@ export default function VendorOnboarding() {
   const saveChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string>("");
+  /** The field a failed Submit pointed at (server `field`), shown with a
+   *  "Fix" jump on Review. */
+  const [submitIssue, setSubmitIssue] = useState<{ error: string; field?: SubmissionField } | null>(null);
+  /** Navigation saves (Continue / Submit) in flight — counted from the moment
+   *  they are QUEUED, so Continue is disabled even while an earlier autosave
+   *  still holds the save chain. */
+  const loudSavesRef = useRef(0);
+  /** Single-flight gate: a second Continue during a slow save is ignored
+   *  instead of queuing a second navigation (the "bounce back a step"). */
+  const [navGate] = useState(createSaveGate);
+  /** The resume point last recorded by a navigation save (or loaded). Quiet
+   *  autosaves re-send it instead of where the UI happened to be. */
+  const resumeRef = useRef<ResumePoint | null>(null);
+  /** The vendor opened an earlier step from Review: Continue saves and goes
+   *  straight back to Review, later steps stay completed. */
+  const [returnToReview, setReturnToReview] = useState(false);
+  /** Builders active when the Review edit started (Offerings may add one). */
+  const reviewBranchesRef = useRef<string>("");
+  /** A field to scroll to + focus once its step has rendered. */
+  const pendingFocusRef = useRef<string[] | null>(null);
   /** 1–3 = Identity/KYC/Offerings, 4 = service builders, 5 = review, 6 = complete. */
   const [maxPhase, setMaxPhase] = useState<number>(0);
   const [catSection, setCatSection] = useState<string>("5A");
@@ -292,6 +320,11 @@ export default function VendorOnboarding() {
           app?.stage === "pending" ? 6 : Math.min(Math.max(savedStep, 1), 5);
         setCurrentStep(resumeStep);
         setMaxPhase(Math.max(draft.maxPhase ?? 0, Math.min(resumeStep, 5) - 1));
+        resumeRef.current = {
+          step: Math.min(savedStep, 5),
+          ...(draft.branch ? { branch: draft.branch } : {}),
+          ...(draft.section ? { section: draft.section } : {}),
+        };
 
         // The services the restored form will carry (same rule as below) —
         // needed to put a Service Setup resume back on the right builder.
@@ -336,8 +369,10 @@ export default function VendorOnboarding() {
             ownerName: draft.ownerName || session?.name || prev.ownerName,
             businessName: record?.business || prefill.business || prev.businessName,
             email: record?.ownerEmail || session?.email || prev.email,
-            // Accounts don't store a phone; signup hands it over via the browser draft.
-            phone: draft.phone || prefill.phone || readDraft(session?.email).phone || prev.phone,
+            // Accounts don't store a phone; signup hands it over via the browser
+            // draft. The first VALID candidate wins (normalised to 10 digits);
+            // an invalid one is kept as typed for Identity to flag — never cut.
+            phone: pickStoredPhone(draft.phone, prefill.phone, readDraft(session?.email).phone, prev.phone),
             gstNumber: draft.gstNumber || prev.gstNumber,
             panNumber: draft.panNumber || prev.panNumber,
             gstRate: record?.gstRate ?? prev.gstRate,
@@ -448,11 +483,27 @@ export default function VendorOnboarding() {
                 : undefined);
       const version = editVersionRef.current;
       const quiet = Boolean(opts?.quiet);
+      if (!quiet) {
+        // Disable Continue from the moment the save is queued.
+        loudSavesRef.current += 1;
+        setSaving(true);
+      }
 
       const run = async (): Promise<boolean> => {
       if (quiet) setAutoSaving(true);
-      else setSaving(true);
       setSaveError("");
+      // A background autosave persists content only — it re-sends the last
+      // recorded resume point, so one landing after "Continue to Review"
+      // can't drag a refresh back into a builder.
+      const point = resumePointForSave({
+        quiet,
+        requested: {
+          step: Math.min(step, 5),
+          ...(branch ? { branch } : {}),
+          ...(branch && section ? { section } : {}),
+        },
+        lastRecorded: resumeRef.current,
+      });
 
       try {
         // Reconcile tierItems in menu based on silverQuotas and goldQuotas
@@ -521,7 +572,8 @@ export default function VendorOnboarding() {
                 bestFor: target.bestFor,
                 packageName: target.packageName,
                 goldSpecialization: target.goldSpecialization,
-                cutleryTier: target.cutleryTier,
+                // What Tableware shows as selected is what is saved.
+                cutleryTier: target.cutleryTier || "essential",
                 featured: validFeatured,
               }
             : {}),
@@ -529,23 +581,30 @@ export default function VendorOnboarding() {
           ...(sellsEssentials ? { essentialService: target.essentialService } : {}),
           ...(has("single-stall") ? { stallConfig: target.stallConfig } : {}),
           ...(has("baina-box")
-            ? { bainaDetails: target.bainaDetails, bainaBoxes: target.bainaBoxes }
+            ? {
+                // The studio name defaults to the business name (Step 1).
+                bainaDetails: {
+                  ...target.bainaDetails,
+                  studioName: target.bainaDetails.studioName?.trim() || target.businessName.trim(),
+                },
+                bainaBoxes: target.bainaBoxes,
+              }
             : {}),
           // Private wizard progress — restores identity/KYC and the step on
           // refresh. Never shown to customers.
           onboarding: {
             ownerName: target.ownerName,
-            phone: target.phone,
+            phone: phoneForSave(target.phone),
             gstNumber: target.gstNumber,
             panNumber: target.panNumber,
             aadhaarNumber: target.aadhaarNumber,
             fssaiNumber: target.fssaiNumber,
             payout: payoutOf(target.payout),
             docs,
-            step: Math.min(step, 5),
-            maxPhase: Math.max(maxPhase, Math.min(step, 5) - 1),
-            ...(branch ? { branch } : {}),
-            ...(branch && section ? { section } : {}),
+            step: point.step,
+            maxPhase: Math.max(maxPhase, point.step - 1),
+            ...(point.branch ? { branch: point.branch } : {}),
+            ...(point.branch && point.section ? { section: point.section } : {}),
             goldRate: target.goldRate,
           },
         };
@@ -585,6 +644,7 @@ export default function VendorOnboarding() {
           }
           savedNoticeRef.current = target.stallNoticeDays;
         }
+        if (!quiet) resumeRef.current = point;
         setLastSavedAt(new Date().toLocaleTimeString());
         // Only overrides-free saves capture the form as it is on screen.
         if (!overrideData) {
@@ -598,7 +658,10 @@ export default function VendorOnboarding() {
         return false;
       } finally {
         if (quiet) setAutoSaving(false);
-        else setSaving(false);
+        else {
+          loudSavesRef.current = Math.max(0, loudSavesRef.current - 1);
+          if (loudSavesRef.current === 0) setSaving(false);
+        }
       }
       };
 
@@ -650,36 +713,68 @@ export default function VendorOnboarding() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty, currentStep]);
 
+  /** Run a navigation (Continue / Submit) single-flight: a second click while
+   *  one is saving is ignored instead of queuing a second save + move. */
+  const runNav = <T,>(fn: () => Promise<T>) => navGate.run(fn);
+  /** Every other move (stepper, builder pills, Back, Review "Edit", "Edit
+   *  details") checks this first: ignored while a navigation save is in
+   *  flight, so the view can't move under a save that will move it again. */
+  const navBusy = () => navGate.busy;
+
   /** Section Continue inside a builder: save, recording the section the
-   *  vendor is headed to. False (with saveError set) blocks the move. */
-  const saveBuilderSection = (branch: Branch) => (section?: string) =>
-    persistDraft(undefined, { step: 4, branch, section });
+   *  vendor is headed to. False (with saveError set) blocks the move — and a
+   *  re-entrant click (gate busy) resolves false too, so it never moves. */
+  const saveBuilderSection = (branch: Branch) => async (section?: string) =>
+    (await runNav(() => persistDraft(undefined, { step: 4, branch, section }))) === true;
 
   const top = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   const goStep = (step: number) => {
     setCurrentStep(step);
     setMaxPhase((m) => Math.max(m, Math.min(step, 5) - 1));
+    if (step >= 5) setReturnToReview(false);
     top();
   };
 
   /** Save the draft (recording where the vendor is headed), then navigate. */
-  const saveThen = async (next: () => void, step?: number) => {
-    if (await persistDraft(undefined, step ? { step } : undefined)) next();
+  const saveThen = async (next: () => void | Promise<void>, step?: number) => {
+    if (await persistDraft(undefined, step ? { step } : undefined)) await next();
   };
 
-  const handleStep1Continue = () => saveThen(() => goStep(2), 2);
+  const branchKey = (cats: string[], comps: CateringComponentsSelection) =>
+    getActiveBranches(cats, comps).join(",");
+
+  const handleStep1Continue = () => runNav(() =>
+    continueTarget({ step: 1, returnToReview }) === "review"
+      ? saveThen(() => goStep(5), 5)
+      : saveThen(() => goStep(2), 2),
+  );
   // A live (verified) vendor's KYC edits go to the admin as soon as Step 2 is
   // done — not only on the final Submit, which they may never reach, leaving
   // the change stranded in their draft. Their listing stays live meanwhile.
-  const handleStep2Continue = () =>
-    saveThen(async () => {
+  const handleStep2Continue = () => runNav(() => {
+    const target = continueTarget({ step: 2, returnToReview }) === "review" ? 5 : 3;
+    return saveThen(async () => {
       if (application?.stage === "verified" && !(await postApplication())) return;
-      goStep(3);
-    }, 3);
+      goStep(target);
+    }, target);
+  });
 
-  const handleStep3Finish = async () => {
+  const handleStep3Finish = () => runNav(async () => {
     const branches = getActiveBranches(formData.serviceCategories, formData.cateringComponents);
+    // Editing Offerings from Review: unless a new builder now needs filling,
+    // go straight back to Review.
+    if (
+      continueTarget({
+        step: 3,
+        returnToReview,
+        branchesChanged:
+          branchKey(formData.serviceCategories, formData.cateringComponents) !== reviewBranchesRef.current,
+      }) === "review"
+    ) {
+      await saveThen(() => goStep(5), 5);
+      return;
+    }
     const first = branches[0];
     const firstSection =
       first === "catering" ? "5A" : first === "stall" ? "6A" : first === "baina" ? "7A" : undefined;
@@ -701,9 +796,9 @@ export default function VendorOnboarding() {
     setStallSection("6A");
     setBainaSection("7A");
     goStep(branches.length > 0 ? 4 : 5);
-  };
+  });
 
-  const handleFinishBranch = () => {
+  const handleFinishBranch = () => runNav(async () => {
     const hasNext = branchIndex < activeBranches.length - 1;
     const nextBranch = hasNext ? activeBranches[branchIndex + 1] : undefined;
     const firstSection =
@@ -714,24 +809,27 @@ export default function VendorOnboarding() {
           : nextBranch === "baina"
             ? "7A"
             : undefined;
-    return persistDraft(
+    const ok = await persistDraft(
       undefined,
       hasNext ? { step: 4, branch: nextBranch, section: firstSection } : { step: 5 },
-    ).then((ok) => {
-      if (!ok) return;
-      if (hasNext) {
-        if (nextBranch === "catering" && firstSection) setCatSection(firstSection);
-        if (nextBranch === "stall") setStallSection("6A");
-        if (nextBranch === "baina") setBainaSection("7A");
-        setBranchIndex(branchIndex + 1);
-        top();
-      } else {
-        goStep(5);
-      }
-    });
-  };
+    );
+    if (!ok) return;
+    if (hasNext) {
+      if (nextBranch === "catering" && firstSection) setCatSection(firstSection);
+      if (nextBranch === "stall") setStallSection("6A");
+      if (nextBranch === "baina") setBainaSection("7A");
+      setBranchIndex(branchIndex + 1);
+      top();
+    } else {
+      goStep(5);
+    }
+  });
+
+  /** Editing a builder from Review: save and go straight back. */
+  const handleBackToReview = () => runNav(() => saveThen(() => goStep(5), 5));
 
   const handleBackFromBranch = () => {
+    if (navBusy()) return;
     if (branchIndex > 0) {
       const prevIdx = branchIndex - 1;
       const prevBranch = activeBranches[prevIdx];
@@ -750,6 +848,7 @@ export default function VendorOnboarding() {
   };
 
   const handleBackFromReview = () => {
+    if (navBusy()) return;
     if (activeBranches.length === 0) return goStep(3);
     const last = activeBranches.length - 1;
     const b = activeBranches[last];
@@ -762,7 +861,17 @@ export default function VendorOnboarding() {
     goStep(4);
   };
 
-  const handleReviewEdit = (to: ReviewJump) => {
+  /** Leaving Review to edit: remember to come back, keep later steps done. */
+  const startReviewEdit = () => {
+    if (currentStep !== 5) return;
+    setReturnToReview(true);
+    reviewBranchesRef.current = branchKey(formData.serviceCategories, formData.cateringComponents);
+  };
+
+  const handleReviewEdit = (to: ReviewJump, focusIds?: string[]) => {
+    if (navBusy()) return;
+    startReviewEdit();
+    pendingFocusRef.current = focusIds?.length ? focusIds : null;
     if (to.step === "details") return goStep(1);
     if (to.step === "kyc") return goStep(2);
     if (to.step === "offerings") return goStep(3);
@@ -776,18 +885,53 @@ export default function VendorOnboarding() {
     goStep(4);
   };
 
+  // Opening the Baina builder by ANY route (Offerings, Review edit, resume)
+  // starts the studio name as the business name — once, so a vendor who
+  // clears it to type their own isn't overridden.
+  const studioDefaultedRef = useRef(false);
+  useEffect(() => {
+    if (currentStep !== 4 || currentBranch !== "baina" || studioDefaultedRef.current) return;
+    studioDefaultedRef.current = true;
+    setFormData((prev) =>
+      prev.bainaDetails.studioName?.trim() || !prev.businessName.trim()
+        ? prev
+        : { ...prev, bainaDetails: { ...prev.bainaDetails, studioName: prev.businessName.trim() } },
+    );
+  }, [currentStep, currentBranch]);
+
+  // After a "Fix" jump, scroll to + focus the named field once it renders
+  // (the first of the candidate ids that is visible — desktop vs phone).
+  useEffect(() => {
+    const ids = pendingFocusRef.current;
+    if (!ids) return;
+    const timer = window.setTimeout(() => {
+      pendingFocusRef.current = null;
+      const el = ids
+        .map((id) => document.getElementById(id))
+        .find((e): e is HTMLElement => Boolean(e && e.offsetParent !== null));
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+        el.focus({ preventScroll: true });
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [currentStep, branchIndex, catSection, stallSection, bainaSection]);
+
   // Create / resubmit the ONE application bound to this account from the
   // identity + KYC fields. False (with saveError set) when it didn't go through.
   const postApplication = async (): Promise<boolean> => {
+    loudSavesRef.current += 1;
     setSaving(true);
     setSaveError("");
+    setSubmitIssue(null);
     try {
       const res = await fetch("/api/vendor/application", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ownerName: formData.ownerName || session?.name || "",
-          phone: formData.phone,
+          phone: phoneForSave(formData.phone),
           gstNumber: formData.gstNumber,
           panNumber: formData.panNumber,
           aadhaarNumber: formData.aadhaarNumber,
@@ -802,7 +946,12 @@ export default function VendorOnboarding() {
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setSaveError(data?.error || "Couldn't submit your application. Please try again.");
+        const error: string = data?.error || "Couldn't submit your application. Please try again.";
+        const field = typeof data?.field === "string" ? (data.field as SubmissionField) : undefined;
+        // On Review the issue renders with a "Fix" jump to the field; on
+        // other steps the banner still says which field is wrong.
+        setSubmitIssue({ error, field });
+        if (currentStep !== 5) setSaveError(error);
         return false;
       }
       setApplication(data?.application ?? null);
@@ -811,24 +960,34 @@ export default function VendorOnboarding() {
       setSaveError("Network error while submitting. Please try again.");
       return false;
     } finally {
-      setSaving(false);
+      loudSavesRef.current = Math.max(0, loudSavesRef.current - 1);
+      if (loudSavesRef.current === 0) setSaving(false);
     }
   };
 
   // Final submit: save the draft, then create / resubmit the application.
   // The server re-validates the saved listing.
-  const handleSubmit = async () => {
+  const handleSubmit = () => runNav(async () => {
     if (!(await persistDraft(undefined, { step: 5 }))) return;
     if (await postApplication()) goStep(6);
+  });
+
+  /** "Fix" on a failed Submit: open the step that owns the field and focus it. */
+  const fixSubmitIssue = (field: SubmissionField) => {
+    const { jump, focusIds } = submissionFieldTarget(field, formData);
+    setSubmitIssue(null);
+    handleReviewEdit(jump, focusIds);
   };
 
   const jumpToPhase = (idx: number) => {
+    if (navBusy()) return;
     // 0 Identity · 1 KYC · 2 Offerings · 3 Service Setup · 4 Review · 5 Go Live
     if (idx > maxPhase || idx === 5) return;
     if (idx === 3) {
       if (!activeBranches.length) return;
       setBranchIndex(0);
     }
+    if (idx < 4) startReviewEdit();
     goStep(idx + 1);
   };
 
@@ -890,10 +1049,33 @@ export default function VendorOnboarding() {
 
   const phase = currentStep <= 3 ? currentStep - 1 : currentStep === 4 ? 3 : currentStep === 5 ? 4 : 5;
 
+  /** Continue's progress text while a save runs. */
+  const savingLabel =
+    currentStep === 5
+      ? t("Submitting your registration…", "आपका रजिस्ट्रेशन भेजा जा रहा है…")
+      : currentStep === 4
+        ? currentBranch === "catering"
+          ? t("Saving your feast menu…", "आपका दावत मेन्यू सेव हो रहा है…")
+          : currentBranch === "stall"
+            ? t("Saving your stall menu…", "आपका स्टॉल मेन्यू सेव हो रहा है…")
+            : currentBranch === "baina"
+              ? t("Saving your Baina boxes…", "आपके बैना बॉक्स सेव हो रहे हैं…")
+              : currentBranch === "counters"
+                ? t("Saving your live counters…", "आपके लाइव काउंटर सेव हो रहे हैं…")
+                : t("Saving your crew details…", "आपकी क्रू जानकारी सेव हो रही है…")
+        : t("Saving your details…", "आपकी जानकारी सेव हो रही है…");
+  /** Continue's label on Identity / KYC / Offerings when editing from Review. */
+  const reviewContinueLabel = returnToReview
+    ? t("Save & return to Review →", "सेव करें और रिव्यू पर लौटें →")
+    : undefined;
+  /** Builder onChange: a patch, or an updater run against the latest form. */
+  const patchForm = <P extends Partial<OnboardingState>>(patch: P | ((prev: OnboardingState) => P)) =>
+    setFormData((prev) => ({ ...prev, ...(typeof patch === "function" ? patch(prev) : patch) }));
+
   return (
-    <ShellSlots.Provider value={{ footer: footerSlot, subnav: subnavSlot }}>
+    <ShellSlots.Provider value={{ footer: footerSlot, subnav: subnavSlot, savingLabel }}>
     <div className="vob vob-shell">
-      <PhaseStepper phase={phase} maxReached={maxPhase} onJump={jumpToPhase} />
+      <PhaseStepper phase={phase} maxReached={maxPhase} onJump={jumpToPhase} disabled={saving} />
 
       {currentStep > 1 && (
         <VendorContextHeader
@@ -905,7 +1087,7 @@ export default function VendorOnboarding() {
           services={servicePills}
           dietaryOffering={formData.dietaryOffering}
           builderTag={builderTag}
-          onEditDetails={() => goStep(1)}
+          onEditDetails={() => !navBusy() && goStep(1)}
           isSaving={saving || autoSaving}
           lastSavedAt={lastSavedAt}
         />
@@ -963,6 +1145,7 @@ export default function VendorOnboarding() {
           }
           onContinue={handleStep1Continue}
           saving={saving}
+          continueLabel={reviewContinueLabel}
         />
       )}
 
@@ -985,9 +1168,10 @@ export default function VendorOnboarding() {
             setFormData((prev) => ({ ...prev, documents: { ...prev.documents, [key]: doc } }))
           }
           foodServices={foodServices}
-          onBack={() => goStep(1)}
+          onBack={() => !navBusy() && goStep(1)}
           onContinue={handleStep2Continue}
           saving={saving}
+          continueLabel={reviewContinueLabel}
         />
       )}
 
@@ -1000,8 +1184,9 @@ export default function VendorOnboarding() {
             badges: formData.badges,
           }}
           onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
-          onBack={() => goStep(2)}
+          onBack={() => !navBusy() && goStep(2)}
           onFinishStep3={handleStep3Finish}
+          continueLabel={reviewContinueLabel}
           checkBeforeFinish={(cats) => {
             if (!sellsFood(cats)) return null;
             const missing = [
@@ -1014,6 +1199,26 @@ export default function VendorOnboarding() {
           }}
           saving={saving}
         />
+      )}
+
+      {currentStep === 4 && returnToReview && (
+        <div role="status" className="vob-save-error" style={{ alignItems: "center" }}>
+          <span>
+            {t(
+              "Editing from Review — your other steps stay complete.",
+              "रिव्यू से बदलाव — आपके बाकी चरण पूरे रहेंगे।",
+            )}
+          </span>
+          <button
+            type="button"
+            className="btn-review-edit"
+            onClick={() => void handleBackToReview()}
+            disabled={saving}
+            aria-label={t("Save and return to Review", "सेव करें और रिव्यू पर लौटें")}
+          >
+            {saving ? savingLabel : t("Save & return to Review →", "सेव करें और रिव्यू पर लौटें →")}
+          </button>
+        </div>
       )}
 
       {currentStep === 4 && currentBranch === "catering" && (
@@ -1039,13 +1244,13 @@ export default function VendorOnboarding() {
             cutleryTier: formData.cutleryTier,
             cateringComponents: formData.cateringComponents,
           }}
-          onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+          onChange={patchForm}
           onBackToPreviousService={handleBackFromBranch}
           onFinishCatering={handleFinishBranch}
           onSaveDraft={saveBuilderSection("catering")}
           saving={saving}
           section={catSection}
-          onSectionChange={setCatSection}
+          onSectionChange={(id) => !navBusy() && setCatSection(id)}
         />
       )}
 
@@ -1063,7 +1268,7 @@ export default function VendorOnboarding() {
           onSaveDraft={saveBuilderSection("stall")}
           saving={saving}
           section={stallSection}
-          onSectionChange={setStallSection}
+          onSectionChange={(id) => !navBusy() && setStallSection(id)}
         />
       )}
 
@@ -1074,10 +1279,10 @@ export default function VendorOnboarding() {
           dietaryOffering={formData.dietaryOffering}
           counters={formData.counters}
           essentialService={formData.essentialService}
-          onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+          onChange={patchForm}
           onBack={handleBackFromBranch}
           onFinish={handleFinishBranch}
-          onSaveDraft={() => persistDraft()}
+          onSaveDraft={() => void persistDraft()}
           saving={saving}
         />
       )}
@@ -1091,7 +1296,7 @@ export default function VendorOnboarding() {
           onSaveDraft={saveBuilderSection("baina")}
           saving={saving}
           section={bainaSection}
-          onSectionChange={setBainaSection}
+          onSectionChange={(id) => !navBusy() && setBainaSection(id)}
         />
       )}
 
@@ -1108,6 +1313,8 @@ export default function VendorOnboarding() {
           onEdit={handleReviewEdit}
           onBack={handleBackFromReview}
           onSubmit={handleSubmit}
+          submitIssue={submitIssue}
+          onFixIssue={fixSubmitIssue}
           onPreview={() => setPreviewOpen(true)}
           saving={saving}
         />

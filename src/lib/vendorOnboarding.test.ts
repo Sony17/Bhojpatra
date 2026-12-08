@@ -11,6 +11,7 @@ import { sellerDetailsFrom } from "@/lib/sellerDetails";
 import {
   applicationStage,
   buildApplication,
+  checkTaxIdentity,
   parseSubmissionIdentity,
   validateSubmission,
   type SubmissionIdentity,
@@ -130,6 +131,44 @@ test("parseSubmissionIdentity validates phone, GSTIN, PAN, Aadhaar and 14-digit 
   assert.equal(parseSubmissionIdentity({ ...base, gstNumber: "BAD" }).ok, false);
   assert.equal(parseSubmissionIdentity({ ...base, fssaiNumber: "1234" }).ok, false);
   assert.equal(parseSubmissionIdentity({ ...base, ownerName: "" }).ok, false);
+});
+
+test("a 10-digit mobile starting 91 is valid at Submit and stored whole (QA B1/B5)", () => {
+  const base = { ownerName: "Kabir", gstNumber: "09AAACH7409R1ZZ", fssaiNumber: "12345678901234" };
+  for (const phone of ["9123412040", "+91 91234 12040", "919123412040", "09123412040"]) {
+    const r = parseSubmissionIdentity({ ...base, phone });
+    assert.ok(r.ok, phone);
+    assert.equal(r.value.phone, "9123412040");
+  }
+  // A truncated number is refused — and the error names the field.
+  const bad = parseSubmissionIdentity({ ...base, phone: "78" });
+  assert.equal(bad.ok, false);
+  if (!bad.ok) {
+    assert.equal(bad.field, "phone");
+    assert.match(bad.error, /WhatsApp mobile/);
+  }
+});
+
+test("submission errors name the wizard field at fault (QA V38)", () => {
+  const base = { ownerName: "Kabir", phone: "9876543210", gstNumber: "09AAACH7409R1ZZ", fssaiNumber: "12345678901234" };
+  const field = (body: Record<string, unknown>) => {
+    const r = parseSubmissionIdentity(body);
+    return r.ok ? null : r.field;
+  };
+  assert.equal(field({ ...base, ownerName: "" }), "ownerName");
+  assert.equal(field({ ...base, gstNumber: "BAD" }), "gstNumber");
+  assert.equal(field({ ...base, gstNumber: "", panNumber: "AAACH7409R" }), "aadhaarNumber");
+  assert.equal(field({ ...base, gstNumber: "", aadhaarNumber: "234567890124" }), "panNumber");
+  assert.equal(field({ ...base, gstNumber: "" }), "gstNumber");
+  assert.equal(field({ ...base, fssaiNumber: "123" }), "fssaiNumber");
+  assert.equal(field({ ...base, payout: { ifsc: "BAD" } }), "payout");
+  const v = (over: Partial<LiveVendorRecord>) => {
+    const r = validateSubmission(vendor(over));
+    return r.ok ? null : r.field;
+  };
+  assert.equal(v({ city: "" }), "city");
+  assert.equal(v({ priceFrom: 0 }), "priceFrom");
+  assert.equal(v({ serviceCategories: ["baina-box"], bainaBoxes: [] }), "baina");
 });
 
 test("validateSubmission requires a service, city, dietary offering and per-service basics", () => {
@@ -622,4 +661,42 @@ test("a live counter keeps the vendor's own station name (idea name)", () => {
   assert.deepEqual(live?.items, ["Tandoori Paneer Tikka"]);
   assert.equal(live?.extras?.[0].diet, "non-veg");
   assert.equal(check.value.counters?.find((c) => c.id === "chaat")?.name, undefined);
+});
+
+/* ── Tax identity: Review readiness and Submit share ONE rule ─────────── */
+
+test("checkTaxIdentity: valid PAN + Aadhaar still fail beside a malformed GSTIN", () => {
+  const pair = { panNumber: "AAACH7409R", aadhaarNumber: "234567890124" };
+  assert.ok(checkTaxIdentity({ ...pair, gstNumber: "" }).ok);
+  const bad = checkTaxIdentity({ ...pair, gstNumber: "09AAACH7409" });
+  assert.equal(bad.ok, false);
+  assert.equal(!bad.ok && bad.field, "gstNumber");
+});
+
+test("checkTaxIdentity: a PAN that isn't the one inside the GSTIN fails on PAN", () => {
+  const r = checkTaxIdentity({
+    gstNumber: "09AAACH7409R1ZZ",
+    panNumber: "ABCDE1234F",
+    aadhaarNumber: "234567890124",
+  });
+  assert.equal(r.ok, false);
+  assert.equal(!r.ok && r.field, "panNumber");
+});
+
+test("checkTaxIdentity agrees with parseSubmissionIdentity on every tax case", () => {
+  const base = { ownerName: "Kabir", phone: "9876543210", fssaiNumber: "12345678901234" };
+  const cases = [
+    { gstNumber: "09AAACH7409R1ZZ", panNumber: "", aadhaarNumber: "" },
+    { gstNumber: "", panNumber: "AAACH7409R", aadhaarNumber: "234567890124" },
+    { gstNumber: "BAD", panNumber: "AAACH7409R", aadhaarNumber: "234567890124" },
+    { gstNumber: "09AAACH7409R1ZZ", panNumber: "ABCDE1234F", aadhaarNumber: "" },
+    { gstNumber: "", panNumber: "AAACH7409R", aadhaarNumber: "" },
+    { gstNumber: "09aaach7409r1zz", panNumber: "aaach 7409r", aadhaarNumber: "2345 6789 0124" },
+  ];
+  for (const c of cases) {
+    const review = checkTaxIdentity(c);
+    const submit = parseSubmissionIdentity({ ...base, ...c });
+    assert.equal(review.ok, submit.ok, JSON.stringify(c));
+    if (!review.ok && !submit.ok) assert.equal(review.field, submit.field);
+  }
 });

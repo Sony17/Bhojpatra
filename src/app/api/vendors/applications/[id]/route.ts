@@ -15,6 +15,11 @@ import { requireRole } from "@/lib/auth";
 import { parseTiers } from "@/lib/admin/types";
 import type { VerificationStatus } from "@/lib/admin/types";
 import { sendVendorDecisionEmail } from "@/lib/email";
+import {
+  commissionPercentError,
+  formatCommissionPercent,
+  parseCommissionPercent,
+} from "@/lib/vendorCommission";
 import { pushApplicationDecision } from "@/lib/bookingPush";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +45,11 @@ function isStatus(v: unknown): v is VerificationStatus {
  *                                 (may accompany a status change to approve +
  *                                 assign in one call). Propagates to the linked
  *                                 live vendor so the public catalog reflects it.
+ *   { commissionPercent }       → this vendor's Bhojpatra commission (0–50,
+ *                                 ≤ 2 decimals); `null` returns them to the
+ *                                 platform default. May accompany approval.
+ *                                 Admin-only; never copied to the public
+ *                                 catalog record.
  *
  * Only the one application (and the one KYC row) touched is written — no
  * read-all/write-all, so concurrent reviews can't overwrite each other.
@@ -88,6 +98,29 @@ export async function PATCH(
     );
   }
   if (tiers.length) record.assignedTiers = tiers;
+
+  // Commission % — set at approval or edited later from the vendor page.
+  const commissionProvided = "commissionPercent" in body;
+  if (commissionProvided) {
+    const previous = record.commissionPercent;
+    if (body.commissionPercent === null) {
+      record.commissionPercent = undefined;
+    } else {
+      const err = commissionPercentError(body.commissionPercent);
+      if (err) return Response.json({ error: err }, { status: 400 });
+      record.commissionPercent = parseCommissionPercent(body.commissionPercent)!;
+    }
+    if (previous !== record.commissionPercent) {
+      const label = (p: number | undefined) =>
+        p == null ? "platform default" : formatCommissionPercent(p);
+      record.history = withHistory(record, {
+        at: now,
+        by,
+        action: "commission",
+        note: `Commission: ${label(previous)} → ${label(record.commissionPercent)}`,
+      });
+    }
+  }
 
   let decision: "verified" | "rejected" | "changes-requested" | null = null;
   let kycSync: { docId?: string; status: VerificationStatus }[] = [];
@@ -170,9 +203,9 @@ export async function PATCH(
       action: decision ?? "reopened",
       ...(reason && next === "Rejected" ? { note: reason } : {}),
     });
-  } else if (!tiers.length) {
+  } else if (!tiers.length && !commissionProvided) {
     return Response.json(
-      { error: "Provide a status, tiers or a document update." },
+      { error: "Provide a status, tiers, commission or a document update." },
       { status: 400 },
     );
   }

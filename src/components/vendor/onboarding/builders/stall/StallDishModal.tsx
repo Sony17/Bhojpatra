@@ -138,7 +138,7 @@ function StallDishModalInner({
       </div>
 
       <div className="form-group">
-        <FormLabel>Dish Photo</FormLabel>
+        <FormLabel>Dish Photo (optional)</FormLabel>
         <PhotoUploadButton
           currentPhoto={photo}
           kind="dish"

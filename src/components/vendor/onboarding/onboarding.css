@@ -4265,6 +4265,26 @@
   .vob .vob-footer-slot { bottom: calc(3.5rem + var(--safe-bottom)); }
   .vob.vob-shell { padding-bottom: calc(var(--tab-bar-h) + var(--safe-bottom)); }
 }
+/* Desktop: use the screen. The prototype was a phone/tablet frame (840px column),
+   which left most of a laptop screen empty. Widen the step column, stepper and
+   grids from lg up so desktop gets a real desktop layout. */
+@media (min-width: 1024px) {
+  /* The sticky header already takes its own 68px of flow; the site-wide 6.5rem
+     pad left an empty cream band above the stepper. Clear only its 20px float. */
+  .vob-main.app-page-pad { padding-top: calc(2.25rem + var(--safe-top)); }
+  .vob .wizard-body { padding: 28px 40px; }
+  .vob .step-container { max-width: min(1240px, 100%); }
+  .vob .stepper-track { max-width: 1240px; }
+  .vob .step-subtext { max-width: 860px; }
+  .vob .content-card { padding: 28px 32px; }
+  .vob .form-grid-2 { gap: 20px 28px; }
+  .vob .offering-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .vob .counter-selection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1536px) {
+  .vob .step-container { max-width: 1360px; }
+  .vob .stepper-track { max-width: 1360px; }
+}
 .vob h1, .vob h2, .vob h3, .vob h4 { font-family: var(--font-sans); margin: 0; }
 .vob .step-heading, .vob .modal-title { font-family: var(--font-display); }
 .vob .vob-m { display: none; }
@@ -4305,4 +4325,18 @@
   .vob .brand-tagline { font-size: 10px; }
   .vob .modal-backdrop { padding: 0; align-items: flex-end; }
   .vob .modal-sheet { max-height: 88dvh; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+
+/* A navigation save is in flight: builder pills can't move the view under it. */
+.vob .subnav-pill:disabled {
+  cursor: progress;
+  opacity: 0.55;
+}
+.vob .subnav-pill:disabled:hover {
+  background: transparent;
+  color: var(--color-black-60);
+}
+.vob .subnav-pill.active:disabled:hover {
+  background: var(--color-red);
+  color: var(--color-cream);
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import BuilderNav from "../common/BuilderNav";
 import type { VendorEssentialService } from "@/lib/vendorMenus";
+import { toggleWithAliases, type Update } from "@/lib/vendorOnboardingWizard";
 import { CardTitle, ChoiceChip, ContentCard, FieldError, FieldHint, FormLabel, R, StepHeading } from "../../ui";
 
 type HeadingCopy = {
@@ -27,9 +28,15 @@ export function essentialPricingOf(e?: VendorEssentialService): EssentialPricing
   return e.onRequest ? "on-request" : "included";
 }
 
+/** Next essentials value, or an updater applied to the LATEST stored value.
+ *  Multi-select chips must use the updater: several quick taps can land
+ *  before this component re-renders with the new props, and a value built
+ *  from the rendered (stale) props would drop the earlier picks. */
+export type EssentialServiceUpdate = Update<VendorEssentialService>;
+
 interface Step5GServiceCrewProps {
   essentialService?: VendorEssentialService;
-  onChangeEssentialService: (essentialService: VendorEssentialService) => void;
+  onChangeEssentialService: (update: EssentialServiceUpdate) => void;
   onBack: () => void;
   onContinue: () => void;
   onSaveDraft?: () => void;
@@ -112,12 +119,12 @@ export default function Step5GServiceCrew({
   const pick = (p: EssentialPricing) => {
     setPricing(p);
     setError("");
-    onChangeEssentialService({
-      ...essentialService,
-      perGuest: p === "per-guest" ? essentialService.perGuest : 0,
+    onChangeEssentialService((prev) => ({
+      ...prev,
+      perGuest: p === "per-guest" ? prev.perGuest : 0,
       onRequest: p === "on-request" ? true : undefined,
-      guestTiers: p === "per-guest" ? essentialService.guestTiers : undefined,
-    });
+      guestTiers: p === "per-guest" ? prev.guestTiers : undefined,
+    }));
   };
 
   const handleContinue = () => {
@@ -133,10 +140,13 @@ export default function Step5GServiceCrew({
     onContinue();
   };
 
+  // Functional update: built from the LATEST stored value, never from this
+  // render's props — quick successive taps all stick.
   const toggle = (chip: (typeof ESSENTIAL_CHIPS)[number]) => {
-    const on = hasEssential(includes, chip);
-    const without = includes.filter((i) => i !== chip.value && !chip.legacy.includes(i));
-    onChangeEssentialService({ ...essentialService, includes: on ? without : [...without, chip.value] });
+    onChangeEssentialService((prev) => ({
+      ...prev,
+      includes: toggleWithAliases(prev.includes || [], chip.value, chip.legacy),
+    }));
   };
 
   return (
@@ -207,12 +217,12 @@ export default function Step5GServiceCrew({
                 onChange={(e) => {
                   setError("");
                   const perGuest = Math.max(0, parseInt(e.target.value, 10) || 0);
-                  onChangeEssentialService({
-                    ...essentialService,
+                  onChangeEssentialService((prev) => ({
+                    ...prev,
                     perGuest,
                     onRequest: undefined,
                     guestTiers: tiersFrom(perGuest, bandInputs),
-                  });
+                  }));
                 }}
                 className="form-input"
               />
@@ -240,10 +250,10 @@ export default function Step5GServiceCrew({
                       onChange={(e) => {
                         const next = { ...bandInputs, [bandKey(b)]: e.target.value.replace(/\D/g, "") };
                         setBandInputs(next);
-                        onChangeEssentialService({
-                          ...essentialService,
-                          guestTiers: tiersFrom(essentialService.perGuest, next),
-                        });
+                        onChangeEssentialService((prev) => ({
+                          ...prev,
+                          guestTiers: tiersFrom(prev.perGuest, next),
+                        }));
                       }}
                       className="form-input"
                     />
