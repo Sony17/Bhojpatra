@@ -1,5 +1,9 @@
 # Deploying Bhojpatra to AWS
 
+> **Full move off Vercel + Neon + Vercel Blob:** follow [AWS-MIGRATION.md](AWS-MIGRATION.md)
+> (RDS via `DATABASE_URL` + node-postgres, S3 via `S3_BUCKET`). This file covers
+> the image build and the App Runner basics it builds on.
+
 This repo can now build a self-contained Docker image (`Dockerfile` +
 `output: "standalone"` gated behind `NEXT_OUTPUT`) that runs the app with
 plain `node server.js` — no Vercel adapter involved.

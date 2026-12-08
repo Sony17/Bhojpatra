@@ -1,0 +1,93 @@
+# Build the Docker image and deploy it to AWS App Runner on every push to main.
+#
+# Fast by design:
+#  - native amd64 runner (no QEMU emulation), BuildKit layer cache in GitHub
+#    Actions cache: unchanged dependencies are never re-installed;
+#  - a newer push cancels the build still running for an older one;
+#  - pushes that only touch docs / tests / tooling do not build at all;
+#  - the build needs NO database and NO secrets (pages render at request time).
+# App Runner deploys automatically when :latest lands in ECR; this job then
+# waits for that deployment and checks /api/health.
+#
+# Inert until the repository variable AWS_DEPLOY_ROLE_ARN is set (it comes
+# from the bhojpatra CloudFormation stack output DeployRoleArn). GitHub signs
+# in to AWS with OIDC: no AWS keys are stored in GitHub.
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "e2e/**"
+      - "specs/**"
+      - "mockups/**"
+      - "reports/**"
+      - "scripts/**"
+      - "harness-dashboard/**"
+      - "*.pdf"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: true
+
+permissions:
+  id-token: write # OIDC sign-in to AWS
+  contents: read
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'bhojpatra' }}
+
+jobs:
+  deploy:
+    if: ${{ vars.AWS_DEPLOY_ROLE_ARN != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
+            ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Wait for App Runner deployment and check health
+        if: ${{ vars.APP_RUNNER_SERVICE_ARN != '' }}
+        env:
+          SERVICE_ARN: ${{ vars.APP_RUNNER_SERVICE_ARN }}
+        run: |
+          # App Runner starts its own deployment when :latest is pushed.
+          sleep 20
+          for i in $(seq 1 60); do
+            STATUS=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query 'Service.Status' --output text)
+            echo "service: $STATUS"
+            [ "$STATUS" = "RUNNING" ] && break
+            [ "$STATUS" = "CREATE_FAILED" ] || [ "$STATUS" = "DELETE_FAILED" ] && exit 1
+            sleep 15
+          done
+          OP=$(aws apprunner list-operations --service-arn "$SERVICE_ARN" --max-results 1 --query 'OperationSummaryList[0].Status' --output text)
+          echo "last operation: $OP"
+          [ "$OP" = "SUCCEEDED" ] || { echo "Deployment did not succeed ($OP): App Runner kept the previous version running."; exit 1; }
+          URL=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query 'Service.ServiceUrl' --output text)
+          curl -fsS "https://$URL/api/health"

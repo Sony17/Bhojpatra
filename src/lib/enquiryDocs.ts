@@ -28,12 +28,8 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import { put, get } from "@vercel/blob";
+import { getObject, objectStoreConfigured, putObject } from "@/lib/objectStore";
 import { createStore, readSingleton, writeSingleton } from "@/lib/store";
-
-const BLOB_TOKEN =
-  (process.env.BLOB_READ_WRITE_TOKEN ?? "").match(/vercel_blob_rw_\S+/)?.[0] ??
-  undefined;
 
 // Read-only legacy location for bytes written before the Postgres fallback.
 const ENQUIRY_DOCS_DIR = path.join(process.cwd(), "data", "enquiry-docs");
@@ -100,15 +96,10 @@ export async function saveEnquiryDoc(
   const storedName = `${id}.pdf`;
 
   let blobUrl: string | undefined;
-  if (BLOB_TOKEN) {
+  if (objectStoreConfigured()) {
     try {
-      const uploaded = await put(`enquiry-docs/${storedName}`, bytes, {
-        access: "private",
-        contentType: "application/pdf",
-        addRandomSuffix: true,
-        token: BLOB_TOKEN,
-      });
-      blobUrl = uploaded.url;
+      const uploadedRef = await putObject(`enquiry-docs/${storedName}`, bytes, "application/pdf");
+      blobUrl = uploadedRef;
     } catch (err) {
       // A suspended/over-quota store must not fail the enquiry — fall through
       // to Postgres. Logged so the underlying Blob problem stays visible.
@@ -140,11 +131,7 @@ export async function readEnquiryDocFile(
   doc: EnquiryDoc,
 ): Promise<BodyInit | null> {
   if (doc.blobUrl) {
-    const result = await get(doc.blobUrl, {
-      access: "private",
-      token: BLOB_TOKEN,
-    });
-    return result ? result.stream : null;
+    return await getObject(doc.blobUrl);
   }
   if (doc.inline) {
     const row = await readSingleton<{ base64: string }>(bytesKey(doc.id));

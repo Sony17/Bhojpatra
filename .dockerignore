@@ -11,3 +11,18 @@ demo
 *.pdf
 Screenshot*.png
 WhatsApp*
+# Not part of the app: keeps the build context small (faster CI) and keeps
+# confidential client documents out of every image.
+client-contract
+open-idea-proposal-edit
+e2e
+harness-dashboard
+reports
+scratch
+specs
+mockups
+docs
+scripts
+.claude
+.github
+*.md

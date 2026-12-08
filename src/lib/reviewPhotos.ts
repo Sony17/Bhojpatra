@@ -14,13 +14,9 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import { put, get } from "@vercel/blob";
+import { getObject, objectStoreConfigured, putObject } from "@/lib/objectStore";
 import { createStore } from "@/lib/store";
 import { PHOTO_ALLOWED_TYPES } from "@/lib/vendorPhotos";
-
-const BLOB_TOKEN =
-  (process.env.BLOB_READ_WRITE_TOKEN ?? "").match(/vercel_blob_rw_\S+/)?.[0] ??
-  undefined;
 
 // Local-dev disk fallback for photo bytes when no Blob token is set (the
 // metadata always lives in Postgres). Mirrors vendorPhotos.ts's split.
@@ -65,13 +61,8 @@ export async function saveReviewPhoto(
   const storedName = `${id}.${PHOTO_ALLOWED_TYPES[mimeType]}`;
 
   let blobUrl: string | undefined;
-  if (BLOB_TOKEN) {
-    const { url } = await put(`review-photos/${storedName}`, bytes, {
-      access: "private",
-      contentType: mimeType,
-      addRandomSuffix: true,
-      token: BLOB_TOKEN,
-    });
+  if (objectStoreConfigured()) {
+    const url = await putObject(`review-photos/${storedName}`, bytes, mimeType);
     blobUrl = url;
   } else {
     await fs.mkdir(REVIEW_PHOTOS_DIR, { recursive: true });
@@ -95,11 +86,7 @@ export async function readReviewPhotoFile(
   photo: ReviewPhoto,
 ): Promise<BodyInit | null> {
   if (photo.blobUrl) {
-    const result = await get(photo.blobUrl, {
-      access: "private",
-      token: BLOB_TOKEN,
-    });
-    return result ? result.stream : null;
+    return await getObject(photo.blobUrl);
   }
   try {
     // `basename` defends against path traversal via a tampered store record.

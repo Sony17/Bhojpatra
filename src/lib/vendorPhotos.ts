@@ -20,12 +20,8 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import { put, get, del } from "@vercel/blob";
+import { deleteObject, getObject, objectStoreConfigured, putObject } from "@/lib/objectStore";
 import { createStore } from "@/lib/store";
-
-const BLOB_TOKEN =
-  (process.env.BLOB_READ_WRITE_TOKEN ?? "").match(/vercel_blob_rw_\S+/)?.[0] ??
-  undefined;
 
 /** JPEG / PNG / WebP only — value is the canonical file extension. */
 export const PHOTO_ALLOWED_TYPES: Record<string, string> = {
@@ -131,13 +127,8 @@ async function storePhotoFile(
   bytes: Buffer,
   contentType: string,
 ): Promise<string | undefined> {
-  if (BLOB_TOKEN) {
-    const { url } = await put(`vendor-photos/${storedName}`, bytes, {
-      access: "private",
-      contentType,
-      addRandomSuffix: true,
-      token: BLOB_TOKEN,
-    });
+  if (objectStoreConfigured()) {
+    const url = await putObject(`vendor-photos/${storedName}`, bytes, contentType);
     return url;
   }
   await fs.mkdir(VENDOR_PHOTOS_DIR, { recursive: true });
@@ -154,11 +145,7 @@ export async function readPhotoFile(
     // treat that as "bytes unavailable" so the serving route can fall back to
     // the default image instead of answering 500 on every storefront photo.
     try {
-      const result = await get(photo.blobUrl, {
-        access: "private",
-        token: BLOB_TOKEN,
-      });
-      return result ? result.stream : null;
+      return await getObject(photo.blobUrl);
     } catch (err) {
       console.error("Vendor photo blob read failed", photo.id, err);
       return null;
@@ -177,8 +164,8 @@ export async function readPhotoFile(
 /** Delete a photo's bytes + metadata record. Best-effort on the bytes. */
 export async function deleteVendorPhoto(photo: VendorPhoto): Promise<void> {
   await store.remove(photo.id);
-  if (photo.blobUrl && BLOB_TOKEN) {
-    await del(photo.blobUrl, { token: BLOB_TOKEN }).catch(() => {});
+  if (photo.blobUrl) {
+    await deleteObject(photo.blobUrl);
   } else {
     await fs
       .unlink(path.join(VENDOR_PHOTOS_DIR, path.basename(photo.storedName)))

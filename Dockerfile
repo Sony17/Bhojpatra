@@ -2,8 +2,11 @@
 # Self-hosted image for AWS (App Runner / ECS / Lightsail). The Vercel
 # deployment does not use this file — it is additive.
 #
-# Build (the env file is a BuildKit secret so it never lands in a layer;
-# prerendered pages read live Neon data at build time, same as on Vercel):
+# Build: needs NO database and NO secrets (pages render at request time; only
+# the sitemap prerenders, and it refreshes hourly at runtime). CI builds it in
+# .github/workflows/deploy-aws.yml. An env file can still be passed as a
+# BuildKit secret, e.g. to prerender the sitemap with real data:
+#   docker build -t bhojpatra .
 #   docker build --secret id=env,src=.env.local -t bhojpatra .
 # Run:
 #   docker run -p 3000:3000 --env-file <runtime-env> bhojpatra
@@ -17,6 +20,10 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Amazon RDS CA bundle: RDS certificates are not in Node's default trust
+# store, so src/lib/store.ts verifies the database against this file
+# (DB_SSL_CA_FILE default). Needed at build time too — prerender queries RDS.
+ADD https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/certs/rds-global-bundle.pem
 ENV NEXT_OUTPUT=standalone
 ENV NEXT_TELEMETRY_DISABLED=1
 # cookieSign.ts enforces SESSION_SECRET at request time, not build time; no
@@ -36,6 +43,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 # The JSON fallback store is read via process.cwd()/data, which output file
 # tracing cannot see — ship it alongside server.js.
 COPY --from=builder --chown=nextjs:nodejs /app/data ./data
+COPY --from=builder --chown=nextjs:nodejs /app/certs ./certs
 USER nextjs
 ENV PORT=3000
 EXPOSE 3000

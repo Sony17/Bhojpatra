@@ -1,5 +1,6 @@
 /**
- * Storage layer — Neon Postgres. The database is REQUIRED.
+ * Storage layer — Postgres (Amazon RDS via node-postgres, or Neon's serverless
+ * HTTP driver until the AWS cutover). The database is REQUIRED.
  *
  * Every record store in the app (bookings, payments, leads, partners, venues,
  * vendor applications, KYC document metadata, users, sessions, CMS content, …)
@@ -12,7 +13,13 @@
  * the full record lives in `data` verbatim. `seq` preserves insertion order;
  * callers reverse/sort as needed.
  */
-import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
+import type { Pool } from "pg";
+
+// This module is also reachable from client bundles (vendorMenus.ts exports
+// pure helpers to client components), so it must not import Node built-ins
+// statically: `fs` is fetched at run time, and `pg` is aliased to an empty
+// stub for browser builds in next.config.ts. Queries only ever run on the server.
+const nodeFs = () => process.getBuiltinModule("fs") as typeof import("fs");
 
 // Neon/Postgres connection string. Vercel's Neon integration provisions the
 // same database under several env var names (`DATABASE_URL`, `POSTGRES_URL`,
@@ -40,23 +47,79 @@ function getDatabaseUrl(): string | undefined {
   );
 }
 
-// Lazily create the Neon client on first use. Creating it at module load would
+// Which driver talks to the database:
+//   - "pg"   node-postgres connection pool — Amazon RDS / any plain Postgres
+//            (long-running server: App Runner, ECS, `next start`, Docker).
+//   - "neon" @neondatabase/serverless over HTTP — the pre-migration Neon DB.
+// `DB_DRIVER` forces one; otherwise a `*.neon.tech` host picks "neon" and
+// every other host picks "pg". The Neon branch is deleted at migration step M6.
+export type DbDriver = "pg" | "neon";
+export function dbDriver(): DbDriver {
+  const forced = (process.env.DB_DRIVER ?? "").trim().toLowerCase();
+  if (forced === "pg" || forced === "neon") return forced;
+  const url = getDatabaseUrl() ?? "";
+  return /@[^/]*\.neon\.tech/i.test(url) ? "neon" : "pg";
+}
+
+// TLS for the pg pool. RDS certificates chain to Amazon's own RDS CA, which is
+// not in Node's default trust store — the Docker image bundles it (see
+// Dockerfile) and `DB_SSL_CA_FILE` points at it, so the server is verified.
+// `DB_SSL=disable` is for a local Postgres only; `DB_SSL=no-verify` encrypts
+// without verifying (last resort, never with a public endpoint).
+const DEFAULT_RDS_CA = "/app/certs/rds-global-bundle.pem";
+function pgSsl(url: string): false | { ca?: string; rejectUnauthorized: boolean } {
+  const mode = (process.env.DB_SSL ?? "").trim().toLowerCase();
+  const host = /@([^/:?]+)/.exec(url)?.[1] ?? "";
+  if (mode === "disable" || (!mode && /^(localhost|127\.0\.0\.1|postgres|db)$/.test(host))) {
+    return false;
+  }
+  if (mode === "no-verify") return { rejectUnauthorized: false };
+  const caFile = process.env.DB_SSL_CA_FILE?.trim() || DEFAULT_RDS_CA;
+  const fs = nodeFs();
+  return fs.existsSync(caFile)
+    ? { ca: fs.readFileSync(caFile, "utf8"), rejectUnauthorized: true }
+    : { rejectUnauthorized: true };
+}
+
+type QueryFn = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
+
+// Lazily create the client on first use. Creating it at module load would
 // crash the build (Next.js evaluates route modules to collect page data);
 // lazy init keeps importing this module side-effect free and confines the
 // "database required" error to an actual query.
-let sqlClient: NeonQueryFunction<false, false> | null = null;
-function getSql(): NeonQueryFunction<false, false> {
-  if (!sqlClient) {
-    const dbUrl = getDatabaseUrl();
-    if (!dbUrl) {
-      throw new Error(
-        "DATABASE_URL is required — set a Neon/Postgres connection string " +
-          "(DATABASE_URL or POSTGRES_URL). There is no file fallback.",
-      );
-    }
-    sqlClient = neon(dbUrl);
+let queryFn: QueryFn | null = null;
+let pool: Pool | null = null;
+async function getQuery(): Promise<QueryFn> {
+  if (queryFn) return queryFn;
+  const dbUrl = getDatabaseUrl();
+  if (!dbUrl) {
+    throw new Error(
+      "DATABASE_URL is required — set a Postgres connection string " +
+        "(DATABASE_URL or POSTGRES_URL). There is no file fallback.",
+    );
   }
-  return sqlClient;
+  if (dbDriver() === "neon") {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(dbUrl);
+    queryFn = async (text, params) =>
+      (await sql.query(text, params)) as Record<string, unknown>[];
+  } else {
+    const { Pool } = await import("pg");
+    // sslmode in the URL would override the explicit ssl config below.
+    const connectionString = dbUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, "");
+    pool = new Pool({
+      connectionString,
+      ssl: pgSsl(dbUrl),
+      max: Number(process.env.DB_POOL_MAX) || 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
+    // An idle client dropped by the server must not crash the process.
+    pool.on("error", (err) => console.error("Postgres pool error", err));
+    const p = pool;
+    queryFn = async (text, params) => (await p.query(text, params)).rows;
+  }
+  return queryFn;
 }
 
 // Neon's serverless database autosuspends when idle, so the first query after a
@@ -87,11 +150,12 @@ async function runQuery(
   let lastErr: unknown;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      return (await getSql().query(text, params)) as Record<string, unknown>[];
+      return await (await getQuery())(text, params);
     } catch (err) {
       lastErr = err;
       if (attempt === 2 || !isTransient(err)) throw err;
-      // 150ms, then 300ms — enough for a Neon cold-start to settle.
+      // 150ms, then 300ms — enough for a Neon cold-start or a dropped pooled
+      // connection to settle.
       await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
     }
   }
@@ -520,4 +584,12 @@ export async function vendorOwnerUserIdsByBusiness(business: string): Promise<st
     [business],
   );
   return rows.map((r) => String(r.owner));
+}
+
+/** Round-trip one trivial query; returns the latency in ms. Used by
+ *  /api/health so the AWS migration swarm can see which database is live. */
+export async function pingDatabase(): Promise<number> {
+  const started = Date.now();
+  await runQuery("select 1 as ok");
+  return Date.now() - started;
 }

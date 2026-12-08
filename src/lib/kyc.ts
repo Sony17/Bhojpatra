@@ -10,16 +10,8 @@
  */
 import { promises as fs } from "fs";
 import path from "path";
-import { put, get } from "@vercel/blob";
+import { getObject, objectStoreConfigured, putObject } from "@/lib/objectStore";
 import { createStore } from "@/lib/store";
-
-// Extract the Blob read/write token from the env value, tolerating a value
-// pasted with surrounding junk (a leading `BLOB_READ_WRITE_TOKEN=`, a comment,
-// or extra lines) — same robustness as DATABASE_URL in store.ts. A token has no
-// whitespace, so this pulls out exactly the `vercel_blob_rw_…` part.
-const BLOB_TOKEN =
-  (process.env.BLOB_READ_WRITE_TOKEN ?? "").match(/vercel_blob_rw_\S+/)?.[0] ??
-  undefined;
 
 /** The documents collected during vendor registration (Step 2). */
 export type KycDocKey =
@@ -127,15 +119,10 @@ export async function storeKycFile(
   bytes: Buffer,
   contentType: string,
 ): Promise<string | undefined> {
-  if (BLOB_TOKEN) {
+  if (objectStoreConfigured()) {
     // Private store — the bytes can only be read back with the store token
     // (via readKycFile), never over a public URL.
-    const { url } = await put(`kyc/${storedName}`, bytes, {
-      access: "private",
-      contentType,
-      addRandomSuffix: true,
-      token: BLOB_TOKEN,
-    });
+    const url = await putObject(`kyc/${storedName}`, bytes, contentType);
     return url;
   }
   await fs.mkdir(KYC_FILES_DIR, { recursive: true });
@@ -153,11 +140,7 @@ export async function readKycFile(
   doc: KycDocument,
 ): Promise<BodyInit | null> {
   if (doc.blobUrl) {
-    const result = await get(doc.blobUrl, {
-      access: "private",
-      token: BLOB_TOKEN,
-    });
-    return result ? result.stream : null;
+    return await getObject(doc.blobUrl);
   }
   try {
     // Only ever read the recorded file name — `basename` defends against any

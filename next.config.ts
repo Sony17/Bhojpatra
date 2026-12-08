@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   // parent lockfile higher up the filesystem.
   turbopack: {
     root: path.resolve(__dirname),
+    // store.ts reaches some client bundles through shared helper modules; the
+    // Postgres driver is server-only, so browsers get an empty stub.
+    resolveAlias: {
+      pg: { browser: "./src/lib/serverOnlyStub.ts" },
+    },
   },
   // Allow optimized loading of remote food photography from Unsplash.
   // `search` is omitted so Unsplash's sizing query strings (?w=…&q=…) pass.
