@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
@@ -111,7 +112,7 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
           {mine.length === 0 ? (
             <div className="catalog-empty-placeholder">
               <div style={{ fontSize: 28 }} aria-hidden>
-                {isCounter ? "🍳" : "✨"}
+                <LineIcon name={isCounter ? "chef" : "sparkle"} className="h-[1em] w-[1em] text-maroon" />
               </div>
               <div className="catalog-empty-title">
                 {isCounter ? "No Live Food Counters Configured Yet" : "No Feast Extras Configured Yet"}
@@ -150,7 +151,7 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
                         style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: 36 }}
                         aria-hidden
                       >
-                        {o?.icon}
+                        <LineIcon name={o?.icon} className="h-[1em] w-[1em] text-maroon" />
                       </div>
                     )}
                     <span className="vendor-catalog-price-badge">
@@ -271,12 +272,12 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
                     <div className="counter-info">
                       <div className="counter-name-row vob-d-flex">
                         <span className="counter-name">
-                          {idea.icon} {idea.name}
+                          {idea.name}
                         </span>
                         <span className="counter-price-tag">{rate}</span>
                       </div>
                       <div className="counter-name vob-m">
-                        {idea.icon} {idea.mName} ({rate})
+                        {idea.mName} ({rate})
                       </div>
                       <p className="counter-desc">
                         {vegOnly && idea.spread?.some((d) => d.diet === "non-veg") ? (
@@ -311,7 +312,7 @@ export default function CatalogBuilderStep(p: CatalogBuilderStepProps) {
                   style={{ ...ideaBtnStyle, ...(unavailable ? { opacity: 0.55, cursor: "not-allowed" } : null) }}
                 >
                   <span className="feast-extra-icon" aria-hidden>
-                    {idea.icon}
+                    <LineIcon name={idea.icon} className="h-[1em] w-[1em] text-maroon" />
                   </span>
                   <div className="feast-extra-info">
                     <div className="feast-extra-title-row">

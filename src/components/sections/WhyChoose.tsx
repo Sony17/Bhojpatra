@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/glyphs";
 import { whyChoose, type ValueProp } from "@/lib/data";
 import Reveal from "@/components/Reveal";
 
@@ -33,7 +34,7 @@ export default function WhyChoose() {
                 aria-hidden="true"
                 className="flex h-16 w-16 items-center justify-center rounded-full border border-cream-3 bg-white text-2xl shadow-card transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 [background-image:radial-gradient(circle_at_30%_25%,var(--color-gold-soft)_0%,transparent_70%)]"
               >
-                {item.icon}
+                <LineIcon name={item.icon} className="h-8 w-8 text-maroon" />
               </span>
               <h3 className="mt-4 text-base font-medium text-ink">
                 {item.title}

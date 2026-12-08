@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import BuilderNav from "../common/BuilderNav";
 import type { VendorMenuSection } from "@/lib/vendorMenus";
 import type { CourseQuotas } from "./Step5BPricingQuotas";
@@ -22,35 +23,35 @@ export const COURSES_INFO = [
     id: "welcome",
     name: "Welcome Drinks",
     short: "Welcome Drinks",
-    icon: "🥤",
+    icon: "glass",
     desc: "Arrival sherbets, coolers, and traditional welcome refreshments.",
   },
   {
     id: "starters",
     name: "Starters & Kebabs",
     short: "Starters",
-    icon: "🍢",
+    icon: "flame",
     desc: "Passed hot appetisers, tikkas, kebabs, and live charcoal grill items.",
   },
   {
     id: "main",
     name: "Main Course",
     short: "Main Course",
-    icon: "🍲",
+    icon: "bowl",
     desc: "Heritage slow-cooked curries, paneer delicacies, dal makhani, and dum biryani.",
   },
   {
     id: "breads",
     name: "Breads & Rice",
     short: "Breads",
-    icon: "🫓",
+    icon: "dosa",
     desc: "Tandoori rotis, flaky parathas, saffron sheermal, and aromatic rice.",
   },
   {
     id: "sweets",
     name: "Sweets & Mithai",
     short: "Sweets",
-    icon: "🍬",
+    icon: "mithai",
     desc: "Shahi tukda, kulfi falooda, halwai sweets, and dessert studio delicacies.",
   },
 ];
@@ -103,10 +104,10 @@ export default function Step5CCourseHierarchy({
               >
                 <div className="dish-card-left">
                   <span className="vob-d" style={{ fontSize: 28 }} aria-hidden>
-                    {c.icon}
+                    <LineIcon name={c.icon} className="h-[1em] w-[1em] text-maroon" />
                   </span>
                   <span className="vob-m" aria-hidden>
-                    {c.icon}
+                    <LineIcon name={c.icon} className="h-[1em] w-[1em] text-maroon" />
                   </span>
                   <div>
                     <div className="dish-name">

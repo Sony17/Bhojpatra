@@ -92,7 +92,7 @@ export default function StallTilesTab() {
           {stallTypes.map((s) => (
             <ImageField
               key={s.id}
-              label={`${s.icon} ${s.name}`}
+              label={s.name}
               value={draft[s.id] ?? ""}
               onChange={(v) => {
                 setDraft((d) => ({ ...d, [s.id]: v }));

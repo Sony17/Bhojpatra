@@ -16,6 +16,7 @@
  *               the browser back button steps back to the venue screen.
  */
 
+import { LineIcon } from "@/components/glyphs";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -2257,8 +2258,8 @@ function DonePanel({
   ];
   return (
     <div className="rounded-card border border-maroon bg-white p-6 shadow-card">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cream text-3xl" aria-hidden="true">
-        🎉
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-cream text-3xl text-maroon" aria-hidden="true">
+        <LineIcon name="check" className="h-[1em] w-[1em]" />
       </span>
       <h2 className="mt-4 font-display text-2xl text-ink">{t("Venue booked!", "वेन्यू बुक हो गया!")}</h2>
       <p className="mt-1 text-sm text-ink">
@@ -2279,7 +2280,7 @@ function DonePanel({
         )}
       </p>
       <div className="mt-5 flex flex-col gap-3">
-        <Button variant="primary" size="lg" fullWidth onClick={onDownload} leftIcon={<span aria-hidden="true">⬇</span>}>
+        <Button variant="primary" size="lg" fullWidth onClick={onDownload} leftIcon={<LineIcon name="download" className="h-4 w-4" />}>
           {t("Download invoice", "इनवॉइस डाउनलोड करें")}
         </Button>
         <Button href="/bookings" variant="secondary" size="lg" fullWidth>

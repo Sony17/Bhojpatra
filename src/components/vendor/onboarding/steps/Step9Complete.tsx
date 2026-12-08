@@ -76,10 +76,10 @@ export default function Step9Complete({
             className="btn-next"
             style={{ background: "var(--color-red)", color: "var(--color-cream)", fontWeight: 800, padding: "9px 22px", textDecoration: "none" }}
           >
-            🚀 Enter Vendor Dashboard →
+            Enter Vendor Dashboard →
           </a>
           <button type="button" className="btn-back" onClick={onPreview}>
-            Preview Live Storefront 👁️
+            Preview Live Storefront
           </button>
           <button type="button" className="btn-back" onClick={onBack}>
             ← Back
@@ -111,10 +111,10 @@ export default function Step9Complete({
             textDecoration: "none",
           }}
         >
-          🚀 Enter Vendor Dashboard →
+          Enter Vendor Dashboard →
         </a>
         <button type="button" className="btn-back" onClick={onPreview} style={{ width: "100%", marginTop: 10, justifyContent: "center" }}>
-          Preview Live Storefront 👁️
+          Preview Live Storefront
         </button>
         <button type="button" className="btn-back" onClick={onBack} style={{ width: "100%", marginTop: 10, justifyContent: "center" }}>
           ← Back

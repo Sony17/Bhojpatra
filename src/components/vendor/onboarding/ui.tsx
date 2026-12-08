@@ -8,6 +8,7 @@
  * styles themselves live in ./onboarding.css, scoped under `.vob`.
  */
 
+import { LineIcon } from "@/components/glyphs";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/components/ui/cn";
@@ -123,7 +124,7 @@ export function FieldHint({ children, className }: { children: ReactNode; classN
 
 export function FieldError({ children }: { children?: ReactNode }) {
   if (!children) return null;
-  return <span className="vob-field-error">⚠️ {children}</span>;
+  return <span className="vob-field-error"><LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{children}</span>;
 }
 
 /** Inputs, selects and textareas all share the prototype's `.form-input` look. */

@@ -268,7 +268,7 @@ function BainaBoxModalInner({
           currentPhoto={photo}
           kind="dish"
           aspectRatio="landscape"
-          label="Upload Hamper Photo 📷"
+          label="Upload Hamper Photo"
           onPhotoUploaded={setPhoto}
           onPhotoRemoved={() => setPhoto(undefined)}
         />

@@ -1,5 +1,6 @@
 "use client";
 
+import { StarSolid } from "@/components/icons";
 import Image from "next/image";
 import { specialists, specialistTabs } from "@/lib/data";
 import Reveal from "@/components/Reveal";
@@ -70,8 +71,8 @@ export default function ChooseSpecialists() {
               <div>
                 <p className="font-medium text-ink">{s.name}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-                  <span className="inline-flex items-center gap-1 text-gold">
-                    <span aria-hidden="true">⭐</span>
+                  <span className="inline-flex items-center gap-1 text-maroon">
+                    <StarSolid aria-hidden="true" className="h-[1em] w-[1em]" />
                     <span className="font-medium text-ink">{s.rating}</span>
                   </span>
                   <span className="text-ink-soft">

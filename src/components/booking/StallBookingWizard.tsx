@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import {
   useCallback,
   useEffect,
@@ -3380,7 +3381,7 @@ function StepStallMenu({
                   : "border-cream-3 bg-white text-ink hover:bg-cream-2")
               }
             >
-              {c.icon} {lang === "hi" ? c.nameHi : c.name}
+              <LineIcon name={c.icon} className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{lang === "hi" ? c.nameHi : c.name}
               {n > 0 && (
                 <span
                   className={

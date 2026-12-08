@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Diya, ShieldCheck, StarSolid } from "@/components/icons";
 import { createPortal } from "react-dom";
@@ -456,7 +457,7 @@ export default function BadgeApplicationModal({ badgeKey, badgesState, onClose, 
       </div>
       {error && (
         <p className="vob-field-error" role="alert">
-          ⚠️ {error}
+          <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{error}
         </p>
       )}
     </div>

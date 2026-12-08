@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import type { VendorGstRate } from "@/lib/bookingPricing";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useSession } from "@/lib/session";
@@ -917,7 +918,7 @@ export default function VendorOnboarding() {
       <article className="step-container active">
       {saveError && (
         <div role="alert" className="vob-save-error">
-          <span>⚠️ {saveError}</span>
+          <span><LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{saveError}</span>
           <button type="button" onClick={() => setSaveError("")} aria-label="Dismiss">
             ✕
           </button>

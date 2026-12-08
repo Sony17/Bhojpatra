@@ -32,7 +32,7 @@ function vendorUserIdsOf(order: StoredOrder): Promise<string[]> {
 /** Customer's "Booking confirmed" message. */
 function customerConfirmed(order: StoredOrder) {
   return {
-    title: "Booking confirmed 🎉",
+    title: "Booking confirmed",
     body: `${catererOf(order)} · ${order.occasion} for ${order.guests} guests`,
     url: `/order/${order.id}`,
     channelId: "payments" as const,

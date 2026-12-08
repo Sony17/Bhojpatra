@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState, useRef, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import { isLinkedPhotoUrl } from "@/lib/photoLinks";
@@ -31,7 +32,7 @@ const THUMB_SIZE: Record<NonNullable<PhotoUploadButtonProps["aspectRatio"]>, CSS
 
 /**
  * Real photo upload (POST /api/vendor/photo) dressed as the handover's
- * `.photo-uploader-box` (thumb + title/desc + "Change Photo 📷" pill).
+ * `.photo-uploader-box` (thumb + title/desc + "Change Photo" pill).
  */
 export default function PhotoUploadButton({
   currentPhoto,
@@ -117,7 +118,7 @@ export default function PhotoUploadButton({
 
   const thumb = THUMB_SIZE[aspectRatio];
   const buttonText =
-    uploading ? "Uploading..." : currentPhoto && label === "Upload Photo" ? "Change Photo 📷" : label;
+    uploading ? "Uploading..." : currentPhoto && label === "Upload Photo" ? "Change Photo" : label;
 
   return (
     <div className={`photo-uploader-box ${className}`.trim()}>
@@ -159,7 +160,7 @@ export default function PhotoUploadButton({
             flexShrink: 0,
           }}
         >
-          <span aria-hidden="true">📷</span>
+          <LineIcon name="camera" className="h-[1em] w-[1em]" />
         </button>
       )}
 
@@ -219,7 +220,7 @@ export default function PhotoUploadButton({
         )}
         {error && (
           <span className="vob-field-error" role="alert">
-            ⚠️ {error}
+            <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{error}
           </span>
         )}
       </div>

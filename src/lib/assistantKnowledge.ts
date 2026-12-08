@@ -50,9 +50,9 @@ export const KNOWLEDGE: Knowledge[] = [
   {
     keywords: ["contact", "call", "phone", "human", "talk", "agent", "support", "whatsapp", "help", "संपर्क", "कॉल", "बात", "मदद", "सहायता"],
     answer:
-      "Happy to connect you with our team! Tap “Chat on WhatsApp” below and we'll reply instantly. 🙏",
+      "Happy to connect you with our team! Tap “Chat on WhatsApp” below and we'll reply instantly.",
     answerHi:
-      "हम आपको हमारी टीम से जोड़कर खुश होंगे! नीचे “WhatsApp पर चैट करें” दबाएं और हम तुरंत जवाब देंगे। 🙏",
+      "हम आपको हमारी टीम से जोड़कर खुश होंगे! नीचे “WhatsApp पर चैट करें” दबाएं और हम तुरंत जवाब देंगे।",
   },
 ];
 
@@ -61,7 +61,7 @@ export function findAnswer(input: string, lang: Lang): string {
   const hit = KNOWLEDGE.find((k) => k.keywords.some((w) => text.includes(w)));
   if (hit) return lang === "hi" ? hit.answerHi : hit.answer;
   return lang === "hi"
-    ? "हमारी टीम तुरंत मदद कर सकती है। नीचे “WhatsApp पर चैट करें” दबाएं। 🙏"
-    : "Our team can help right away. Tap “Chat on WhatsApp” below and we'll get you sorted. 🙏";
+    ? "हमारी टीम तुरंत मदद कर सकती है। नीचे “WhatsApp पर चैट करें” दबाएं।"
+    : "Our team can help right away. Tap “Chat on WhatsApp” below and we'll get you sorted.";
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon as GlyphIcon } from "@/components/glyphs";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
@@ -78,70 +79,70 @@ const FAMOUS_FOR: Record<
   { name: string; nameHi: string; icon: string }[]
 > = {
   Chaat: [
-    { name: "Gol Gappe", nameHi: "गोल गप्पे", icon: "🥟" },
-    { name: "Aloo Tikki Chaat", nameHi: "आलू टिक्की चाट", icon: "🥔" },
-    { name: "Dahi Bhalla", nameHi: "दही भल्ला", icon: "🥣" },
-    { name: "Papdi Chaat", nameHi: "पापड़ी चाट", icon: "🫓" },
+    { name: "Gol Gappe", nameHi: "गोल गप्पे", icon: "dosa" },
+    { name: "Aloo Tikki Chaat", nameHi: "आलू टिक्की चाट", icon: "bowl" },
+    { name: "Dahi Bhalla", nameHi: "दही भल्ला", icon: "bowl" },
+    { name: "Papdi Chaat", nameHi: "पापड़ी चाट", icon: "dosa" },
   ],
   Mughlai: [
-    { name: "Galouti Kebab", nameHi: "गलौटी कबाब", icon: "🍢" },
-    { name: "Dum Biryani", nameHi: "दम बिरयानी", icon: "🍛" },
-    { name: "Mutton Korma", nameHi: "मटन कोरमा", icon: "🍲" },
-    { name: "Sheermal", nameHi: "शीरमाल", icon: "🫓" },
+    { name: "Galouti Kebab", nameHi: "गलौटी कबाब", icon: "flame" },
+    { name: "Dum Biryani", nameHi: "दम बिरयानी", icon: "bowl" },
+    { name: "Mutton Korma", nameHi: "मटन कोरमा", icon: "bowl" },
+    { name: "Sheermal", nameHi: "शीरमाल", icon: "dosa" },
   ],
   "North Indian": [
-    { name: "Dal Makhani", nameHi: "दाल मखनी", icon: "🍲" },
-    { name: "Paneer Lababdar", nameHi: "पनीर लबाबदार", icon: "🧀" },
-    { name: "Tandoori Platter", nameHi: "तंदूरी प्लैटर", icon: "🍢" },
-    { name: "Gulab Jamun", nameHi: "गुलाब जामुन", icon: "🍮" },
+    { name: "Dal Makhani", nameHi: "दाल मखनी", icon: "bowl" },
+    { name: "Paneer Lababdar", nameHi: "पनीर लबाबदार", icon: "bowl" },
+    { name: "Tandoori Platter", nameHi: "तंदूरी प्लैटर", icon: "flame" },
+    { name: "Gulab Jamun", nameHi: "गुलाब जामुन", icon: "mithai" },
   ],
   Punjabi: [
-    { name: "Chole Bhature", nameHi: "छोले भटूरे", icon: "🫓" },
-    { name: "Butter Chicken", nameHi: "बटर चिकन", icon: "🍗" },
-    { name: "Amritsari Kulcha", nameHi: "अमृतसरी कुलचा", icon: "🥙" },
-    { name: "Lassi", nameHi: "लस्सी", icon: "🥛" },
+    { name: "Chole Bhature", nameHi: "छोले भटूरे", icon: "dosa" },
+    { name: "Butter Chicken", nameHi: "बटर चिकन", icon: "flame" },
+    { name: "Amritsari Kulcha", nameHi: "अमृतसरी कुलचा", icon: "dosa" },
+    { name: "Lassi", nameHi: "लस्सी", icon: "glass" },
   ],
   "South Indian": [
-    { name: "Masala Dosa", nameHi: "मसाला डोसा", icon: "🥞" },
-    { name: "Idli Sambar", nameHi: "इडली सांभर", icon: "🍚" },
-    { name: "Chettinad Curry", nameHi: "चेट्टीनाड करी", icon: "🍛" },
-    { name: "Filter Coffee", nameHi: "फ़िल्टर कॉफ़ी", icon: "☕" },
+    { name: "Masala Dosa", nameHi: "मसाला डोसा", icon: "dosa" },
+    { name: "Idli Sambar", nameHi: "इडली सांभर", icon: "bowl" },
+    { name: "Chettinad Curry", nameHi: "चेट्टीनाड करी", icon: "bowl" },
+    { name: "Filter Coffee", nameHi: "फ़िल्टर कॉफ़ी", icon: "cup" },
   ],
   Bengali: [
-    { name: "Kosha Mangsho", nameHi: "कोशा मांग्शो", icon: "🍲" },
-    { name: "Fish Curry", nameHi: "मछली करी", icon: "🐟" },
-    { name: "Rosogolla", nameHi: "रसगुल्ला", icon: "🍡" },
-    { name: "Mishti Doi", nameHi: "मिष्टी दोई", icon: "🥣" },
+    { name: "Kosha Mangsho", nameHi: "कोशा मांग्शो", icon: "bowl" },
+    { name: "Fish Curry", nameHi: "मछली करी", icon: "bowl" },
+    { name: "Rosogolla", nameHi: "रसगुल्ला", icon: "mithai" },
+    { name: "Mishti Doi", nameHi: "मिष्टी दोई", icon: "bowl" },
   ],
   Chinese: [
-    { name: "Hakka Noodles", nameHi: "हक्का नूडल्स", icon: "🍜" },
-    { name: "Veg Manchurian", nameHi: "वेज मंचूरियन", icon: "🥡" },
-    { name: "Spring Rolls", nameHi: "स्प्रिंग रोल", icon: "🌯" },
-    { name: "Chilli Paneer", nameHi: "चिली पनीर", icon: "🌶️" },
+    { name: "Hakka Noodles", nameHi: "हक्का नूडल्स", icon: "noodles" },
+    { name: "Veg Manchurian", nameHi: "वेज मंचूरियन", icon: "noodles" },
+    { name: "Spring Rolls", nameHi: "स्प्रिंग रोल", icon: "dosa" },
+    { name: "Chilli Paneer", nameHi: "चिली पनीर", icon: "flame" },
   ],
   Continental: [
-    { name: "Wood-fired Pizza", nameHi: "वुड-फ़ायर्ड पिज़्ज़ा", icon: "🍕" },
-    { name: "Pasta Station", nameHi: "पास्ता स्टेशन", icon: "🍝" },
-    { name: "Grilled Sizzlers", nameHi: "ग्रिल्ड सिज़लर", icon: "🥘" },
-    { name: "Salad Bar", nameHi: "सलाद बार", icon: "🥗" },
+    { name: "Wood-fired Pizza", nameHi: "वुड-फ़ायर्ड पिज़्ज़ा", icon: "flame" },
+    { name: "Pasta Station", nameHi: "पास्ता स्टेशन", icon: "noodles" },
+    { name: "Grilled Sizzlers", nameHi: "ग्रिल्ड सिज़लर", icon: "bowl" },
+    { name: "Salad Bar", nameHi: "सलाद बार", icon: "leaf" },
   ],
   "Baina Boxes": [
-    { name: "Motichoor Ladoo", nameHi: "मोतीचूर लड्डू", icon: "🍮" },
-    { name: "Kaju Katli", nameHi: "काजू कतली", icon: "🍬" },
-    { name: "Dry Fruit Box", nameHi: "ड्राई फ्रूट बॉक्स", icon: "🥜" },
-    { name: "Gujiya", nameHi: "गुझिया", icon: "🥟" },
+    { name: "Motichoor Ladoo", nameHi: "मोतीचूर लड्डू", icon: "mithai" },
+    { name: "Kaju Katli", nameHi: "काजू कतली", icon: "mithai" },
+    { name: "Dry Fruit Box", nameHi: "ड्राई फ्रूट बॉक्स", icon: "nuts" },
+    { name: "Gujiya", nameHi: "गुझिया", icon: "dosa" },
   ],
   Beverages: [
-    { name: "Masala Shikanji", nameHi: "मसाला शिकंजी", icon: "🍋" },
-    { name: "Thandai", nameHi: "ठंडाई", icon: "🥛" },
-    { name: "Mocktail Counter", nameHi: "मॉकटेल काउंटर", icon: "🍹" },
-    { name: "Fresh Juices", nameHi: "ताज़ा जूस", icon: "🧃" },
+    { name: "Masala Shikanji", nameHi: "मसाला शिकंजी", icon: "glass" },
+    { name: "Thandai", nameHi: "ठंडाई", icon: "glass" },
+    { name: "Mocktail Counter", nameHi: "मॉकटेल काउंटर", icon: "glass" },
+    { name: "Fresh Juices", nameHi: "ताज़ा जूस", icon: "glass" },
   ],
   Decor: [
-    { name: "Mandap Styling", nameHi: "मंडप सज्जा", icon: "🏵️" },
-    { name: "Floral Themes", nameHi: "पुष्प थीम", icon: "💐" },
-    { name: "Stage Backdrops", nameHi: "स्टेज बैकड्रॉप", icon: "✨" },
-    { name: "Festive Lighting", nameHi: "उत्सव रोशनी", icon: "🪔" },
+    { name: "Mandap Styling", nameHi: "मंडप सज्जा", icon: "lotus" },
+    { name: "Floral Themes", nameHi: "पुष्प थीम", icon: "lotus" },
+    { name: "Stage Backdrops", nameHi: "स्टेज बैकड्रॉप", icon: "sparkle" },
+    { name: "Festive Lighting", nameHi: "उत्सव रोशनी", icon: "diya" },
   ],
 };
 
@@ -607,8 +608,8 @@ function VendorProfile({
                   key={dish.name}
                   className="flex items-center gap-1.5 sm:gap-2.5 sm:px-4 sm:first:pl-0"
                 >
-                  <span className="text-lg sm:text-2xl" aria-hidden="true">
-                    {dish.icon}
+                  <span className="text-lg text-maroon sm:text-2xl" aria-hidden="true">
+                    <GlyphIcon name={dish.icon} />
                   </span>
                   <span className="text-xs font-semibold leading-tight text-ink sm:text-sm sm:font-medium">
                     {t(dish.name, dish.nameHi)}
@@ -703,7 +704,7 @@ function VendorProfile({
           >
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-base sm:h-10 sm:w-10 sm:text-lg">
-                📖
+                <GlyphIcon name="doc" className="h-[1em] w-[1em] text-maroon" />
               </span>
               <div>
                 <p className="text-xs font-bold text-ink sm:text-base">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import { logout, refreshSession, useSessionStatus } from "@/lib/session";
 import VendorOnboarding from "./VendorOnboarding";
@@ -178,7 +179,7 @@ export default function RegistrationGateway() {
         <div className="mx-auto max-w-xl py-12 px-4 sm:px-6">
           <div className="rounded-card border border-cream-3 bg-white p-6 sm:p-8 shadow-md text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-maroon/10 text-2xl text-maroon">
-              👨‍🍳
+              <LineIcon name="chef" className="h-[1em] w-[1em]" />
             </div>
             <h2 className="mt-4 text-xl sm:text-2xl font-bold text-ink">
               {t("Register as a Catering Vendor", "कैटरिंग वेंडर के रूप में रजिस्टर करें")}
@@ -256,7 +257,7 @@ export default function RegistrationGateway() {
           {/* Left Column: Value Proposition & Social Proof */}
           <div className="md:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-maroon/20 bg-maroon/5 px-3 py-1 text-xs font-semibold text-maroon">
-              <span>✨</span>
+              <LineIcon name="sparkle" className="h-3.5 w-3.5 shrink-0" />
               <span>{t("Bhojpatra Vendor Partner Network", "भोजपत्र वेंडर पार्टनर नेटवर्क")}</span>
             </div>
   

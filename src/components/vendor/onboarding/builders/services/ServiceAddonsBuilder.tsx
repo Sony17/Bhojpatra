@@ -9,6 +9,7 @@
  * can be filled by any vendor.
  */
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import type { VendorCounter, VendorDietaryOffering, VendorEssentialService } from "@/lib/vendorMenus";
 import Step5ELiveCounters from "../catering/Step5ELiveCounters";
@@ -56,7 +57,7 @@ export default function ServiceAddonsBuilder({
       <div>
         {error && (
           <div role="alert" className="vob-save-error">
-            <span>⚠️ {error}</span>
+            <span><LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{error}</span>
           </div>
         )}
         <Step5ELiveCounters

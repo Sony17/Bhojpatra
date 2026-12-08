@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import Link from "next/link";
 import { Button } from "@/components/ui";
 import { useLang } from "@/lib/i18n";
@@ -18,7 +19,7 @@ export default function FindVenues() {
     <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
       <div className="relative overflow-hidden rounded-hero border border-maroon/10 bg-surface-beige-2 p-7 sm:p-10">
         <p className="eyebrow text-[0.7rem] font-semibold text-maroon">
-          <span aria-hidden>🏛 </span>
+          <LineIcon name="columns" className="mr-1.5 inline-block h-[1.1em] w-[1.1em] align-[-0.2em]" />
           {t("Venues · Event spaces", "वेन्यू · आयोजन स्थल")}
         </p>
         <h2 className="font-display mt-3 max-w-xl text-[1.6rem] leading-tight text-ink sm:text-3xl">

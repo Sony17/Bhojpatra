@@ -1,3 +1,4 @@
+import { LineIcon } from "@/components/glyphs";
 import type { ReactNode } from "react";
 import Reveal from "@/components/Reveal";
 
@@ -8,12 +9,12 @@ interface ReviewRow {
 }
 
 const rows: ReviewRow[] = [
-  { category: "Welcome Drink", vendor: "Mocktail Mojito", icon: "🍹" },
-  { category: "Starters", vendor: "6 Items Selected", icon: "🍢" },
-  { category: "Live Counters", vendor: "3 Live Counters", icon: "🍳" },
-  { category: "Main Course", vendor: "Royal Rajest Caterers", icon: "🍲" },
-  { category: "South Indian", vendor: "Dosa House", icon: "🥘" },
-  { category: "Sweet Stall", vendor: "Ram Asraj Sweets", icon: "🍬" },
+  { category: "Welcome Drink", vendor: "Mocktail Mojito", icon: "glass" },
+  { category: "Starters", vendor: "6 Items Selected", icon: "flame" },
+  { category: "Live Counters", vendor: "3 Live Counters", icon: "chef" },
+  { category: "Main Course", vendor: "Royal Rajest Caterers", icon: "bowl" },
+  { category: "South Indian", vendor: "Dosa House", icon: "bowl" },
+  { category: "Sweet Stall", vendor: "Ram Asraj Sweets", icon: "mithai" },
 ];
 
 function IconBadge({ children }: { children: ReactNode }) {
@@ -41,7 +42,7 @@ export default function ReviewSelection() {
         <ul className="divide-y divide-cream-3 sm:hidden">
           {rows.map((row) => (
             <li key={row.category} className="flex items-center gap-3 p-4">
-              <IconBadge>{row.icon}</IconBadge>
+              <IconBadge><LineIcon name={row.icon} className="h-[1em] w-[1em] text-maroon" /></IconBadge>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-ink">{row.category}</p>
                 <p className="truncate text-sm text-ink-soft">{row.vendor}</p>
@@ -83,7 +84,7 @@ export default function ReviewSelection() {
                 >
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <IconBadge>{row.icon}</IconBadge>
+                      <IconBadge><LineIcon name={row.icon} className="h-[1em] w-[1em] text-maroon" /></IconBadge>
                       <span className="font-medium text-ink">
                         {row.category}
                       </span>

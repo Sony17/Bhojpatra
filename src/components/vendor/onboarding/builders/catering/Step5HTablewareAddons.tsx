@@ -52,7 +52,7 @@ export default function Step5HTablewareAddons({
       <ContentCard>
         <div>
           <CardTitle>
-            <R d="🍽️ Tableware & Cutlery Presentation Add-ons" m="🍽️ Tableware Add-on" />
+            <R d="Tableware & Cutlery Presentation Add-ons" m="Tableware Add-on" />
           </CardTitle>
           <div className="cutlery-tier-grid" role="radiogroup" aria-label="Tableware package">
             {TABLEWARE_PACKAGES.map((pkg) => {

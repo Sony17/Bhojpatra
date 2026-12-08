@@ -129,19 +129,19 @@ export function stallTypeOfCategory(categoryId: string): string | undefined {
 /** Handover: PREDEFINED_STALL_CATEGORIES. `menuId` = the platform menu category the
  *  stall's dishes are mirrored into for the customer stall-booking flow. */
 export const PLATFORM_STALL_CATEGORIES: { id: string; name: string; icon: string; desc: string; menuId?: string }[] = [
-  { id: "chaat", name: "Chaat", icon: "🥘", desc: "Live pani puri, aloo tikki, dahi bhalla & papdi", menuId: "chaat" },
-  { id: "juices", name: "Juices & Shakes", icon: "🥤", desc: "Freshly squeezed fruit juices, shakes & coolers", menuId: "juices" },
-  { id: "beverages", name: "Beverages & Chai", icon: "☕", desc: "Kulhad chai, filter coffee, artisan mocktails", menuId: "beverages" },
-  { id: "south-indian", name: "South Indian", icon: "🥥", desc: "Crispy dosas, idlis, vadas with sambar & chutneys", menuId: "south-indian" },
-  { id: "north-indian", name: "North Indian & Mughlai", icon: "🍛", desc: "Curries, rolls, kebabs, tandoor specials & naans", menuId: "north-indian" },
-  { id: "chinese", name: "Chinese & Pan-Asian", icon: "🍜", desc: "Hakka noodles, dim sums, momos & Manchurian", menuId: "chinese" },
-  { id: "snacks", name: "Snacks & Fast Food", icon: "🥪", desc: "Sandwiches, burgers, fries, kathi rolls", menuId: "snacks" },
-  { id: "desserts", name: "Desserts & Sweets", icon: "🍬", desc: "Hot jalebi, gulab jamun, rabri, kulfi", menuId: "desserts" },
-  { id: "ice-cream", name: "Ice Cream & Kulfi", icon: "🍨", desc: "Artisanal rolled scoops, matka kulfi & sundaes", menuId: "ice-cream" },
-  { id: "street-food", name: "Street Food Specials", icon: "🍢", desc: "Pav bhaji, chole bhature, dabeli, momos", menuId: "street-food" },
-  { id: "live-grills", name: "Live Grills & Barbecue", icon: "🔥", desc: "Smoked paneer skewers, tikkas & charcoal kebabs", menuId: "live" },
-  { id: "breakfast", name: "Breakfast Counter", icon: "🥞", desc: "Poori sabzi, parathas, poha, upma & chole kulche", menuId: "breakfast" },
-  { id: "regional", name: "Regional / Specialty", icon: "🏺", desc: "Awadhi, Rajasthani, Gujarati or hyperlocal specials", menuId: "regional" },
+  { id: "chaat", name: "Chaat", icon: "bowl", desc: "Live pani puri, aloo tikki, dahi bhalla & papdi", menuId: "chaat" },
+  { id: "juices", name: "Juices & Shakes", icon: "glass", desc: "Freshly squeezed fruit juices, shakes & coolers", menuId: "juices" },
+  { id: "beverages", name: "Beverages & Chai", icon: "cup", desc: "Kulhad chai, filter coffee, artisan mocktails", menuId: "beverages" },
+  { id: "south-indian", name: "South Indian", icon: "leaf", desc: "Crispy dosas, idlis, vadas with sambar & chutneys", menuId: "south-indian" },
+  { id: "north-indian", name: "North Indian & Mughlai", icon: "bowl", desc: "Curries, rolls, kebabs, tandoor specials & naans", menuId: "north-indian" },
+  { id: "chinese", name: "Chinese & Pan-Asian", icon: "noodles", desc: "Hakka noodles, dim sums, momos & Manchurian", menuId: "chinese" },
+  { id: "snacks", name: "Snacks & Fast Food", icon: "cart", desc: "Sandwiches, burgers, fries, kathi rolls", menuId: "snacks" },
+  { id: "desserts", name: "Desserts & Sweets", icon: "mithai", desc: "Hot jalebi, gulab jamun, rabri, kulfi", menuId: "desserts" },
+  { id: "ice-cream", name: "Ice Cream & Kulfi", icon: "cupcake", desc: "Artisanal rolled scoops, matka kulfi & sundaes", menuId: "ice-cream" },
+  { id: "street-food", name: "Street Food Specials", icon: "flame", desc: "Pav bhaji, chole bhature, dabeli, momos", menuId: "street-food" },
+  { id: "live-grills", name: "Live Grills & Barbecue", icon: "flame", desc: "Smoked paneer skewers, tikkas & charcoal kebabs", menuId: "live" },
+  { id: "breakfast", name: "Breakfast Counter", icon: "dosa", desc: "Poori sabzi, parathas, poha, upma & chole kulche", menuId: "breakfast" },
+  { id: "regional", name: "Regional / Specialty", icon: "store", desc: "Awadhi, Rajasthani, Gujarati or hyperlocal specials", menuId: "regional" },
 ];
 
 /** Older stall ids that publish under their own menu course. */
@@ -156,8 +156,8 @@ export function stallMenuId(id: string) {
 
 /** Older stall categories a vendor may still have a menu under. */
 const LEGACY_STALL_TYPES: Omit<StallType, "nameHi">[] = [
-  { id: "pizza", name: "Wood-Fired Pizza", description: "Pizzas tossed & baked live", icon: "🍕" },
-  { id: "pasta", name: "Live Pasta", description: "Pasta tossed to order", icon: "🍝" },
+  { id: "pizza", name: "Wood-Fired Pizza", description: "Pizzas tossed & baked live", icon: "flame" },
+  { id: "pasta", name: "Live Pasta", description: "Pasta tossed to order", icon: "noodles" },
 ];
 
 export const stallTypes: StallType[] = [

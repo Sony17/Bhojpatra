@@ -1,5 +1,6 @@
 "use client";
 
+import { GLYPH_NAMES, LineIcon, glyphFor } from "@/components/glyphs";
 import { useEffect, useState } from "react";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import { ChevronRight } from "@/components/admin/shared/icons";
@@ -115,7 +116,7 @@ const BLANK: Draft = {
   nameHi: "",
   subtitle: "",
   subtitleHi: "",
-  icon: "🍽️",
+  icon: "cutlery",
   image: "",
   includes: "",
   notIncluded: "",
@@ -306,8 +307,8 @@ export default function ServicesView() {
                 aria-controls={bodyId}
                 className="focus-ring flex w-full items-center gap-3 rounded-2xl px-4 py-3.5 text-left sm:px-5"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-lg" aria-hidden="true">
-                  {row.icon || "🍽️"}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-lg text-maroon" aria-hidden="true">
+                  <LineIcon name={row.icon} fallback="cutlery" className="h-[1em] w-[1em]" />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display text-base font-semibold text-ink sm:text-lg">
@@ -364,13 +365,18 @@ export default function ServicesView() {
                     onChange={(e) => update(i, "badge", e.target.value)}
                   />
                 </Field>
-                <Field label="Icon (emoji)" hint="Shown when no photo is set.">
-                  <input
+                <Field label="Icon" hint="Brand line icon, shown when no photo is set.">
+                  <select
                     className={inputClass}
-                    value={row.icon}
-                    placeholder="🍽️"
+                    value={glyphFor(row.icon, "cutlery")}
                     onChange={(e) => update(i, "icon", e.target.value)}
-                  />
+                  >
+                    {GLYPH_NAMES.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
                 <div className="sm:col-span-2">
                   <ImageField

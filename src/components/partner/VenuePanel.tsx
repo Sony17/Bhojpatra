@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/lib/i18n";
@@ -617,8 +618,8 @@ export default function VenuePanel({
                           onChange={(e) => setSpace(s.key, { on: e.target.checked })}
                           className="h-4 w-4 shrink-0 accent-maroon"
                         />
-                        <span aria-hidden="true" className="text-base leading-none">
-                          {cat.icon}
+                        <span aria-hidden="true" className="text-base leading-none text-maroon">
+                          <LineIcon name={cat.icon} className="h-[1em] w-[1em]" />
                         </span>
                         <span className="min-w-0 text-sm text-ink">
                           {lang === "hi" ? cat.hi : cat.en}
@@ -856,12 +857,12 @@ export default function VenuePanel({
                     {v.name}
                   </h3>
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
-                    <span aria-hidden="true">📍</span>
+                    <LineIcon name="pin" className="h-4 w-4 shrink-0 text-maroon" />
                     {[v.location, venueCityName(v.city)].filter(Boolean).join(", ")}
                   </p>
                   {v.capacity && (
                     <p className="mt-1 flex items-center gap-1.5 text-sm text-ink-soft">
-                      <span aria-hidden="true">👥</span>
+                      <LineIcon name="people" className="h-4 w-4 shrink-0 text-maroon" />
                       {v.capacity}
                     </p>
                   )}

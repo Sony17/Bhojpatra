@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
@@ -156,7 +157,7 @@ export default function VendorItemLimitsEditor({
             className="rounded-card border border-cream-3 p-4"
           >
             <p className="text-sm font-medium text-ink">
-              {c.icon} {c.name}
+              <LineIcon name={c.icon} className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{c.name}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-cream-3 pt-3">
               {limits.bands.map((band) => (
@@ -202,7 +203,7 @@ export default function VendorItemLimitsEditor({
               <tr key={c.categoryId} className="border-b border-cream-3">
                 <td className="py-3 pr-4 align-top">
                   <span className="font-medium text-ink">
-                    {c.icon} {c.name}
+                    <LineIcon name={c.icon} className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{c.name}
                   </span>
                 </td>
                 {limits.bands.map((band) => (

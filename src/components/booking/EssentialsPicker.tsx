@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { servicePhoto, type ServicePackage } from "@/lib/data";
@@ -133,9 +134,9 @@ function Tile({
       ) : (
         <span
           aria-hidden="true"
-          className="flex h-5 items-center justify-center text-base leading-none sm:h-6 sm:text-xl"
+          className="flex h-5 items-center justify-center text-base leading-none sm:h-6 sm:text-xl text-maroon"
         >
-          {icon}
+          <LineIcon name={icon} className="h-[1em] w-[1em]" />
         </span>
       )}
       <span
@@ -338,9 +339,9 @@ function DetailCard({
         ) : (
           <span
             aria-hidden="true"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cream/80 text-2xl sm:h-12 sm:w-12 sm:text-[1.75rem]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cream/80 text-2xl sm:h-12 sm:w-12 sm:text-[1.75rem] text-maroon"
           >
-            {icon}
+            <LineIcon name={icon} className="h-[1em] w-[1em]" />
           </span>
         )}
         <div className="min-w-0 flex-1">

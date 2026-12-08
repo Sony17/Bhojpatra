@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph, LineIcon, isGlyphName } from "@/components/glyphs";
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import Reveal from "@/components/Reveal";
 import { CategoryChips, CategoryChip } from "@/components/ui";
@@ -103,7 +104,7 @@ export default function ServicePackages({
                 key={pkg.id}
                 selected={i === shownIdx}
                 onClick={() => setPickedIdx(i)}
-                leftIcon={<span aria-hidden="true">{pkg.icon}</span>}
+                leftIcon={<LineIcon name={pkg.icon} className="h-4 w-4" />}
               >
                 {lang === "hi" ? pkg.nameHi : pkg.name}
               </CategoryChip>
@@ -150,7 +151,7 @@ export default function ServicePackages({
                     aria-hidden="true"
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-maroon text-base text-cream"
                   >
-                    {item.icon}
+                    {isGlyphName(item.icon) ? <Glyph name={item.icon} className="h-5 w-5" /> : item.icon}
                   </span>
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-maroon">
@@ -320,7 +321,7 @@ const VARIANTS: Variant[] = [
 
 const TRUST_ITEMS = [
   {
-    icon: "🛡",
+    icon: "shield",
     en: "Trusted Caterers",
     hi: "भरोसेमंद कैटरर",
     subEn: "100% verified & trusted partners",
@@ -334,14 +335,14 @@ const TRUST_ITEMS = [
     subHi: "कोई छिपा शुल्क नहीं",
   },
   {
-    icon: "🎧",
+    icon: "headset",
     en: "Dedicated Support",
     hi: "समर्पित सहायता",
     subEn: "24x7 assistance",
     subHi: "24x7 सहायता",
   },
   {
-    icon: "★",
+    icon: "star",
     en: "Quality Assured",
     hi: "गुणवत्ता आश्वासन",
     subEn: "Hygienic & premium service",
@@ -454,7 +455,7 @@ function ServiceCard({
         aria-hidden="true"
         className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl shadow-card ${variant.halo}`}
       >
-        {pkg.icon}
+        <LineIcon name={pkg.icon} className="h-[1em] w-[1em]" />
       </span>
       <Title className={`mt-4 text-center font-display text-2xl leading-tight ${variant.title}`}>
         {name}

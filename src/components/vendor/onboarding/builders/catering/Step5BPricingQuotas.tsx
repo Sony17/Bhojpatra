@@ -162,7 +162,7 @@ export default function Step5BPricingQuotas({
               <span className="tab-tag featured vob-d">Bhoj Signature · {fmt(data.goldRate)}</span>
             </div>
             <span className="tab-status">
-              {!goldUnlocked ? "🔒 Locked" : activeTier === "gold" ? "In Progress" : "Configured"}
+              {!goldUnlocked ? "Locked" : activeTier === "gold" ? "In Progress" : "Configured"}
             </span>
           </button>
           <span className="prog-arrow" aria-hidden>
@@ -295,7 +295,7 @@ export default function Step5BPricingQuotas({
                       {p.label}
                     </option>
                   ))}
-                  <option value="__custom__">➕ Add New Specialization...</option>
+                  <option value="__custom__">+ Add New Specialization...</option>
                 </select>
 
                 {isAddingCustom ? (

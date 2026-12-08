@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/lib/i18n";
@@ -583,19 +584,19 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   }[] = [
     {
       value: "planner",
-      icon: "📋",
+      icon: "doc",
       title: t("Event Planner", "इवेंट प्लानर"),
       hint: t("Refer client bookings", "क्लाइंट बुकिंग रेफ़र करें"),
     },
     {
       value: "individual",
-      icon: "🙋",
+      icon: "people",
       title: t("Individual Referrer", "व्यक्तिगत रेफ़रर"),
       hint: t("Refer & earn", "रेफ़र करें और कमाएं"),
     },
     {
       value: "venue",
-      icon: "🏛️",
+      icon: "columns",
       title: t("Venue Owner", "वेन्यू मालिक"),
       hint: t("Banquet halls & venues", "बैंक्वेट हॉल और वेन्यू"),
     },
@@ -668,9 +669,9 @@ export default function AuthForm({ mode }: { mode: Mode }) {
             >
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-maroon/15 bg-white text-xl"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-maroon/15 bg-white text-xl text-maroon"
               >
-                {lane.icon}
+                <LineIcon name={lane.icon} className="h-[1em] w-[1em]" />
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-base font-semibold text-ink">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import Drawer from "@/components/ui/Drawer";
@@ -16,31 +17,31 @@ export function bookOptionInfo(kind: BookOption["kind"], t: T): { title: string;
       return {
         title: t("Single Stall", "सिंगल स्टॉल"),
         blurb: t("One stall from this caterer, priced per plate", "इस कैटरर का एक स्टॉल, प्रति प्लेट"),
-        icon: "🍢",
+        icon: "flame",
       };
     case "feast":
       return {
         title: t("Feast Booking", "फ़ीस्ट बुकिंग"),
         blurb: t("Full multi-course feast: Silver, Gold or Platinum", "पूरा मल्टी-कोर्स भोज: सिल्वर, गोल्ड या प्लैटिनम"),
-        icon: "🍲",
+        icon: "bowl",
       };
     case "live":
       return {
         title: t("Live Stall", "लाइव स्टॉल"),
         blurb: t("Made-to-order counters cooked in front of guests", "मेहमानों के सामने बनने वाले लाइव काउंटर"),
-        icon: "🍳",
+        icon: "chef",
       };
     case "baina":
       return {
         title: t("Baina Box", "बैना बॉक्स"),
         blurb: t("Sweet and gifting boxes, ordered per box", "मिठाई और गिफ्ट बॉक्स, प्रति बॉक्स"),
-        icon: "🎁",
+        icon: "gift",
       };
     default:
       return {
         title: t("Essentials", "एसेंशियल्स"),
         blurb: t("Serving crew, buffet setup and event essentials", "सर्विस स्टाफ, बुफे सेटअप और ज़रूरी सामान"),
-        icon: "🍽️",
+        icon: "cutlery",
       };
   }
 }
@@ -83,8 +84,8 @@ export default function BookServiceSheet({
                 }}
                 className="flex items-center gap-3 rounded-2xl border border-cream bg-white px-3.5 py-3 transition hover:border-maroon active:scale-[0.99]"
               >
-                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cream/50 text-xl">
-                  {info.icon}
+                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cream/50 text-xl text-maroon">
+                  <LineIcon name={info.icon} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[14px] font-bold leading-tight text-ink">{info.title}</span>

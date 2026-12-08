@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 import { cn } from "@/components/ui/cn";
 import { DietMark, R } from "../ui";
@@ -53,9 +54,9 @@ const OPTIONS: {
   },
 ];
 
-/** Prototype emoji marks (🟢 / 🔴) swapped for the brand FSSAI marks (veg = black, non-veg = red). */
+/** Prototype emoji marks swapped for the brand FSSAI marks (veg = black, non-veg = red). */
 function DietIcon({ id }: { id: VendorDietaryOffering }) {
-  if (id === "both") return <span style={{ fontSize: 24, lineHeight: 1 }} aria-hidden>⚖️</span>;
+  if (id === "both") return <span style={{ fontSize: 24, lineHeight: 1, display: "inline-flex" }} aria-hidden><LineIcon name="scale" className="h-[1em] w-[1em] text-maroon" /></span>;
   // Scaled up to the prototype's 24px emoji footprint.
   return (
     <span style={{ display: "inline-flex", height: 24, alignItems: "center", transform: "scale(1.5)", transformOrigin: "left center" }}>
@@ -129,7 +130,7 @@ export default function DietaryOfferingSelector({ value, onChange, error, disabl
           role="alert"
           style={{ marginTop: 10, fontSize: 12, color: "var(--color-red)", fontWeight: 700 }}
         >
-          ⚠️{" "}
+          <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />
           <R
             d={t(
               "Please select your kitchen's dietary offering before proceeding.",

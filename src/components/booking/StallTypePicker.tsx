@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import Image from "next/image";
 import SectionHead from "@/components/booking/shared/SectionHead";
 import { stallTypes } from "@/lib/stallTypes";
@@ -108,10 +109,10 @@ export default function StallTypePicker({
                     />
                   ) : (
                     <span
-                      className="grid h-full w-full place-items-center bg-cream-2 text-4xl"
+                      className="grid h-full w-full place-items-center bg-cream-2 text-4xl text-maroon"
                       aria-hidden="true"
                     >
-                      {s.icon}
+                      <LineIcon name={s.icon} className="h-[1em] w-[1em]" />
                     </span>
                   )}
                   {selected && (

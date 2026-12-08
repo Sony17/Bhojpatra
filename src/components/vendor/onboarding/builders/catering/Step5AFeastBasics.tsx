@@ -197,7 +197,7 @@ export default function Step5AFeastBasics({
             kind="card"
             aspectRatio="landscape"
             title={<R d="Feast Cover Photography" m="Feast Cover Photo" />}
-            label="Change Photo 📷"
+            label="Change Photo"
             helperText="Authentic royal feast spread photo shown on your catalog card & detail page."
             onPhotoUploaded={(url) => onChange({ image: url })}
             onPhotoRemoved={() => onChange({ image: undefined })}

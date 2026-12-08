@@ -14,6 +14,7 @@
  * Deep links: /partner/dashboard?tab=overview|share|referrals|venues|payouts.
  */
 
+import { WhatsApp } from "@/components/icons";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import CreamLogo from "@/components/CreamLogo";
@@ -22,7 +23,6 @@ import {
   logout,
   partnerMemberships,
   useSession,
-  type PartnerRole,
 } from "@/lib/session";
 import {
   PARTNER_ROLE_LABEL,
@@ -413,7 +413,6 @@ export default function PartnerDashboard() {
               name={name}
               code={code}
               isVenue={isVenue}
-              roleType={active?.type ?? null}
               roleLabel={roleLabel}
               verified={verified}
               completedCount={completedCount}
@@ -647,7 +646,6 @@ function HomePanel({
   name,
   code,
   isVenue,
-  roleType,
   roleLabel,
   verified,
   completedCount,
@@ -664,7 +662,6 @@ function HomePanel({
   name: string;
   code: string;
   isVenue: boolean;
-  roleType: PartnerRole | null;
   roleLabel: string;
   verified: boolean;
   completedCount: number;
@@ -734,7 +731,6 @@ function HomePanel({
         <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1.4fr_1fr] lg:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[1.5px] text-cream/80">
-              {roleType === "venue" ? "🏛️ " : roleType === "planner" ? "📋 " : "🙋 "}
               {roleLabel}
             </p>
             <h1 className="mt-1.5 font-display text-2xl text-white sm:text-3xl">
@@ -982,7 +978,7 @@ function SharePanel({
           </div>
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <Button href={link ? waHref : undefined} disabled={!link} target="_blank" rel="noopener noreferrer" leftIcon={<span aria-hidden="true">💬</span>} className="sm:flex-1">
+            <Button href={link ? waHref : undefined} disabled={!link} target="_blank" rel="noopener noreferrer" leftIcon={<WhatsApp aria-hidden="true" className="h-4 w-4" />} className="sm:flex-1">
               {t("Share on WhatsApp", "WhatsApp पर शेयर करें")}
             </Button>
             <Button
@@ -1242,7 +1238,7 @@ function PayoutsPanel({
             disabled={!verified}
             target="_blank"
             rel="noopener noreferrer"
-            leftIcon={verified ? <span aria-hidden="true">💬</span> : <Icon name="lock" size={16} />}
+            leftIcon={verified ? <WhatsApp aria-hidden="true" className="h-4 w-4" /> : <Icon name="lock" size={16} />}
             className="w-full shrink-0 sm:w-auto"
           >
             {verified ? t("Settle on WhatsApp", "WhatsApp पर पाएं") : t("Payouts locked", "पेआउट लॉक")}

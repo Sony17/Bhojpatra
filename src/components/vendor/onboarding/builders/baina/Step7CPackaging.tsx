@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import BuilderNav from "../common/BuilderNav";
 import type { BainaPackagingStyle } from "@/lib/vendorMenus";
 import { StepHeading } from "../../ui";
@@ -15,10 +16,10 @@ interface Step7CPackagingProps {
 
 /** Handover: luxury packaging presentation styles. */
 export const PACKAGING_STYLES: { id: BainaPackagingStyle; icon: string; title: string; blurb: string }[] = [
-  { id: "velvet", icon: "👑", title: "Royal Velvet Finish", blurb: "Plush maroon velvet wrapped rigid board with gold foil debossing." },
-  { id: "gold-foil", icon: "✨", title: "Golden Metallic Foil", blurb: "Shimmering golden metallic finish with intricate traditional motifs." },
-  { id: "eco-kraft", icon: "🌿", title: "Eco-Friendly Kraft Board", blurb: "100% biodegradable natural kraft board with jute twine accents." },
-  { id: "brocade", icon: "🥻", title: "Banarasi Brocade Silk", blurb: "Woven Banarasi silk fabric outer casing with zardozi borders." },
+  { id: "velvet", icon: "crown", title: "Royal Velvet Finish", blurb: "Plush maroon velvet wrapped rigid board with gold foil debossing." },
+  { id: "gold-foil", icon: "sparkle", title: "Golden Metallic Foil", blurb: "Shimmering golden metallic finish with intricate traditional motifs." },
+  { id: "eco-kraft", icon: "leaf", title: "Eco-Friendly Kraft Board", blurb: "100% biodegradable natural kraft board with jute twine accents." },
+  { id: "brocade", icon: "gem", title: "Banarasi Brocade Silk", blurb: "Woven Banarasi silk fabric outer casing with zardozi borders." },
 ];
 
 export default function Step7CPackaging({
@@ -71,8 +72,8 @@ export default function Step7CPackaging({
                   }
                 }}
               >
-                <div style={{ fontSize: 24 }} aria-hidden>
-                  {st.icon}
+                <div style={{ fontSize: 24, color: "var(--color-maroon)" }} aria-hidden>
+                  <LineIcon name={st.icon} className="h-[1em] w-[1em]" />
                 </div>
                 <div className="offering-title">{st.title}</div>
                 <div className="offering-blurb">{st.blurb}</div>

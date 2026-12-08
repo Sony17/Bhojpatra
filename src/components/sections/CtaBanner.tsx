@@ -1,3 +1,4 @@
+import { Diya } from "@/components/icons";
 import Reveal from "@/components/Reveal";
 
 export default function CtaBanner() {
@@ -7,9 +8,7 @@ export default function CtaBanner() {
         <Reveal variant="scale" className="flex flex-col items-center text-center">
           {/* Decorative diya badge */}
           <div className="animate-float grid h-16 w-16 place-items-center rounded-full border border-cream/40 bg-gradient-to-br from-cream/25 via-cream/10 to-transparent text-3xl shadow-sm">
-            <span role="img" aria-label="diya">
-              🪔
-            </span>
+            <Diya aria-hidden="true" className="h-[1em] w-[1em]" />
           </div>
 
           {/* Thin cream divider */}

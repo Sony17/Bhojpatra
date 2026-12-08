@@ -156,7 +156,7 @@ export default function Step5GServiceCrew({
       <ContentCard>
         <div>
           <CardTitle>
-            <R d="🧑‍🍳 Essential Hospitality & Service Inclusions" m="🧑‍🍳 Service Crew" />
+            <R d="Essential Hospitality & Service Inclusions" m="Service Crew" />
           </CardTitle>
           <div className="review-pills-row">
             {ESSENTIAL_CHIPS.map((chip) => (
