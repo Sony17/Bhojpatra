@@ -177,7 +177,7 @@ function DishModalInner({
           kind="dish"
           aspectRatio="landscape"
           title="Dish Photo"
-          label={photo ? "Change Photo 📷" : "Upload Photo 📷"}
+          label={photo ? "Change Photo" : "Upload Photo"}
           helperText="Authentic food photo shown on dish cards. JPG, PNG or WebP · Max 5 MB"
           onPhotoUploaded={setPhoto}
           onPhotoRemoved={() => setPhoto(undefined)}

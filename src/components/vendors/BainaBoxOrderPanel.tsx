@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
@@ -423,7 +424,7 @@ export default function BainaBoxOrderPanel({
                       className="object-cover"
                     />
                   ) : (
-                    <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl">🎁</span>
+                    <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl text-maroon"><LineIcon name="gift" className="h-[1em] w-[1em]" /></span>
                   )}
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -510,7 +511,7 @@ export default function BainaBoxOrderPanel({
                         className="object-cover"
                       />
                     ) : (
-                      <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl">🎁</span>
+                      <span aria-hidden="true" className="flex h-full w-full items-center justify-center text-2xl text-maroon"><LineIcon name="gift" className="h-[1em] w-[1em]" /></span>
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
@@ -581,7 +582,7 @@ export default function BainaBoxOrderPanel({
                       aria-hidden="true"
                       className="flex h-full w-full items-center justify-center text-2xl text-maroon/40"
                     >
-                      🎁
+                      <LineIcon name="gift" className="h-[1em] w-[1em]" />
                     </span>
                   )}
                 </div>

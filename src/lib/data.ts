@@ -186,14 +186,14 @@ export const steps: Step[] = [
 ];
 
 export const occasions: Occasion[] = [
-  { id: "wedding", name: "Wedding", nameHi: "शादी", icon: "💍", image: img("photo-1414235077428-338989a2e8c0"), leadDays: 30, feastOnly: true },
-  { id: "engagement", name: "Engagement", nameHi: "सगाई", icon: "💐", image: img("photo-1519671482749-fd09be7ccebf"), leadDays: 21, feastOnly: true },
-  { id: "tilak", name: "Tilak", nameHi: "तिलक", icon: "🪔", image: img("photo-1631452180519-c014fe946bc7"), leadDays: 14, feastOnly: true },
-  { id: "haldi", name: "Haldi", nameHi: "हल्दी", icon: "🌼", image: img("photo-1606491956689-2ea866880c84"), leadDays: 14, feastOnly: true },
-  { id: "mehndi", name: "Mehndi", nameHi: "मेहंदी", icon: "🌿", image: img("photo-1546069901-ba9599a7e63c"), leadDays: 14, feastOnly: true },
-  { id: "reception", name: "Reception", nameHi: "रिसेप्शन", icon: "🥂", image: img("photo-1565557623262-b51c2513a641"), leadDays: 21, feastOnly: true },
-  { id: "birthday", name: "Birthday Party", nameHi: "बर्थडे पार्टी", icon: "🎂", image: img("photo-1530103862676-de8c9debad1d"), leadDays: 7 },
-  { id: "corporate", name: "Corporate Event", nameHi: "कॉर्पोरेट इवेंट", icon: "🏢", image: img("photo-1517248135467-4c7edcad34c4"), leadDays: 7 },
+  { id: "wedding", name: "Wedding", nameHi: "शादी", icon: "rings", image: img("photo-1414235077428-338989a2e8c0"), leadDays: 30, feastOnly: true },
+  { id: "engagement", name: "Engagement", nameHi: "सगाई", icon: "lotus", image: img("photo-1519671482749-fd09be7ccebf"), leadDays: 21, feastOnly: true },
+  { id: "tilak", name: "Tilak", nameHi: "तिलक", icon: "diya", image: img("photo-1631452180519-c014fe946bc7"), leadDays: 14, feastOnly: true },
+  { id: "haldi", name: "Haldi", nameHi: "हल्दी", icon: "lotus", image: img("photo-1606491956689-2ea866880c84"), leadDays: 14, feastOnly: true },
+  { id: "mehndi", name: "Mehndi", nameHi: "मेहंदी", icon: "leaf", image: img("photo-1546069901-ba9599a7e63c"), leadDays: 14, feastOnly: true },
+  { id: "reception", name: "Reception", nameHi: "रिसेप्शन", icon: "glass", image: img("photo-1565557623262-b51c2513a641"), leadDays: 21, feastOnly: true },
+  { id: "birthday", name: "Birthday Party", nameHi: "बर्थडे पार्टी", icon: "cake", image: img("photo-1530103862676-de8c9debad1d"), leadDays: 7 },
+  { id: "corporate", name: "Corporate Event", nameHi: "कॉर्पोरेट इवेंट", icon: "briefcase", image: img("photo-1517248135467-4c7edcad34c4"), leadDays: 7 },
 ];
 
 /** Small functions a single stall suits. Seeded into the admin Occasions list
@@ -380,12 +380,12 @@ export const heroLocationImages: Record<string, string> = {
 };
 
 export const categories: Category[] = [
-  { id: "caterers", name: "Caterers", nameHi: "केटरर्स", icon: "🍲", image: img("photo-1599487488170-d11ec9c172f0", 500) },
-  { id: "live-counters", name: "Live Counters", nameHi: "लाइव काउंटर", icon: "🍳", image: img("photo-1565895405227-31cffbe0cf86", 500) },
-  { id: "chaat", name: "Chaat Experts", nameHi: "चाट एक्सपर्ट", icon: "🥘", image: img("photo-1601050690597-df0568f70950", 500) },
-  { id: "sweets", name: "Sweet Specialists", nameHi: "मिठाई स्पेशलिस्ट", icon: "🍬", image: img("photo-1631452180519-c014fe946bc7", 500) },
-  { id: "beverages", name: "Beverage Partners", nameHi: "बेवरेज पार्टनर", icon: "🥤", image: img("photo-1437418747212-8d9709afab22", 500) },
-  { id: "decor", name: "Decor & More", nameHi: "सजावट और बहुत कुछ", icon: "🎉", image: img("photo-1519225421980-715cb0215aed", 500) },
+  { id: "caterers", name: "Caterers", nameHi: "केटरर्स", icon: "bowl", image: img("photo-1599487488170-d11ec9c172f0", 500) },
+  { id: "live-counters", name: "Live Counters", nameHi: "लाइव काउंटर", icon: "chef", image: img("photo-1565895405227-31cffbe0cf86", 500) },
+  { id: "chaat", name: "Chaat Experts", nameHi: "चाट एक्सपर्ट", icon: "bowl", image: img("photo-1601050690597-df0568f70950", 500) },
+  { id: "sweets", name: "Sweet Specialists", nameHi: "मिठाई स्पेशलिस्ट", icon: "mithai", image: img("photo-1631452180519-c014fe946bc7", 500) },
+  { id: "beverages", name: "Beverage Partners", nameHi: "बेवरेज पार्टनर", icon: "glass", image: img("photo-1437418747212-8d9709afab22", 500) },
+  { id: "decor", name: "Decor & More", nameHi: "सजावट और बहुत कुछ", icon: "sparkle", image: img("photo-1519225421980-715cb0215aed", 500) },
 ];
 
 export const packages: PackageTier[] = [
@@ -772,27 +772,27 @@ export const whyChoose: ValueProp[] = [
   {
     title: "Best Specialists",
     description: "Curated & verified for you.",
-    icon: "👨‍🍳",
+    icon: "chef",
   },
   {
     title: "Transparent Pricing",
     description: "What you see is what you pay.",
-    icon: "💰",
+    icon: "wallet",
   },
   {
     title: "Compare & Choose",
     description: "Compare menus & choose the best.",
-    icon: "⚖️",
+    icon: "scale",
   },
   {
     title: "Easy Booking",
     description: "Simple process, instant confirmation.",
-    icon: "✅",
+    icon: "check",
   },
   {
     title: "End to End Support",
     description: "We're with you at every step.",
-    icon: "🤝",
+    icon: "people",
   },
 ];
 
@@ -1024,13 +1024,13 @@ export interface Cuisine {
 }
 
 export const cuisines: Cuisine[] = [
-  { id: "north-indian", name: "North Indian", nameHi: "नॉर्थ इंडियन", icon: "🍛", image: img("photo-1585937421612-70a008356fbe", 500) },
-  { id: "south-indian", name: "South Indian", nameHi: "साउथ इंडियन", icon: "🥥", image: img("photo-1630383249896-424e482df921", 500) },
-  { id: "chinese", name: "Chinese", nameHi: "चाइनीज़", icon: "🥡", image: img("photo-1585032226651-759b368d7246", 500) },
-  { id: "continental", name: "Continental", nameHi: "कॉन्टिनेंटल", icon: "🍝", image: img("photo-1473093295043-cdd812d0e601", 500) },
-  { id: "mughlai", name: "Mughlai", nameHi: "मुग़लई", icon: "🍖", image: img("photo-1633945274405-b6c8069047b0", 500) },
-  { id: "punjabi", name: "Punjabi", nameHi: "पंजाबी", icon: "🧈", image: img("photo-1601050690597-df0568f70950", 500) },
-  { id: "bengali", name: "Bengali", nameHi: "बंगाली", icon: "🐟", image: img("photo-1565557623262-b51c2513a641", 500) },
+  { id: "north-indian", name: "North Indian", nameHi: "नॉर्थ इंडियन", icon: "bowl", image: img("photo-1585937421612-70a008356fbe", 500) },
+  { id: "south-indian", name: "South Indian", nameHi: "साउथ इंडियन", icon: "leaf", image: img("photo-1630383249896-424e482df921", 500) },
+  { id: "chinese", name: "Chinese", nameHi: "चाइनीज़", icon: "noodles", image: img("photo-1585032226651-759b368d7246", 500) },
+  { id: "continental", name: "Continental", nameHi: "कॉन्टिनेंटल", icon: "noodles", image: img("photo-1473093295043-cdd812d0e601", 500) },
+  { id: "mughlai", name: "Mughlai", nameHi: "मुग़लई", icon: "flame", image: img("photo-1633945274405-b6c8069047b0", 500) },
+  { id: "punjabi", name: "Punjabi", nameHi: "पंजाबी", icon: "bowl", image: img("photo-1601050690597-df0568f70950", 500) },
+  { id: "bengali", name: "Bengali", nameHi: "बंगाली", icon: "bowl", image: img("photo-1565557623262-b51c2513a641", 500) },
 ];
 
 export type DietType = "veg" | "non-veg";
@@ -1149,20 +1149,20 @@ export interface AddOn {
 }
 
 export const addOns: AddOn[] = [
-  { id: "pan", name: "Pan Counter", nameHi: "पान काउंटर", description: "Live paan with assorted fillings.", price: 40, perPlate: true, icon: "🍃", image: img("photo-1606491956689-2ea866880c84", 600), keywords: ["paan", "betel", "mouth freshener", "meetha"] },
-  { id: "chaat", name: "Chaat Station", nameHi: "चाट स्टेशन", description: "Golgappa, tikki & papdi chaat, live.", price: 60, perPlate: true, icon: "🥘", image: img("photo-1490645935967-10de6ba17061", 600), keywords: ["gol gappe", "golgappa", "pani puri", "puchka", "tikki", "papdi", "street food"] },
-  { id: "live", name: "Live Counters", nameHi: "लाइव काउंटर", description: "Dosa, pasta & tandoor made fresh.", price: 90, perPlate: true, icon: "🍳", image: img("photo-1567188040759-fb8a883dc6d8", 600), keywords: ["dosa", "pasta", "tandoor", "south indian", "grill"] },
-  { id: "pizza", name: "Pizza Counter", nameHi: "पिज़्ज़ा काउंटर", description: "Wood-fired pizzas tossed & baked live.", price: 120, perPlate: true, icon: "🍕", image: img("photo-1513104890138-7c749659a591", 600), keywords: ["pizza", "margherita", "italian", "cheese"] },
-  { id: "momo", name: "Momo Counter", nameHi: "मोमो काउंटर", description: "Steamed & fried momos with spicy chutney.", price: 70, perPlate: true, icon: "🥟", image: img("photo-1626074353765-517a681e40be", 600), keywords: ["momo", "dumpling", "dimsum", "steamed"] },
-  { id: "noodle", name: "Chinese Wok", nameHi: "चाइनीज़ वॉक", description: "Hakka noodles & Manchurian from the wok.", price: 85, perPlate: true, icon: "🍜", image: img("photo-1585032226651-759b368d7246", 600), keywords: ["chinese", "noodles", "hakka", "manchurian", "wok", "schezwan"] },
-  { id: "waffle", name: "Waffle & Pancake Bar", nameHi: "वॉफल और पैनकेक बार", description: "Fresh waffles & pancakes with toppings.", price: 80, perPlate: true, icon: "🧇", image: img("photo-1541544741938-0af808871cc0", 600), keywords: ["waffle", "pancake", "nutella", "dessert", "brunch"] },
-  { id: "dessert", name: "Dessert Counter", nameHi: "डेज़र्ट काउंटर", description: "Live jalebi, ice-cream & more.", price: 70, perPlate: true, icon: "🍨", image: img("photo-1565557623262-b51c2513a641", 600), keywords: ["jalebi", "ice cream", "kulfi", "sweets", "gulab jamun", "mithai"] },
-  { id: "hi-tea", name: "Hi-tea", nameHi: "हाई-टी", description: "Evening chai & nasta spread, served 4–6 PM.", price: 75, perPlate: true, icon: "🫖", image: img("photo-1601050690597-df0568f70950", 600), keywords: ["hi tea", "high tea", "chai", "tea", "nasta", "snacks", "samosa", "pakora", "evening"] },
-  { id: "coffee", name: "Coffee & Chai Bar", nameHi: "कॉफ़ी और चाय बार", description: "Barista coffee, cutting chai & more.", price: 45, perPlate: true, icon: "☕", image: img("photo-1509042239860-f550ce710b93", 600), keywords: ["coffee", "chai", "tea", "barista", "cappuccino", "beverage"] },
-  { id: "mocktail", name: "Mocktail & Juice Bar", nameHi: "मॉकटेल और जूस बार", description: "Fresh juices & mocktails, mixed live.", price: 65, perPlate: true, icon: "🍹", image: img("photo-1544145945-f90425340c7e", 600), keywords: ["mocktail", "juice", "drinks", "beverage", "cooler", "lemonade"] },
-  { id: "staff", name: "Service Staff", nameHi: "सर्विस स्टाफ", description: "Trained stewards in uniform.", price: 8000, perPlate: false, icon: "🧑‍🍳", image: img("photo-1555939594-58d7cb561ad1", 600), keywords: ["waiter", "steward", "server", "manpower"], category: "service" },
-  { id: "tableware", name: "Premium Tableware", nameHi: "प्रीमियम टेबलवेयर", description: "Crockery, cutlery & glassware.", price: 25, perPlate: true, icon: "🍽️", image: img("photo-1414235077428-338989a2e8c0", 600), keywords: ["crockery", "cutlery", "glassware", "plates"], category: "service" },
-  { id: "decor", name: "Decoration", nameHi: "सजावट", description: "Theme decor, florals & lighting.", price: 35000, perPlate: false, icon: "🎉", image: img("photo-1519225421980-715cb0215aed", 600), keywords: ["decor", "flowers", "florals", "lighting", "theme", "stage"], category: "service" },
+  { id: "pan", name: "Pan Counter", nameHi: "पान काउंटर", description: "Live paan with assorted fillings.", price: 40, perPlate: true, icon: "leaf", image: img("photo-1606491956689-2ea866880c84", 600), keywords: ["paan", "betel", "mouth freshener", "meetha"] },
+  { id: "chaat", name: "Chaat Station", nameHi: "चाट स्टेशन", description: "Golgappa, tikki & papdi chaat, live.", price: 60, perPlate: true, icon: "bowl", image: img("photo-1490645935967-10de6ba17061", 600), keywords: ["gol gappe", "golgappa", "pani puri", "puchka", "tikki", "papdi", "street food"] },
+  { id: "live", name: "Live Counters", nameHi: "लाइव काउंटर", description: "Dosa, pasta & tandoor made fresh.", price: 90, perPlate: true, icon: "chef", image: img("photo-1567188040759-fb8a883dc6d8", 600), keywords: ["dosa", "pasta", "tandoor", "south indian", "grill"] },
+  { id: "pizza", name: "Pizza Counter", nameHi: "पिज़्ज़ा काउंटर", description: "Wood-fired pizzas tossed & baked live.", price: 120, perPlate: true, icon: "flame", image: img("photo-1513104890138-7c749659a591", 600), keywords: ["pizza", "margherita", "italian", "cheese"] },
+  { id: "momo", name: "Momo Counter", nameHi: "मोमो काउंटर", description: "Steamed & fried momos with spicy chutney.", price: 70, perPlate: true, icon: "dosa", image: img("photo-1626074353765-517a681e40be", 600), keywords: ["momo", "dumpling", "dimsum", "steamed"] },
+  { id: "noodle", name: "Chinese Wok", nameHi: "चाइनीज़ वॉक", description: "Hakka noodles & Manchurian from the wok.", price: 85, perPlate: true, icon: "noodles", image: img("photo-1585032226651-759b368d7246", 600), keywords: ["chinese", "noodles", "hakka", "manchurian", "wok", "schezwan"] },
+  { id: "waffle", name: "Waffle & Pancake Bar", nameHi: "वॉफल और पैनकेक बार", description: "Fresh waffles & pancakes with toppings.", price: 80, perPlate: true, icon: "cupcake", image: img("photo-1541544741938-0af808871cc0", 600), keywords: ["waffle", "pancake", "nutella", "dessert", "brunch"] },
+  { id: "dessert", name: "Dessert Counter", nameHi: "डेज़र्ट काउंटर", description: "Live jalebi, ice-cream & more.", price: 70, perPlate: true, icon: "cupcake", image: img("photo-1565557623262-b51c2513a641", 600), keywords: ["jalebi", "ice cream", "kulfi", "sweets", "gulab jamun", "mithai"] },
+  { id: "hi-tea", name: "Hi-tea", nameHi: "हाई-टी", description: "Evening chai & nasta spread, served 4–6 PM.", price: 75, perPlate: true, icon: "cup", image: img("photo-1601050690597-df0568f70950", 600), keywords: ["hi tea", "high tea", "chai", "tea", "nasta", "snacks", "samosa", "pakora", "evening"] },
+  { id: "coffee", name: "Coffee & Chai Bar", nameHi: "कॉफ़ी और चाय बार", description: "Barista coffee, cutting chai & more.", price: 45, perPlate: true, icon: "cup", image: img("photo-1509042239860-f550ce710b93", 600), keywords: ["coffee", "chai", "tea", "barista", "cappuccino", "beverage"] },
+  { id: "mocktail", name: "Mocktail & Juice Bar", nameHi: "मॉकटेल और जूस बार", description: "Fresh juices & mocktails, mixed live.", price: 65, perPlate: true, icon: "glass", image: img("photo-1544145945-f90425340c7e", 600), keywords: ["mocktail", "juice", "drinks", "beverage", "cooler", "lemonade"] },
+  { id: "staff", name: "Service Staff", nameHi: "सर्विस स्टाफ", description: "Trained stewards in uniform.", price: 8000, perPlate: false, icon: "chef", image: img("photo-1555939594-58d7cb561ad1", 600), keywords: ["waiter", "steward", "server", "manpower"], category: "service" },
+  { id: "tableware", name: "Premium Tableware", nameHi: "प्रीमियम टेबलवेयर", description: "Crockery, cutlery & glassware.", price: 25, perPlate: true, icon: "cutlery", image: img("photo-1414235077428-338989a2e8c0", 600), keywords: ["crockery", "cutlery", "glassware", "plates"], category: "service" },
+  { id: "decor", name: "Decoration", nameHi: "सजावट", description: "Theme decor, florals & lighting.", price: 35000, perPlate: false, icon: "sparkle", image: img("photo-1519225421980-715cb0215aed", 600), keywords: ["decor", "flowers", "florals", "lighting", "theme", "stage"], category: "service" },
 ];
 
 /** One line of a counter's set menu — a dish (with its veg / non-veg mark) on a
@@ -1384,7 +1384,7 @@ export const servicePackages: ServicePackage[] = [
     nameHi: "एसेंशियल सर्विस",
     subtitle: "For Single Stall & Small Functions",
     subtitleHi: "सिंगल स्टॉल और छोटे आयोजनों के लिए",
-    icon: "🍲",
+    icon: "bowl",
     includes: [
       "Disposable Plates & Bowls",
       "Wooden Buffet Tables",
@@ -1416,7 +1416,7 @@ export const servicePackages: ServicePackage[] = [
     nameHi: "स्टैंडर्ड सर्विस",
     subtitle: "For Silver & Gold Packages",
     subtitleHi: "सिल्वर और गोल्ड पैकेज के लिए",
-    icon: "🍽️",
+    icon: "cutlery",
     includes: [
       "Everything in Package A",
       "Ceramic Crockery",
@@ -1447,7 +1447,7 @@ export const servicePackages: ServicePackage[] = [
     nameHi: "प्रीमियम सर्विस",
     subtitle: "For Weddings & Receptions",
     subtitleHi: "शादियों और रिसेप्शन के लिए",
-    icon: "👑",
+    icon: "crown",
     includes: [
       "Everything in Package B",
       "Premium Bone China Crockery",
@@ -1476,7 +1476,7 @@ export const servicePackages: ServicePackage[] = [
     nameHi: "अल्ट्रा लक्ज़री एक्सपीरियंस",
     subtitle: "For Luxury Weddings & VIP Events",
     subtitleHi: "लक्ज़री शादियों और वीआईपी आयोजनों के लिए",
-    icon: "💎",
+    icon: "gem",
     includes: [
       "Everything in Package C",
       "Imported Luxury Crockery",
@@ -1698,7 +1698,7 @@ export const menuCategories: MenuCategory[] = [
     id: "welcome",
     name: "Welcome Drinks",
     nameHi: "वेलकम ड्रिंक्स",
-    icon: "🥤",
+    icon: "glass",
     blurb: "Refreshing arrival drinks to greet your guests.",
     blurbHi: "मेहमानों के स्वागत के लिए ताज़ा पेय।",
     // Beverages are same-day fulfillable, so these stalls accept walk-up /
@@ -1722,7 +1722,7 @@ export const menuCategories: MenuCategory[] = [
     id: "starters",
     name: "Starters",
     nameHi: "स्टार्टर",
-    icon: "🍢",
+    icon: "flame",
     blurb: "Hot, hand-passed bites to open the feast.",
     blurbHi: "भोज की शुरुआत के लिए गरमागरम स्टार्टर।",
     vendors: [
@@ -1744,7 +1744,7 @@ export const menuCategories: MenuCategory[] = [
     id: "live",
     name: "Live Counters",
     nameHi: "लाइव काउंटर",
-    icon: "🔥",
+    icon: "flame",
     blurb: "Made-to-order stations cooked in front of guests.",
     blurbHi: "मेहमानों के सामने बनने वाले लाइव काउंटर।",
     vendors: [
@@ -1766,7 +1766,7 @@ export const menuCategories: MenuCategory[] = [
     id: "chaat",
     name: "Chaat",
     nameHi: "चाट",
-    icon: "🥘",
+    icon: "bowl",
     blurb: "Tangy, street-style chaat counters.",
     blurbHi: "चटपटे स्ट्रीट-स्टाइल चाट काउंटर।",
     vendors: [
@@ -1788,7 +1788,7 @@ export const menuCategories: MenuCategory[] = [
     id: "chinese",
     name: "Chinese",
     nameHi: "चाइनीज़",
-    icon: "🥡",
+    icon: "noodles",
     blurb: "Wok-fresh Indo-Chinese favourites.",
     blurbHi: "वोक-फ्रेश इंडो-चाइनीज़ पसंदीदा।",
     vendors: [
@@ -1810,7 +1810,7 @@ export const menuCategories: MenuCategory[] = [
     id: "south-indian",
     name: "South Indian",
     nameHi: "साउथ इंडियन",
-    icon: "🥥",
+    icon: "leaf",
     blurb: "Dosas, idlis and South Indian classics.",
     blurbHi: "डोसा, इडली और साउथ इंडियन क्लासिक्स।",
     vendors: [
@@ -1832,7 +1832,7 @@ export const menuCategories: MenuCategory[] = [
     id: "pizza",
     name: "Pizza",
     nameHi: "पिज़्ज़ा",
-    icon: "🍕",
+    icon: "flame",
     blurb: "Hand-tossed pizzas, baked live at the counter.",
     blurbHi: "काउंटर पर ताज़ा बेक होते हैंड-टॉस्ड पिज़्ज़ा।",
     vendors: [
@@ -1854,7 +1854,7 @@ export const menuCategories: MenuCategory[] = [
     id: "pasta",
     name: "Pasta",
     nameHi: "पास्ता",
-    icon: "🍝",
+    icon: "noodles",
     blurb: "Pastas tossed to order in front of guests.",
     blurbHi: "मेहमानों के सामने ऑर्डर पर बनते पास्ता।",
     vendors: [
@@ -1876,7 +1876,7 @@ export const menuCategories: MenuCategory[] = [
     id: "main",
     name: "Main Course",
     nameHi: "मेन कोर्स",
-    icon: "🍲",
+    icon: "bowl",
     blurb: "Signature curries, biryanis and breads.",
     blurbHi: "खास करी, बिरयानी और ब्रेड।",
     vendors: [
@@ -1898,7 +1898,7 @@ export const menuCategories: MenuCategory[] = [
     id: "breads",
     name: "Breads",
     nameHi: "ब्रेड",
-    icon: "🫓",
+    icon: "dosa",
     blurb: "Tandoori rotis, naans and parathas, hot off the tandoor.",
     blurbHi: "तंदूर से गरमागरम रोटी, नान और पराठे।",
     vendors: [
@@ -1920,7 +1920,7 @@ export const menuCategories: MenuCategory[] = [
     id: "sweets",
     name: "Sweets",
     nameHi: "मिठाई",
-    icon: "🍬",
+    icon: "mithai",
     blurb: "A sweet finish — halwai-made desserts.",
     blurbHi: "हलवाई के हाथ की मिठाइयों के साथ मीठा अंत।",
     vendors: [
@@ -1946,7 +1946,7 @@ export const menuCategories: MenuCategory[] = [
     id: "juices",
     name: "Juices & Shakes",
     nameHi: "जूस और शेक",
-    icon: "🥤",
+    icon: "glass",
     blurb: "Fresh fruit juices, shakes and coolers.",
     blurbHi: "ताज़ा फलों के जूस, शेक और कूलर।",
     vendors: [],
@@ -1955,7 +1955,7 @@ export const menuCategories: MenuCategory[] = [
     id: "beverages",
     name: "Beverages & Chai",
     nameHi: "पेय और चाय",
-    icon: "☕",
+    icon: "cup",
     blurb: "Kulhad chai, coffee and hot beverages.",
     blurbHi: "कुल्हड़ चाय, कॉफ़ी और गर्म पेय।",
     vendors: [],
@@ -1964,7 +1964,7 @@ export const menuCategories: MenuCategory[] = [
     id: "north-indian",
     name: "North Indian & Mughlai",
     nameHi: "उत्तर भारतीय और मुग़लई",
-    icon: "🍛",
+    icon: "bowl",
     blurb: "Curries, rolls, kebabs and tandoor specials.",
     blurbHi: "करी, रोल, कबाब और तंदूरी व्यंजन।",
     vendors: [],
@@ -1973,7 +1973,7 @@ export const menuCategories: MenuCategory[] = [
     id: "snacks",
     name: "Snacks & Fast Food",
     nameHi: "स्नैक्स और फ़ास्ट फ़ूड",
-    icon: "🥪",
+    icon: "cart",
     blurb: "Sandwiches, burgers, fries and kathi rolls.",
     blurbHi: "सैंडविच, बर्गर, फ्राइज़ और काठी रोल।",
     vendors: [],
@@ -1982,7 +1982,7 @@ export const menuCategories: MenuCategory[] = [
     id: "desserts",
     name: "Desserts & Sweets",
     nameHi: "मिठाइयाँ और डेज़र्ट",
-    icon: "🍬",
+    icon: "mithai",
     blurb: "Hot jalebi, gulab jamun, rabri and more.",
     blurbHi: "गरम जलेबी, गुलाब जामुन, रबड़ी और भी बहुत कुछ।",
     vendors: [],
@@ -1991,7 +1991,7 @@ export const menuCategories: MenuCategory[] = [
     id: "ice-cream",
     name: "Ice Cream & Kulfi",
     nameHi: "आइसक्रीम और कुल्फ़ी",
-    icon: "🍨",
+    icon: "cupcake",
     blurb: "Rolled scoops, matka kulfi and sundaes.",
     blurbHi: "रोल्ड स्कूप, मटका कुल्फ़ी और संडे।",
     vendors: [],
@@ -2000,7 +2000,7 @@ export const menuCategories: MenuCategory[] = [
     id: "street-food",
     name: "Street Food Specials",
     nameHi: "स्ट्रीट फ़ूड स्पेशल",
-    icon: "🍢",
+    icon: "flame",
     blurb: "Pav bhaji, chole bhature, dabeli and momos.",
     blurbHi: "पाव भाजी, छोले भटूरे, दाबेली और मोमोज़।",
     vendors: [],
@@ -2009,7 +2009,7 @@ export const menuCategories: MenuCategory[] = [
     id: "breakfast",
     name: "Breakfast Counter",
     nameHi: "नाश्ता काउंटर",
-    icon: "🥞",
+    icon: "dosa",
     blurb: "Poori sabzi, parathas, poha and upma.",
     blurbHi: "पूरी सब्ज़ी, पराठे, पोहा और उपमा।",
     vendors: [],
@@ -2018,7 +2018,7 @@ export const menuCategories: MenuCategory[] = [
     id: "regional",
     name: "Regional Specialties",
     nameHi: "क्षेत्रीय विशेष",
-    icon: "🏺",
+    icon: "store",
     blurb: "Awadhi, Rajasthani, Gujarati and local specials.",
     blurbHi: "अवधी, राजस्थानी, गुजराती और स्थानीय व्यंजन।",
     vendors: [],
@@ -2400,12 +2400,12 @@ export interface PartnerBenefit {
 }
 
 export const partnerBenefits: PartnerBenefit[] = [
-  { title: "More Bookings", description: "Reach customers planning feasts and celebrations near you.", icon: "📈" },
-  { title: "Zero Upfront Cost", description: "List your menu free. Pay nothing to join the marketplace.", icon: "🏷️" },
-  { title: "Verified-Vendor Badge", description: "Earn trust with a Bhojpatra verification badge on your profile.", icon: "🛡️" },
-  { title: "Marketing Exposure", description: "Get featured across our homepage, search & social channels.", icon: "📣" },
-  { title: "Quality Leads", description: "Receive enquiries matched to your cuisine, city & capacity.", icon: "🎯" },
-  { title: "Easy Dashboard", description: "Manage menus, bookings & earnings from one simple panel.", icon: "📊" },
+  { title: "More Bookings", description: "Reach customers planning feasts and celebrations near you.", icon: "chart" },
+  { title: "Zero Upfront Cost", description: "List your menu free. Pay nothing to join the marketplace.", icon: "tag" },
+  { title: "Verified-Vendor Badge", description: "Earn trust with a Bhojpatra verification badge on your profile.", icon: "shield" },
+  { title: "Marketing Exposure", description: "Get featured across our homepage, search & social channels.", icon: "megaphone" },
+  { title: "Quality Leads", description: "Receive enquiries matched to your cuisine, city & capacity.", icon: "target" },
+  { title: "Easy Dashboard", description: "Manage menus, bookings & earnings from one simple panel.", icon: "chart" },
 ];
 
 export interface PartnerStep {
@@ -2429,10 +2429,10 @@ export interface PartnerType {
 }
 
 export const partnerTypes: PartnerType[] = [
-  { id: "vendor", title: "Caterer / Food Vendor", subtitle: "List your menus & win bookings", description: "Caterers and famous food vendors who serve customers directly.", icon: "🍲" },
-  { id: "planner", title: "Event Planner", subtitle: "Refer business, earn commission", description: "Planners who bring clients and refer feast bookings to Bhojpatra.", icon: "📋" },
-  { id: "individual", title: "Individual Referrer", subtitle: "Refer & earn", description: "Anyone who refers customers and earns on confirmed bookings.", icon: "🙋" },
-  { id: "venue", title: "Venue Owner", subtitle: "GST No. required", description: "Banquet halls & venues partnering for in-house catering.", icon: "🏛️" },
+  { id: "vendor", title: "Caterer / Food Vendor", subtitle: "List your menus & win bookings", description: "Caterers and famous food vendors who serve customers directly.", icon: "bowl" },
+  { id: "planner", title: "Event Planner", subtitle: "Refer business, earn commission", description: "Planners who bring clients and refer feast bookings to Bhojpatra.", icon: "doc" },
+  { id: "individual", title: "Individual Referrer", subtitle: "Refer & earn", description: "Anyone who refers customers and earns on confirmed bookings.", icon: "people" },
+  { id: "venue", title: "Venue Owner", subtitle: "GST No. required", description: "Banquet halls & venues partnering for in-house catering.", icon: "columns" },
 ];
 
 export interface PartnerVoice {
@@ -2563,10 +2563,10 @@ export interface VendorStat {
 }
 
 export const vendorStats: VendorStat[] = [
-  { label: "Total Earnings", value: "₹18.4L", sub: "+12% this month", icon: "💰" },
-  { label: "Confirmed Bookings", value: "34", sub: "8 upcoming", icon: "📅" },
-  { label: "New Requests", value: "2", sub: "Awaiting response", icon: "🔔" },
-  { label: "Profile Rating", value: "4.9", sub: "412 reviews", icon: "⭐" },
+  { label: "Total Earnings", value: "₹18.4L", sub: "+12% this month", icon: "wallet" },
+  { label: "Confirmed Bookings", value: "34", sub: "8 upcoming", icon: "calendar" },
+  { label: "New Requests", value: "2", sub: "Awaiting response", icon: "bell" },
+  { label: "Profile Rating", value: "4.9", sub: "412 reviews", icon: "star" },
 ];
 
 export interface EarningRow {
@@ -2670,7 +2670,7 @@ export const cateringCategories: CateringCategory[] = [
     id: "full-catering",
     name: "Full Catering",
     nameHi: "फुल कैटरिंग",
-    icon: "🍲",
+    icon: "bowl",
     blurb: "Complete multi-course feasts — Silver, Gold & Platinum packages.",
     blurbHi: "पूरे मल्टी-कोर्स भोज — सिल्वर, गोल्ड और प्लैटिनम पैकेज।",
   },
@@ -2678,7 +2678,7 @@ export const cateringCategories: CateringCategory[] = [
     id: "single-stall",
     name: "Single Stall",
     nameHi: "सिंगल स्टॉल",
-    icon: "🍢",
+    icon: "flame",
     blurb: "One stall, one vendor — custom menus for any occasion.",
     blurbHi: "एक स्टॉल, एक वेंडर — किसी भी अवसर के लिए कस्टम मेन्यू।",
   },
@@ -2686,7 +2686,7 @@ export const cateringCategories: CateringCategory[] = [
     id: "live-stall",
     name: "Live Stall",
     nameHi: "लाइव स्टॉल",
-    icon: "🍳",
+    icon: "chef",
     blurb: "Made-to-order stations cooked in front of guests.",
     blurbHi: "मेहमानों के सामने बनने वाले लाइव स्टेशन।",
   },
@@ -2694,7 +2694,7 @@ export const cateringCategories: CateringCategory[] = [
     id: "baina-box",
     name: "Baina Box",
     nameHi: "बैना बॉक्स",
-    icon: "🎁",
+    icon: "gift",
     blurb: "Premium sweet & gifting boxes for weddings and functions.",
     blurbHi: "शादियों और आयोजनों के लिए प्रीमियम मिठाई और गिफ्ट बॉक्स।",
   },
@@ -2702,7 +2702,7 @@ export const cateringCategories: CateringCategory[] = [
     id: "essential",
     name: "Essential Service",
     nameHi: "एसेंशियल सर्विस",
-    icon: "🍽️",
+    icon: "cutlery",
     blurb: "Serving crew, buffet setup & essentials for small functions.",
     blurbHi: "छोटे आयोजनों के लिए सर्विस स्टाफ, बुफे सेटअप और ज़रूरी सामान।",
   },

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
@@ -66,70 +67,70 @@ const FAMOUS_FOR: Record<
   { name: string; nameHi: string; icon: string }[]
 > = {
   Chaat: [
-    { name: "Gol Gappe", nameHi: "गोल गप्पे", icon: "🥟" },
-    { name: "Aloo Tikki Chaat", nameHi: "आलू टिक्की चाट", icon: "🥔" },
-    { name: "Dahi Bhalla", nameHi: "दही भल्ला", icon: "🥣" },
-    { name: "Papdi Chaat", nameHi: "पापड़ी चाट", icon: "🫓" },
+    { name: "Gol Gappe", nameHi: "गोल गप्पे", icon: "dosa" },
+    { name: "Aloo Tikki Chaat", nameHi: "आलू टिक्की चाट", icon: "bowl" },
+    { name: "Dahi Bhalla", nameHi: "दही भल्ला", icon: "bowl" },
+    { name: "Papdi Chaat", nameHi: "पापड़ी चाट", icon: "dosa" },
   ],
   Mughlai: [
-    { name: "Galouti Kebab", nameHi: "गलौटी कबाब", icon: "🍢" },
-    { name: "Dum Biryani", nameHi: "दम बिरयानी", icon: "🍛" },
-    { name: "Mutton Korma", nameHi: "मटन कोरमा", icon: "🍲" },
-    { name: "Sheermal", nameHi: "शीरमाल", icon: "🫓" },
+    { name: "Galouti Kebab", nameHi: "गलौटी कबाब", icon: "flame" },
+    { name: "Dum Biryani", nameHi: "दम बिरयानी", icon: "bowl" },
+    { name: "Mutton Korma", nameHi: "मटन कोरमा", icon: "bowl" },
+    { name: "Sheermal", nameHi: "शीरमाल", icon: "dosa" },
   ],
   "North Indian": [
-    { name: "Dal Makhani", nameHi: "दाल मखनी", icon: "🍲" },
-    { name: "Paneer Lababdar", nameHi: "पनीर लबाबदार", icon: "🧀" },
-    { name: "Tandoori Platter", nameHi: "तंदूरी प्लैटर", icon: "🍢" },
-    { name: "Gulab Jamun", nameHi: "गुलाब जामुन", icon: "🍮" },
+    { name: "Dal Makhani", nameHi: "दाल मखनी", icon: "bowl" },
+    { name: "Paneer Lababdar", nameHi: "पनीर लबाबदार", icon: "bowl" },
+    { name: "Tandoori Platter", nameHi: "तंदूरी प्लैटर", icon: "flame" },
+    { name: "Gulab Jamun", nameHi: "गुलाब जामुन", icon: "mithai" },
   ],
   Punjabi: [
-    { name: "Chole Bhature", nameHi: "छोले भटूरे", icon: "🫓" },
-    { name: "Butter Chicken", nameHi: "बटर चिकन", icon: "🍗" },
-    { name: "Amritsari Kulcha", nameHi: "अमृतसरी कुलचा", icon: "🥙" },
-    { name: "Lassi", nameHi: "लस्सी", icon: "🥛" },
+    { name: "Chole Bhature", nameHi: "छोले भटूरे", icon: "dosa" },
+    { name: "Butter Chicken", nameHi: "बटर चिकन", icon: "flame" },
+    { name: "Amritsari Kulcha", nameHi: "अमृतसरी कुलचा", icon: "dosa" },
+    { name: "Lassi", nameHi: "लस्सी", icon: "glass" },
   ],
   "South Indian": [
-    { name: "Masala Dosa", nameHi: "मसाला डोसा", icon: "🥞" },
-    { name: "Idli Sambar", nameHi: "इडली सांभर", icon: "🍚" },
-    { name: "Chettinad Curry", nameHi: "चेट्टीनाड करी", icon: "🍛" },
-    { name: "Filter Coffee", nameHi: "फ़िल्टर कॉफ़ी", icon: "☕" },
+    { name: "Masala Dosa", nameHi: "मसाला डोसा", icon: "dosa" },
+    { name: "Idli Sambar", nameHi: "इडली सांभर", icon: "bowl" },
+    { name: "Chettinad Curry", nameHi: "चेट्टीनाड करी", icon: "bowl" },
+    { name: "Filter Coffee", nameHi: "फ़िल्टर कॉफ़ी", icon: "cup" },
   ],
   Bengali: [
-    { name: "Kosha Mangsho", nameHi: "कोशा मांग्शो", icon: "🍲" },
-    { name: "Fish Curry", nameHi: "मछली करी", icon: "🐟" },
-    { name: "Rosogolla", nameHi: "रसगुल्ला", icon: "🍡" },
-    { name: "Mishti Doi", nameHi: "मिष्टी दोई", icon: "🥣" },
+    { name: "Kosha Mangsho", nameHi: "कोशा मांग्शो", icon: "bowl" },
+    { name: "Fish Curry", nameHi: "मछली करी", icon: "bowl" },
+    { name: "Rosogolla", nameHi: "रसगुल्ला", icon: "mithai" },
+    { name: "Mishti Doi", nameHi: "मिष्टी दोई", icon: "bowl" },
   ],
   Chinese: [
-    { name: "Hakka Noodles", nameHi: "हक्का नूडल्स", icon: "🍜" },
-    { name: "Veg Manchurian", nameHi: "वेज मंचूरियन", icon: "🥡" },
-    { name: "Spring Rolls", nameHi: "स्प्रिंग रोल", icon: "🌯" },
-    { name: "Chilli Paneer", nameHi: "चिली पनीर", icon: "🌶️" },
+    { name: "Hakka Noodles", nameHi: "हक्का नूडल्स", icon: "noodles" },
+    { name: "Veg Manchurian", nameHi: "वेज मंचूरियन", icon: "noodles" },
+    { name: "Spring Rolls", nameHi: "स्प्रिंग रोल", icon: "dosa" },
+    { name: "Chilli Paneer", nameHi: "चिली पनीर", icon: "flame" },
   ],
   Continental: [
-    { name: "Wood-fired Pizza", nameHi: "वुड-फ़ायर्ड पिज़्ज़ा", icon: "🍕" },
-    { name: "Pasta Station", nameHi: "पास्ता स्टेशन", icon: "🍝" },
-    { name: "Grilled Sizzlers", nameHi: "ग्रिल्ड सिज़लर", icon: "🥘" },
-    { name: "Salad Bar", nameHi: "सलाद बार", icon: "🥗" },
+    { name: "Wood-fired Pizza", nameHi: "वुड-फ़ायर्ड पिज़्ज़ा", icon: "flame" },
+    { name: "Pasta Station", nameHi: "पास्ता स्टेशन", icon: "noodles" },
+    { name: "Grilled Sizzlers", nameHi: "ग्रिल्ड सिज़लर", icon: "bowl" },
+    { name: "Salad Bar", nameHi: "सलाद बार", icon: "leaf" },
   ],
   "Baina Boxes": [
-    { name: "Motichoor Ladoo", nameHi: "मोतीचूर लड्डू", icon: "🍮" },
-    { name: "Kaju Katli", nameHi: "काजू कतली", icon: "🍬" },
-    { name: "Dry Fruit Box", nameHi: "ड्राई फ्रूट बॉक्स", icon: "🥜" },
-    { name: "Gujiya", nameHi: "गुझिया", icon: "🥟" },
+    { name: "Motichoor Ladoo", nameHi: "मोतीचूर लड्डू", icon: "mithai" },
+    { name: "Kaju Katli", nameHi: "काजू कतली", icon: "mithai" },
+    { name: "Dry Fruit Box", nameHi: "ड्राई फ्रूट बॉक्स", icon: "nuts" },
+    { name: "Gujiya", nameHi: "गुझिया", icon: "dosa" },
   ],
   Beverages: [
-    { name: "Masala Shikanji", nameHi: "मसाला शिकंजी", icon: "🍋" },
-    { name: "Thandai", nameHi: "ठंडाई", icon: "🥛" },
-    { name: "Mocktail Counter", nameHi: "मॉकटेल काउंटर", icon: "🍹" },
-    { name: "Fresh Juices", nameHi: "ताज़ा जूस", icon: "🧃" },
+    { name: "Masala Shikanji", nameHi: "मसाला शिकंजी", icon: "glass" },
+    { name: "Thandai", nameHi: "ठंडाई", icon: "glass" },
+    { name: "Mocktail Counter", nameHi: "मॉकटेल काउंटर", icon: "glass" },
+    { name: "Fresh Juices", nameHi: "ताज़ा जूस", icon: "glass" },
   ],
   Decor: [
-    { name: "Mandap Styling", nameHi: "मंडप सज्जा", icon: "🏵️" },
-    { name: "Floral Themes", nameHi: "पुष्प थीम", icon: "💐" },
-    { name: "Stage Backdrops", nameHi: "स्टेज बैकड्रॉप", icon: "✨" },
-    { name: "Festive Lighting", nameHi: "उत्सव रोशनी", icon: "🪔" },
+    { name: "Mandap Styling", nameHi: "मंडप सज्जा", icon: "lotus" },
+    { name: "Floral Themes", nameHi: "पुष्प थीम", icon: "lotus" },
+    { name: "Stage Backdrops", nameHi: "स्टेज बैकड्रॉप", icon: "sparkle" },
+    { name: "Festive Lighting", nameHi: "उत्सव रोशनी", icon: "diya" },
   ],
 };
 
@@ -358,7 +359,7 @@ export default function VendorFullMenu({
                   key={cat.id}
                   selected={selectedCat === cat.id}
                   onClick={() => setSelectedCat(cat.id)}
-                  leftIcon={cat.icon ? <span>{cat.icon}</span> : undefined}
+                  leftIcon={cat.icon ? <LineIcon name={cat.icon} className="h-4 w-4" /> : undefined}
                 >
                   {lang === "hi" ? cat.nameHi ?? cat.name : cat.name}
                 </CategoryChip>
@@ -374,8 +375,8 @@ export default function VendorFullMenu({
               <div className="flex items-center justify-between border-b border-cream-3 pb-3">
                 <div className="flex items-center gap-2.5">
                   {cat.icon && (
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-lg">
-                      {cat.icon}
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-cream text-lg text-maroon">
+                      <LineIcon name={cat.icon} />
                     </span>
                   )}
                   <div>
@@ -472,8 +473,8 @@ export default function VendorFullMenu({
                           />
                         </div>
                       ) : item.icon ? (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream text-xl">
-                          {item.icon}
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cream text-xl text-maroon">
+                          <LineIcon name={item.icon} />
                         </span>
                       ) : null}
 
@@ -524,7 +525,7 @@ export default function VendorFullMenu({
           {bainaBoxes.length > 0 && (
             <Card padding="none" className="p-4 sm:p-6">
               <h2 className="font-display text-lg font-bold text-ink sm:text-xl">
-                🎁 {t("Baina Boxes / Gift Boxes", "बैना बॉक्स / गिफ़्ट बॉक्स")}
+                {t("Baina Boxes / Gift Boxes", "बैना बॉक्स / गिफ़्ट बॉक्स")}
               </h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {bainaBoxes.map((box, i) => (
@@ -553,7 +554,7 @@ export default function VendorFullMenu({
           {counters.length > 0 && (
             <Card padding="none" className="p-4 sm:p-6">
               <h2 className="font-display text-lg font-bold text-ink sm:text-xl">
-                🔥 {t("Live Counters & Services", "लाइव काउंटर और सेवाएं")}
+                {t("Live Counters & Services", "लाइव काउंटर और सेवाएं")}
               </h2>
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {counters.map((c) => (
@@ -563,7 +564,7 @@ export default function VendorFullMenu({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <span className="text-xl">{c.icon}</span>
+                        <span className="text-xl text-maroon"><LineIcon name={c.icon} /></span>
                         <span className="text-sm font-semibold text-ink">
                           {lang === "hi" ? c.nameHi : c.name}
                         </span>

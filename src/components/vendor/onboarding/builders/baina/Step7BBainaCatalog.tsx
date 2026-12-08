@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
@@ -177,7 +178,7 @@ export default function Step7BBainaCatalog({
         )}
         {error && (
           <span className="vob-field-error" role="alert">
-            ⚠️ {error}
+            <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{error}
           </span>
         )}
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import {
@@ -1061,7 +1062,7 @@ export default function VendorRegister() {
                       }
                     >
                       <span aria-hidden="true" className="text-2xl text-maroon">
-                        {done ? "✓" : uploading ? "…" : "⬆"}
+                        {done ? "✓" : uploading ? "…" : <LineIcon name="upload" className="h-[1em] w-[1em]" />}
                       </span>
                       <span className="max-w-full truncate text-sm font-medium text-ink">
                         {state.fileName || t("Click to upload", "अपलोड करने के लिए क्लिक करें")}
@@ -1179,8 +1180,8 @@ export default function VendorRegister() {
                           : "border-cream-3 bg-cream/40 hover:border-maroon")
                       }
                     >
-                      <span aria-hidden="true" className="text-xl">
-                        {c.icon}
+                      <span aria-hidden="true" className="text-xl text-maroon">
+                        <LineIcon name={c.icon} className="h-[1em] w-[1em]" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-ink">
@@ -1346,7 +1347,6 @@ export default function VendorRegister() {
             {cateringCats.includes("baina-box") && (
               <div className="flex flex-col gap-2 rounded-card border border-cream-3 bg-cream/30 p-4">
                 <span className={labelClass}>
-                  <span aria-hidden="true">🎁</span>{" "}
                   {t("Your Baina Boxes", "आपके बैना बॉक्स")}
                 </span>
                 <p className="text-xs text-ink-soft/80">
@@ -1398,7 +1398,7 @@ export default function VendorRegister() {
                               aria-hidden="true"
                               className="text-xl text-maroon"
                             >
-                              ⬆
+                              <LineIcon name="upload" className="h-[1em] w-[1em]" />
                             </span>
                             <span className="px-1 text-[11px] leading-tight text-ink-soft">
                               {t("Add photo", "फ़ोटो जोड़ें")}
@@ -1557,7 +1557,6 @@ export default function VendorRegister() {
             {cateringCats.includes("essential") && (
               <div className="flex flex-col gap-2 rounded-card border border-cream-3 bg-cream/30 p-4">
                 <span className={labelClass}>
-                  <span aria-hidden="true">🍽️</span>{" "}
                   {t("Your Essential Service", "आपकी एसेंशियल सर्विस")}
                 </span>
                 <p className="text-xs text-ink-soft/80">
@@ -1629,7 +1628,7 @@ export default function VendorRegister() {
                 className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-control border border-dashed border-cream-3 bg-cream/40 px-4 py-8 text-center transition-colors hover:border-maroon hover:bg-cream/60"
               >
                 <span aria-hidden="true" className="text-2xl text-maroon">
-                  🖼
+                  <LineIcon name="image" className="h-[1em] w-[1em]" />
                 </span>
                 <span className="text-sm font-medium text-ink">
                   {galleryNames.length > 0

@@ -36,7 +36,7 @@ export default function PendingApprovalsPanel({
     >
       {approvals.length === 0 ? (
         <div className="rounded-card border border-dashed border-cream-3 bg-white/60 p-8 text-center">
-          <p className="font-display text-base text-ink">All caught up 🎉</p>
+          <p className="font-display text-base text-ink">All caught up</p>
           <p className="mt-1 text-sm text-ink-soft">No pending approvals.</p>
         </div>
       ) : (

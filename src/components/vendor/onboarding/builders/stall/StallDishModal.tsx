@@ -143,7 +143,7 @@ function StallDishModalInner({
           currentPhoto={photo}
           kind="dish"
           aspectRatio="landscape"
-          label="Upload Dish Photo 📷"
+          label="Upload Dish Photo"
           onPhotoUploaded={setPhoto}
           onPhotoRemoved={() => setPhoto(undefined)}
         />

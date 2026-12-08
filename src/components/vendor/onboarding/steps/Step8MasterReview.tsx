@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import type { OnboardingState } from "../VendorOnboarding";
@@ -59,7 +60,7 @@ function Section({ icon, title, edit, onEdit, children }: { icon: string; title:
     <div className="review-section-card">
       <div className="review-section-header">
         <div className="review-section-title">
-          <span aria-hidden>{icon}</span>
+          <LineIcon name={icon} className="h-[1em] w-[1em] shrink-0 text-maroon" />
           <span>{title}</span>
         </div>
         <button type="button" className="btn-review-edit" onClick={onEdit}>
@@ -252,7 +253,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
       <div className="review-master-container">
         {/* 0. Storefront readiness */}
-        <Section icon="✅" title={`Storefront Readiness (${readiness.filter((i) => i.ok).length} of ${readiness.length})`} edit="Preview ✎" onEdit={onPreview}>
+        <Section icon="check" title={`Storefront Readiness (${readiness.filter((i) => i.ok).length} of ${readiness.length})`} edit="Preview ✎" onEdit={onPreview}>
           <ul style={{ display: "flex", flexDirection: "column", gap: 6, listStyle: "none", margin: 0, padding: 0 }}>
             {readiness.map((it) => (
               <li key={it.label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5 }}>
@@ -281,7 +282,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         </Section>
 
         {/* 1. Vendor Identity & Operations Review */}
-        <Section icon="🏛️" title="Vendor Identity & Kitchen Operations" edit="Edit Details ✎" onEdit={() => onEdit({ step: "details" })}>
+        <Section icon="columns" title="Vendor Identity & Kitchen Operations" edit="Edit Details ✎" onEdit={() => onEdit({ step: "details" })}>
           <div className="form-grid-2">
             <div>
               <p style={LBL}>Registered Business / Brand Name</p>
@@ -331,7 +332,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         </Section>
 
         {/* 1b. KYC, GST & payout — masked: only enough to spot a typo. */}
-        <Section icon="🪪" title="KYC, GST & Payout" edit="Edit KYC ✎" onEdit={() => onEdit({ step: "kyc" })}>
+        <Section icon="idcard" title="KYC, GST & Payout" edit="Edit KYC ✎" onEdit={() => onEdit({ step: "kyc" })}>
           <div className="form-grid-2">
             <div>
               <p style={LBL}>GSTIN</p>
@@ -384,7 +385,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
         {/* 2. Feast Catering Review */}
         {hasFeast && (
-          <Section icon="🍲" title={`Feast Booking: ${data.packageName}`} edit="Edit Feast ✎" onEdit={() => onEdit({ step: "catering", section: "5D" })}>
+          <Section icon="bowl" title={`Feast Booking: ${data.packageName}`} edit="Edit Feast ✎" onEdit={() => onEdit({ step: "catering", section: "5D" })}>
             <div style={{ marginBottom: 14 }}>
               {data.about && <p style={{ fontSize: 12, color: "var(--color-black-80)", lineHeight: 1.4 }}>{data.about}</p>}
               <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
@@ -454,7 +455,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 return (
                   <div key={c.id} style={{ marginBottom: 8 }}>
                     <div style={ROW_HEAD}>
-                      <span aria-hidden>{c.icon}</span> <span>{c.name} ({items.length}):</span>
+                      <LineIcon name={c.icon} className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <span>{c.name} ({items.length}):</span>
                     </div>
                     <div className="review-pills-row" style={{ marginTop: 4 }}>
                       {items.map((it) => (
@@ -478,7 +479,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 {comps.counters !== false && (
                   <div style={{ marginBottom: 10 }}>
                     <div style={ROW_HEAD}>
-                      <span aria-hidden>🍳</span> <span>Live Counters ({live.length}):</span>
+                      <LineIcon name="chef" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <span>Live Counters ({live.length}):</span>
                     </div>
                     <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
                       {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
@@ -489,7 +490,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 {comps.extras !== false && (
                   <div style={{ marginBottom: 10 }}>
                     <div style={ROW_HEAD}>
-                      <span aria-hidden>✨</span> <span>Feast Hospitality Extras ({extras.length}):</span>
+                      <LineIcon name="sparkle" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <span>Feast Hospitality Extras ({extras.length}):</span>
                     </div>
                     <div style={{ marginTop: 6, display: "flex", flexDirection: "column", gap: 6 }}>
                       {extras.length ? extras.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
@@ -500,7 +501,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 {comps.essentials !== false && (
                   <div style={{ marginBottom: 8 }}>
                     <div style={ROW_HEAD}>
-                      <span aria-hidden>🧑‍🍳</span> <span>Service Crew & Hygiene Essentials:</span>
+                      <LineIcon name="chef" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <span>Service Crew & Hygiene Essentials:</span>
                     </div>
                     <div className="review-pills-row" style={{ marginTop: 4 }}>
                       {ESSENTIAL_CHIPS.filter((ch) => hasEssential(data.essentialService.includes || [], ch)).map((ch) => (
@@ -515,7 +516,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 {comps.addons !== false && (
                   <div>
                     <div style={ROW_HEAD}>
-                      <span aria-hidden>🍽️</span> <span>Tableware Presentation Add-on:</span>
+                      <LineIcon name="cutlery" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <span>Tableware Presentation Add-on:</span>
                     </div>
                     <div style={{ marginTop: 4, fontSize: 12 }}>
                       <span className="review-pill" style={{ borderColor: "var(--color-cream)", fontWeight: 700 }}>
@@ -534,7 +535,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
         {/* 3. Single Stall Review */}
         {hasStall && (
-          <Section icon="🍢" title="Single Stall: Menus & Stations" edit="Edit Stall Menus ✎" onEdit={() => onEdit({ step: "stall", section: "6A" })}>
+          <Section icon="flame" title="Single Stall: Menus & Stations" edit="Edit Stall Menus ✎" onEdit={() => onEdit({ step: "stall", section: "6A" })}>
             <div className="review-subitem-group">
               <div className="review-subitem-title">Stall Configurations ({data.stallConfig.categories.length} Categories Configured)</div>
               {data.stallConfig.categories.length ? (
@@ -554,7 +555,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                        <span style={{ fontWeight: 700, fontSize: 13, color: "var(--color-black)" }}>📂 {stallCategoryName(cat)} Stall</span>
+                        <span style={{ fontWeight: 700, fontSize: 13, color: "var(--color-black)" }}>{stallCategoryName(cat)} Stall</span>
                         <span style={{ fontSize: 11, fontWeight: 700, color: "var(--color-red)" }}>
                           {items.length} dish{items.length === 1 ? "" : "es"}
                         </span>
@@ -563,10 +564,10 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                       {/* Independent Stall Pricing & Pax Guarantee */}
                       <div style={{ display: "flex", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
                         <span className="review-pill" style={STALL_PILL}>
-                          🏷️ Fixed Package Rate: ₹{pr?.fixedPerPlate ?? 0} / plate
+                          Fixed Package Rate: ₹{pr?.fixedPerPlate ?? 0} / plate
                         </span>
                         <span className="review-pill" style={STALL_PILL}>
-                          👥 Min Guarantee: {pr?.minPaxGuarantee ?? 0} Pax
+                          Min Guarantee: {pr?.minPaxGuarantee ?? 0} Pax
                         </span>
                       </div>
 
@@ -615,7 +616,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
                 ))}
                 {data.stallConfig.cutlery && (
                   <span className="review-pill" style={{ fontSize: 11 }}>
-                    🍽️ {data.stallConfig.cutlery}
+                    {data.stallConfig.cutlery}
                   </span>
                 )}
               </div>
@@ -626,7 +627,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         {/* 4. Baina Review */}
         {hasBaina && (
           <Section
-            icon="🎁"
+            icon="gift"
             title={`Baina Gifting: ${data.bainaDetails.studioName || data.businessName}`}
             edit="Edit Baina ✎"
             onEdit={() => onEdit({ step: "baina", section: "7B" })}
@@ -670,14 +671,14 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
         {/* 4b. Stand-alone Live Counters / Event Essentials */}
         {standaloneCounters && (
-          <Section icon="🍳" title={`Live Counters (${live.length})`} edit="Edit Counters ✎" onEdit={() => onEdit({ step: "counters" })}>
+          <Section icon="chef" title={`Live Counters (${live.length})`} edit="Edit Counters ✎" onEdit={() => onEdit({ step: "counters" })}>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {live.length ? live.map((c) => counterRow(c.id, c.price, c.items, c.extras, c.name)) : NONE_PILL}
             </div>
           </Section>
         )}
         {standaloneEssentials && (
-          <Section icon="🧑‍🍳" title="Event Essentials" edit="Edit Essentials ✎" onEdit={() => onEdit({ step: "essentials" })}>
+          <Section icon="chef" title="Event Essentials" edit="Edit Essentials ✎" onEdit={() => onEdit({ step: "essentials" })}>
             <div className="review-pills-row">
               {data.essentialService.includes.length
                 ? data.essentialService.includes.map((i) => (
@@ -697,7 +698,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
         {/* 5. Custom Commercial Offerings Review */}
         {data.customOfferings.length > 0 && (
-          <Section icon="✨" title={`Custom Service Offerings (${data.customOfferings.length})`} edit="Edit Offerings ✎" onEdit={() => onEdit({ step: "offerings" })}>
+          <Section icon="sparkle" title={`Custom Service Offerings (${data.customOfferings.length})`} edit="Edit Offerings ✎" onEdit={() => onEdit({ step: "offerings" })}>
             <div className="form-grid-2">
               {data.customOfferings.map((c) => (
                 <div key={c.id} style={CATALOG_ROW}>
@@ -713,7 +714,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
         )}
 
         {/* 6. Bhojpatra Badges & Recognition Review */}
-        <Section icon="🛡️" title={`Bhojpatra Recognition Badges (${appliedCount} Applied)`} edit="Manage Badges ✎" onEdit={() => onEdit({ step: "offerings" })}>
+        <Section icon="shield" title={`Bhojpatra Recognition Badges (${appliedCount} Applied)`} edit="Manage Badges ✎" onEdit={() => onEdit({ step: "offerings" })}>
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {badgeKeys.map((k) => {
               const meta = BADGE_DEFINITIONS[k];
@@ -759,7 +760,7 @@ export default function Step8MasterReview({ data, onEdit, onBack, onSubmit, onPr
 
         <div style={{ display: "flex", justifyContent: "center" }}>
           <button type="button" className="btn-back" onClick={onPreview}>
-            Preview Storefront 👁️
+            Preview Storefront
           </button>
         </div>
       </div>

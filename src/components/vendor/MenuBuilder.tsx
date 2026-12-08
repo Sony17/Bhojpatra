@@ -10,6 +10,8 @@
  * Reads/writes `/api/vendor/menu` (cookie-authenticated, vendor role).
  */
 
+import { StarSolid } from "@/components/icons";
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
@@ -1265,7 +1267,7 @@ export default function MenuBuilder() {
                 ) : (
                   <>
                     <span aria-hidden="true" className="text-xl text-maroon">
-                      ⬆
+                      <LineIcon name="upload" className="h-[1em] w-[1em]" />
                     </span>
                     <span className="px-1 text-[11px] leading-tight text-ink-soft">
                       {t("Add photo", "फ़ोटो जोड़ें")}
@@ -1646,9 +1648,9 @@ export default function MenuBuilder() {
             ) : (
               <span
                 aria-hidden="true"
-                className="flex h-full w-full items-center justify-center text-2xl"
+                className="flex h-full w-full items-center justify-center text-2xl text-maroon"
               >
-                📷
+                <LineIcon name="camera" className="h-[1em] w-[1em]" />
               </span>
             )}
           </div>
@@ -1980,7 +1982,7 @@ export default function MenuBuilder() {
               return (
                 <Chip
                   key={c.id}
-                  label={`${c.icon} ${lang === "hi" ? c.nameHi : c.name}`}
+                  label={lang === "hi" ? c.nameHi : c.name}
                   active={serviceCats.includes(c.id)}
                   onClick={() => toggleServiceCat(c.id)}
                 />
@@ -2033,7 +2035,7 @@ export default function MenuBuilder() {
                     aria-controls={`cat-menu-${c.id}`}
                     className="flex min-w-0 flex-1 items-start gap-3 text-left"
                   >
-                    <span aria-hidden="true" className="text-xl">{c.icon}</span>
+                    <span aria-hidden="true" className="text-xl text-maroon"><LineIcon name={c.icon} className="h-[1em] w-[1em]" /></span>
                     <span className="min-w-0">
                       <span className="block text-sm font-medium text-ink">
                         {lang === "hi" ? c.nameHi : c.name}
@@ -2124,7 +2126,7 @@ export default function MenuBuilder() {
       <Card padding="none" className="p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="font-display text-base font-semibold text-ink">
-            <span aria-hidden="true">⭐</span>{" "}
+            <StarSolid aria-hidden="true" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />
             {t("Signature Dishes", "सिग्नेचर डिश")}
           </h3>
           <span
@@ -2259,7 +2261,7 @@ export default function MenuBuilder() {
                           aria-pressed={on}
                           className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         >
-                          <span aria-hidden="true" className="text-xl">{o.icon}</span>
+                          <span aria-hidden="true" className="text-xl text-maroon"><LineIcon name={o.icon} className="h-[1em] w-[1em]" /></span>
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-medium text-ink">
                               {lang === "hi" ? o.nameHi : o.name}
@@ -2646,8 +2648,8 @@ function CategorySection({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream text-lg">
-            <span aria-hidden="true">{icon}</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream text-lg text-maroon">
+            <LineIcon name={icon} className="h-[1em] w-[1em]" />
           </span>
           <div>
             <h3 className="font-display text-base font-semibold text-ink">{name}</h3>
@@ -3003,7 +3005,7 @@ function CategorySection({
                         <Image src={it.photo} alt="" unoptimized={photoNeedsUnoptimized(it.photo)} fill sizes="28px" className="object-cover" />
                       ) : (
                         <span aria-hidden="true">
-                          {uploadingDish && photoTarget === i ? "…" : "📷"}
+                          {uploadingDish && photoTarget === i ? "…" : <LineIcon name="camera" className="h-4 w-4 text-maroon" />}
                         </span>
                       )}
                     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -160,7 +161,7 @@ export default function BainaBoxOverview({
             ) : vendors.length === 0 ? (
               <EmptyState
                 className="mt-5"
-                icon="🎁"
+                icon={<LineIcon name="gift" className="h-7 w-7 text-maroon" />}
                 title={t("Baina Boxes coming soon", "बैना बॉक्स जल्द आ रहे हैं")}
                 message={t(
                   "Sweet houses are joining Bhojpatra — check back soon.",
@@ -268,7 +269,7 @@ function SweetHouseCard({ vendor }: { vendor: VendorListing }) {
           />
         </div>
         <p className="mt-1.5 flex items-center gap-1 text-[17px] text-ink">
-          <span aria-hidden="true" className="text-maroon">📍</span>
+          <LineIcon name="pin" className="h-[1em] w-[1em] shrink-0 text-maroon" />
           {vendor.city}
         </p>
         <div className="mt-2.5 text-[18px] text-ink">
@@ -491,7 +492,7 @@ function BainaPhone({ vendors, loaded }: { vendors: VendorListing[]; loaded: boo
         ) : list.length === 0 ? (
           <EmptyState
             className="mt-3"
-            icon="🎁"
+            icon={<LineIcon name="gift" className="h-7 w-7 text-maroon" />}
             title={vendors.length === 0 ? t("Baina Boxes coming soon", "बैना बॉक्स जल्द आ रहे हैं") : t("No sweet houses match", "कोई मिठाई घर नहीं मिला")}
             message={vendors.length === 0
               ? t("Sweet houses are joining Bhojpatra — check back soon.", "मिठाई घर भोजपत्र से जुड़ रहे हैं — जल्द ही देखें।")

@@ -555,7 +555,7 @@ export default function Step1IdentityOps({
             kind="card"
             allowLink
             aspectRatio="landscape"
-            label={t("Change Photo 📷", "फ़ोटो बदलें 📷")}
+            label={t("Change Photo", "फ़ोटो बदलें")}
             helperText={t(
               "Shown on your catalog card and storefront. Upload a photo of your food or stall, or paste an image link. Without one, a stock photo is used.",
               "यह आपके कैटलॉग कार्ड और स्टोरफ़्रंट पर दिखेगी। अपने खाने या स्टॉल की फ़ोटो अपलोड करें, या फ़ोटो का लिंक पेस्ट करें। फ़ोटो न होने पर एक स्टॉक फ़ोटो लगेगी।",
@@ -574,7 +574,7 @@ export default function Step1IdentityOps({
             kind="logo"
             allowLink
             aspectRatio="square"
-            label={t("Upload Logo 🏷️", "लोगो अपलोड करें 🏷️")}
+            label={t("Upload Logo", "लोगो अपलोड करें")}
             helperText={t(
               "Shown beside your name at the top of your storefront. A square logo on a plain background works best. Without one, your cover photo is used.",
               "यह आपके स्टोरफ़्रंट में सबसे ऊपर आपके नाम के पास दिखेगा। सादे बैकग्राउंड पर चौकोर लोगो सबसे अच्छा लगता है। लोगो न होने पर आपकी कवर फ़ोटो लगेगी।",

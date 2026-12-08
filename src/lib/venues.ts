@@ -314,11 +314,11 @@ export interface VenueSpaceOption {
  *  fixed vocabulary the owner form offers and the customer surfaces label from.
  *  Order here is display order everywhere. */
 export const VENUE_SPACE_CATALOG: Omit<VenueSpaceOption, "price" | "id">[] = [
-  { key: "banquet", en: "Banquet Hall", hi: "बैंक्वेट हॉल", icon: "🏛️" },
-  { key: "lawn", en: "Open Lawn", hi: "खुला लॉन", icon: "🌿" },
-  { key: "terrace", en: "Rooftop / Terrace", hi: "रूफ़टॉप / छत", icon: "🌇" },
-  { key: "conference", en: "Conference Hall", hi: "कॉन्फ़्रेंस हॉल", icon: "🏢" },
-  { key: "rooms", en: "Guest Rooms", hi: "अतिथि कक्ष", icon: "🛏️", subject: true },
+  { key: "banquet", en: "Banquet Hall", hi: "बैंक्वेट हॉल", icon: "columns" },
+  { key: "lawn", en: "Open Lawn", hi: "खुला लॉन", icon: "leaf" },
+  { key: "terrace", en: "Rooftop / Terrace", hi: "रूफ़टॉप / छत", icon: "dome" },
+  { key: "conference", en: "Conference Hall", hi: "कॉन्फ़्रेंस हॉल", icon: "briefcase" },
+  { key: "rooms", en: "Guest Rooms", hi: "अतिथि कक्ष", icon: "house", subject: true },
 ];
 
 export function isVenueSpaceKey(v: unknown): v is VenueSpaceKey {
@@ -389,17 +389,17 @@ export function venueSpaceOptions(
   const lawns = venue.type === "Open Lawn" ? 2 : 1;
   return [
     ...expandSpace(
-      { key: "banquet", en: "Banquet Hall", hi: "बैंक्वेट हॉल", icon: "🏛️" },
+      { key: "banquet", en: "Banquet Hall", hi: "बैंक्वेट हॉल", icon: "columns" },
       base,
       1,
     ),
     ...expandSpace(
-      { key: "lawn", en: "Open Lawn", hi: "खुला लॉन", icon: "🌿" },
+      { key: "lawn", en: "Open Lawn", hi: "खुला लॉन", icon: "leaf" },
       Math.round(base * VENUE_LAWN_PREMIUM),
       lawns,
     ),
     ...expandSpace(
-      { key: "rooms", en: "Guest Rooms", hi: "अतिथि कक्ष", icon: "🛏️", subject: true },
+      { key: "rooms", en: "Guest Rooms", hi: "अतिथि कक्ष", icon: "house", subject: true },
       rooms,
       VENUE_DEFAULT_ROOMS,
     ),

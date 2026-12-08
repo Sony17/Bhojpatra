@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
@@ -129,7 +130,7 @@ export default function Step6AStallWorkspace({
   const customCats = selected.filter((id) => !PLATFORM_STALL_CATEGORIES.some((c) => c.id === id));
   const chips = [
     ...PLATFORM_STALL_CATEGORIES.map((c) => ({ id: c.id, name: c.name, icon: c.icon, desc: c.desc, isCustom: false })),
-    ...customCats.map((id) => ({ id, name: stallCategoryName(id), icon: "✨", desc: "Custom vendor category", isCustom: true })),
+    ...customCats.map((id) => ({ id, name: stallCategoryName(id), icon: "sparkle", desc: "Custom vendor category", isCustom: true })),
   ];
   const isPhone = useIsPhone();
 
@@ -242,7 +243,7 @@ export default function Step6AStallWorkspace({
           <div className="stall-section-header-row">
             <div>
               <h3 className="stall-section-title">
-                <span>📂</span> <R d="Choose your stall categories" m="Choose Categories" />
+                <LineIcon name="folder" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> <R d="Choose your stall categories" m="Choose Categories" />
               </h3>
               <p className="stall-section-desc vob-d">
                 Select all stall categories you can deploy. Each selected category becomes an active stall with its own
@@ -257,9 +258,10 @@ export default function Step6AStallWorkspace({
           {errors.categories && (
             <div className="stall-cat-validation-error alert-box alert-error" role="alert" style={{ marginTop: 12, marginBottom: 12 }}>
               <span className="vob-field-error" style={{ marginTop: 0 }}>
+                <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />
                 <R
-                  d="⚠️ Please select at least one stall category to continue."
-                  m="⚠️ Select at least one category to continue."
+                  d="Please select at least one stall category to continue."
+                  m="Select at least one category to continue."
                 />
               </span>
             </div>
@@ -280,7 +282,7 @@ export default function Step6AStallWorkspace({
                   onKeyDown={(e) => onCardKey(e, cat.id)}
                 >
                   <div className="stall-cat-checkbox">{on ? "✓" : ""}</div>
-                  <div className="stall-cat-icon">{cat.icon}</div>
+                  <div className="stall-cat-icon"><LineIcon name={cat.icon} className="h-[1em] w-[1em] text-maroon" /></div>
                   <div className="stall-cat-info" style={{ flex: 1 }}>
                     <div className="stall-cat-name">{cat.name}</div>
                     <div className="stall-cat-desc">{cat.desc}</div>
@@ -325,7 +327,7 @@ export default function Step6AStallWorkspace({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
               <span style={{ fontSize: 12.5, fontWeight: 700, color: "var(--color-black)" }}>
-                <R d="✨ Need a Custom Stall Category?" m="✨ Add Custom Category" />
+                <R d="Need a Custom Stall Category?" m="Add Custom Category" />
               </span>
             </div>
             <div style={{ display: "flex", gap: 8 }}>
@@ -408,9 +410,10 @@ export default function Step6AStallWorkspace({
             {errors.dishes && dishes.length === 0 && (
               <div className="stall-menu-validation-error alert-box alert-error" role="alert" style={{ marginTop: 12, marginBottom: 12 }}>
                 <span className="vob-field-error" style={{ marginTop: 0 }}>
+                  <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />
                   <R
-                    d="⚠️ Please add at least 1 dish to this stall before proceeding."
-                    m="⚠️ Add at least 1 dish to this stall."
+                    d="Please add at least 1 dish to this stall before proceeding."
+                    m="Add at least 1 dish to this stall."
                   />
                 </span>
               </div>
@@ -421,7 +424,7 @@ export default function Step6AStallWorkspace({
               <div className="stall-section-header-row" style={{ marginBottom: 12 }}>
                 <div>
                   <h4 className="stall-subsection-title">
-                    <span>🍽️</span> Your Dishes
+                    <LineIcon name="cutlery" className="inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" /> Your Dishes
                   </h4>
                   <p className="stall-section-desc vob-d">
                     Add each food item prepared at this stall with dish-level per-plate pricing and dietary markers.
@@ -464,7 +467,7 @@ export default function Step6AStallWorkspace({
                       borderRadius: "var(--radius-card)",
                     }}
                   >
-                    <div style={{ fontSize: 30, marginBottom: 6 }}>🍽️</div>
+                    <div style={{ fontSize: 30, marginBottom: 6 }}><LineIcon name="cutlery" className="mx-auto h-[1em] w-[1em] text-maroon" /></div>
                     <h4 style={{ fontSize: 14, fontWeight: 700, color: "var(--color-black)", marginBottom: 4 }}>
                       No dishes added to {currentName} yet
                     </h4>
@@ -525,7 +528,7 @@ export default function Step6AStallWorkspace({
                             aria-label={`Delete ${d.name}`}
                             onClick={() => writeDishes(current, dishes.filter((_, i) => i !== idx))}
                           >
-                            Delete 🗑
+                            Delete
                           </button>
                         </div>
                       </div>
@@ -556,7 +559,7 @@ export default function Step6AStallWorkspace({
               >
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ fontSize: 18 }}>🏷️</span>
+                    <span style={{ fontSize: 18, display: "inline-flex" }}><LineIcon name="tag" className="h-[1em] w-[1em] text-maroon" /></span>
                     <h4 style={{ fontSize: 14, fontWeight: 800, color: "var(--color-black-90)", margin: 0 }}>
                       <R d="Stall Pricing & Pax Guarantee" m="Stall Pricing & Pax" />
                     </h4>
@@ -631,7 +634,7 @@ export default function Step6AStallWorkspace({
               </div>
               {errors.pricing && (
                 <span className="vob-field-error" role="alert">
-                  ⚠️ {errors.pricing}
+                  <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{errors.pricing}
                 </span>
               )}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { formatTierPrice } from "@/lib/tierPrice";
 import { useState } from "react";
 import { occasions, packages, guestPresets } from "@/lib/data";
@@ -130,7 +131,7 @@ export default function BookingForm() {
                           : "bg-cream-2 text-ink-soft hover:bg-cream-3")
                       }
                     >
-                      <span aria-hidden="true">{o.icon}</span>
+                      <LineIcon name={o.icon} className="h-4 w-4 shrink-0" />
                       {lang === "hi" ? o.nameHi : o.name}
                     </button>
                   );

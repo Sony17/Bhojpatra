@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
@@ -249,14 +250,14 @@ export default function QuickStallConfigure({
             </option>
             {PLATFORM_STALL_CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.icon} {c.name} Stall
+                {c.name} Stall
               </option>
             ))}
             {selected
               .filter((id) => !PLATFORM_STALL_CATEGORIES.some((c) => c.id === id))
               .map((id) => (
                 <option key={id} value={id}>
-                  ✨ {stallCategoryName(id)} Stall
+                  {stallCategoryName(id)} Stall
                 </option>
               ))}
           </select>
@@ -265,7 +266,7 @@ export default function QuickStallConfigure({
 
         {errors.categories && (
           <span className="vob-field-error" role="alert">
-            ⚠️ {errors.categories}
+            <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{errors.categories}
           </span>
         )}
 
@@ -364,7 +365,7 @@ export default function QuickStallConfigure({
                   currentPhoto={item.photo}
                   kind="dish"
                   aspectRatio="landscape"
-                  label="Upload Photo 📷"
+                  label="Upload Photo"
                   onPhotoUploaded={(url) => setItem((prev) => ({ ...prev, photo: url }))}
                   onPhotoRemoved={() => setItem((prev) => ({ ...prev, photo: undefined }))}
                 />
@@ -386,7 +387,7 @@ export default function QuickStallConfigure({
 
             {errors.dishes && dishes.length === 0 && (
               <span className="vob-field-error" role="alert" style={{ marginTop: 10 }}>
-                ⚠️ {errors.dishes}
+                <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{errors.dishes}
               </span>
             )}
 
@@ -430,7 +431,7 @@ export default function QuickStallConfigure({
                         if (editIndex === idx) resetItemForm();
                       }}
                     >
-                      🗑
+                      <LineIcon name="trash" className="h-[1em] w-[1em]" />
                     </button>
                   </div>
                 ))}
@@ -442,7 +443,7 @@ export default function QuickStallConfigure({
               <div className="stall-setup-panel__head">
                 <div>
                   <h4 className="stall-setup-panel__title">
-                    🏷️ Select Your Stall Setup <span style={{ color: "var(--color-red)" }}>*</span>
+                    Select Your Stall Setup <span style={{ color: "var(--color-red)" }}>*</span>
                   </h4>
                   <p className="stall-setup-panel__intro vob-d">Package rate & minimum pax for this stall.</p>
                 </div>
@@ -485,7 +486,7 @@ export default function QuickStallConfigure({
               </div>
               {errors.pricing && (
                 <span className="vob-field-error" role="alert">
-                  ⚠️ {errors.pricing}
+                  <LineIcon name="alert" className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />{errors.pricing}
                 </span>
               )}
 

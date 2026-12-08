@@ -92,7 +92,7 @@ export function vendorEssentialPackage(
     nameHi: `${vendorName} स्टाफ और सेटअप`,
     subtitle: "Served by the same team as your stall",
     subtitleHi: "आपके स्टॉल की ही टीम द्वारा",
-    icon: "🧑‍🍳",
+    icon: "chef",
     includes: e.includes,
     notIncluded: [],
     bestFor: [],

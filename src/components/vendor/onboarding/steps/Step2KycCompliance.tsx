@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import { isValidAadhaar, isValidGst, isValidPan, panOfGstin } from "@/lib/validate";
 import {
@@ -55,16 +56,16 @@ interface Step2KycComplianceProps {
 
 /** Handover: Document Uploads — GST Certificate, PAN, Aadhaar, FSSAI Licence. */
 const DOCS = [
-  { key: "gst", icon: "📄", label: "GST Certificate" },
-  { key: "pan", icon: "💳", label: "PAN Card" },
-  { key: "aadhaar", icon: "🪪", label: "Aadhaar Card" },
-  { key: "fssai", icon: "🥗", label: "FSSAI Licence" },
+  { key: "gst", icon: "doc", label: "GST Certificate" },
+  { key: "pan", icon: "idcard", label: "PAN Card" },
+  { key: "aadhaar", icon: "idcard", label: "Aadhaar Card" },
+  { key: "fssai", icon: "leaf", label: "FSSAI Licence" },
 ];
 
 /** Optional proof for the payout account, uploaded in the payout card. */
-const CHEQUE_DOC = { key: "cheque", icon: "🏦", label: "Cancelled Cheque / Passbook" };
+const CHEQUE_DOC = { key: "cheque", icon: "bank", label: "Cancelled Cheque / Passbook" };
 /** Optional UPI QR code image the admin can scan to pay. */
-const UPI_QR_DOC = { key: "upiQr", icon: "📱", label: "UPI QR Code" };
+const UPI_QR_DOC = { key: "upiQr", icon: "phone", label: "UPI QR Code" };
 
 type IfscLookup = "idle" | "loading" | "found" | "not-found" | "error";
 
@@ -183,8 +184,8 @@ export default function Step2KycCompliance({
     const inputId = `kyc-doc-${doc.key}`;
     return (
       <label key={doc.key} className="photo-uploader-box" htmlFor={inputId} style={{ cursor: "pointer", position: "relative" }}>
-        <span style={{ fontSize: 28 }} aria-hidden>
-          {doc.icon}
+        <span style={{ fontSize: 28, display: "inline-flex" }} aria-hidden>
+          <LineIcon name={doc.icon} className="h-[1em] w-[1em] text-maroon" />
         </span>
         <div className="photo-upload-meta" style={{ minWidth: 0 }}>
           <div className="photo-upload-title">{doc.label}</div>
@@ -202,7 +203,7 @@ export default function Step2KycCompliance({
             ) : st.status === "done" ? (
               <R d={`${st.fileName} (Uploaded ✓)`} m="Uploaded ✓" />
             ) : st.status === "error" ? (
-              `⚠️ ${st.error}`
+              `${st.error}`
             ) : (
               hint
             )}

@@ -14,6 +14,7 @@
  * as before — only the presentation changed.
  */
 
+import { LineIcon } from "@/components/glyphs";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -197,7 +198,7 @@ export default function VendorStorefront({
               priority
             />
           ) : (
-            <span aria-hidden="true" className="flex h-full items-center justify-center text-2xl">🍽️</span>
+            <span aria-hidden="true" className="flex h-full items-center justify-center text-2xl text-maroon"><LineIcon name="cutlery" className="h-[1em] w-[1em]" /></span>
           )}
         </div>
         <div className="min-w-0 flex-1">

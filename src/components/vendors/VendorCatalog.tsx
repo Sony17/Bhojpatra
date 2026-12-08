@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Image from "next/image";
 import { photoNeedsUnoptimized, stallCoverPhoto, vendorCardPhoto } from "@/lib/photoLinks";
@@ -221,15 +222,15 @@ const inCategory =
     listingCateringCategories(v).includes(id);
 
 const LENSES: Lens[] = [
-  { id: "full-catering", label: "Caterers", labelHi: "कैटरर", icon: "🍲", match: inCategory("full-catering") },
-  { id: "single-stall", label: "Single Stall", labelHi: "सिंगल स्टॉल", icon: "🍢", match: inCategory("single-stall") },
-  { id: "live-stall", label: "Live Stall", labelHi: "लाइव स्टॉल", icon: "🍳", match: inCategory("live-stall") },
-  { id: "baina-box", label: "Baina Box", labelHi: "बैना बॉक्स", icon: "🎁", match: inCategory("baina-box") },
+  { id: "full-catering", label: "Caterers", labelHi: "कैटरर", icon: "bowl", match: inCategory("full-catering") },
+  { id: "single-stall", label: "Single Stall", labelHi: "सिंगल स्टॉल", icon: "flame", match: inCategory("single-stall") },
+  { id: "live-stall", label: "Live Stall", labelHi: "लाइव स्टॉल", icon: "chef", match: inCategory("live-stall") },
+  { id: "baina-box", label: "Baina Box", labelHi: "बैना बॉक्स", icon: "gift", match: inCategory("baina-box") },
   { id: "Silver", label: "Silver", labelHi: "सिल्वर", match: (v) => v.tiers.includes("Silver") },
   { id: "Gold", label: "Gold", labelHi: "गोल्ड", match: (v) => v.tiers.includes("Gold") },
   { id: "Platinum", label: "Platinum", labelHi: "प्लैटिनम", match: (v) => v.tiers.includes("Platinum") },
-  { id: "addons", label: "Extras", labelHi: "एक्स्ट्रा", icon: "➕", match: (v) => listingOfferings(v).length > 0 },
-  { id: "essential", label: "Service Package", labelHi: "सर्विस पैकेज", icon: "🍽️", match: inCategory("essential") },
+  { id: "addons", label: "Extras", labelHi: "एक्स्ट्रा", icon: "plus", match: (v) => listingOfferings(v).length > 0 },
+  { id: "essential", label: "Service Package", labelHi: "सर्विस पैकेज", icon: "cutlery", match: inCategory("essential") },
 ];
 
 const LENS_BY_ID = new Map<string, Lens>(LENSES.map((l) => [l.id, l]));
@@ -1034,7 +1035,7 @@ export default function VendorCatalog({
                   className="object-cover"
                 />
               ) : (
-                stallTypeById(counter)?.icon
+                <LineIcon name={stallTypeById(counter)?.icon} className="h-[1em] w-[1em] text-maroon" />
               )}
             </span>
             <span className="min-w-0 flex-1">
@@ -1097,7 +1098,7 @@ export default function VendorCatalog({
             count={lensCounts[l.id]}
             onClick={() => selectLens(lens === l.id ? "" : l.id)}
             leftIcon={
-              l.icon ? <span aria-hidden="true">{l.icon}</span> : undefined
+              l.icon ? <LineIcon name={l.icon} className="h-4 w-4" /> : undefined
             }
           >
             {lang === "hi" ? l.labelHi : l.label}
@@ -1143,7 +1144,7 @@ export default function VendorCatalog({
                   selected
                   onClick={() => setCounter("")}
                   leftIcon={
-                    <span aria-hidden="true">{stallTypeById(counter)?.icon}</span>
+                    <LineIcon name={stallTypeById(counter)?.icon} className="h-4 w-4" />
                   }
                 >
                   {(lang === "hi"
@@ -1285,8 +1286,8 @@ export default function VendorCatalog({
                         className="object-cover"
                       />
                     ) : (
-                      <span className="grid h-full w-full place-items-center text-3xl" aria-hidden="true">
-                        {type.icon}
+                      <span className="grid h-full w-full place-items-center text-3xl text-maroon" aria-hidden="true">
+                        <LineIcon name={type.icon} className="h-[1em] w-[1em]" />
                       </span>
                     )}
                   </span>

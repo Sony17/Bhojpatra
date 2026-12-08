@@ -1,5 +1,7 @@
 "use client";
 
+import { StarSolid } from "@/components/icons";
+import { LineIcon } from "@/components/glyphs";
 import {
   Fragment,
   useEffect,
@@ -3355,22 +3357,22 @@ export default function BookingWizard() {
         <ul className="mt-8 grid grid-cols-2 gap-2.5 sm:hidden">
           {[
             {
-              icon: "🛡️",
+              icon: "shield",
               title: t("Trusted Caterers", "भरोसेमंद कैटरर"),
               sub: t("Quality you can rely on", "जिस पर आप भरोसा कर सकें"),
             },
             {
-              icon: "🏅",
+              icon: "award",
               title: t("Curated Menus", "चुने हुए मेन्यू"),
               sub: t("Tasty & verified", "स्वादिष्ट और सत्यापित"),
             },
             {
-              icon: "🎧",
+              icon: "headset",
               title: t("24x7 Support", "24x7 सहायता"),
               sub: t("We're here to help", "हम मदद के लिए हैं"),
             },
             {
-              icon: "🔒",
+              icon: "lock",
               title: t("Secure Booking", "सुरक्षित बुकिंग"),
               sub: t("100% safe payments", "100% सुरक्षित भुगतान"),
             },
@@ -3381,9 +3383,9 @@ export default function BookingWizard() {
             >
               <span
                 aria-hidden="true"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-base"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-cream text-base text-maroon"
               >
-                {b.icon}
+                <LineIcon name={b.icon} className="h-[1em] w-[1em]" />
               </span>
               <span className="min-w-0">
                 <span className="block text-xs font-semibold leading-tight text-ink">
@@ -3691,7 +3693,7 @@ function LiveStallEmpty({
       />
       <div className="flex items-start gap-3 rounded-2xl border border-maroon/30 bg-cream/40 px-5 py-6 text-sm text-ink-soft">
         <span aria-hidden="true" className="text-lg text-maroon">
-          🔥
+          <LineIcon name="flame" className="h-[1em] w-[1em]" />
         </span>
         <div>
           <p className="font-semibold text-ink">
@@ -3831,7 +3833,7 @@ function StepPackage({
             >
               {tier.id === packageId && <span aria-hidden="true">✓</span>}
               {lang === "hi" ? tier.nameHi : tier.name}
-              {tooSoon && <span aria-hidden="true">🔒</span>}
+              {tooSoon && <LineIcon name="lock" className="h-3.5 w-3.5 shrink-0" />}
               {active && (
                 <span
                   aria-hidden="true"
@@ -3922,7 +3924,7 @@ function StepPackage({
                 </div>
                 <div className="pointer-events-none absolute inset-x-0 top-3 z-30 flex justify-center px-4">
                   <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-cream shadow-card">
-                    <span aria-hidden="true">🔒</span>
+                    <LineIcon name="lock" className="h-3.5 w-3.5 shrink-0" />
                     {t("Locked", "लॉक")}
                   </span>
                 </div>
@@ -4269,8 +4271,8 @@ function StepMenu({
                       : "border-cream-3 bg-white")
                 }
               >
-                <span aria-hidden="true" className="text-xl leading-none">
-                  {c.icon}
+                <span aria-hidden="true" className="text-xl leading-none text-maroon">
+                  <LineIcon name={c.icon} className="h-[1em] w-[1em]" />
                 </span>
                 <span
                   className={
@@ -4308,7 +4310,7 @@ function StepMenu({
                       : "border-cream-3 bg-white text-ink-soft hover:bg-cream-2")
                 }
               >
-                <span aria-hidden="true">{c.icon}</span>
+                <LineIcon name={c.icon} className="h-[1em] w-[1em] shrink-0" />
                 <span
                   className={
                     "eyebrow text-xs" + (skipped && !active ? " line-through" : "")
@@ -4478,7 +4480,7 @@ function StepMenu({
                       </span>
                     ) : vendor.reviews > 0 ? (
                       <span className="mt-0.5 text-xs text-ink-soft">
-                        ⭐ {vendor.rating}{" "}
+                        <StarSolid aria-hidden="true" className="mr-0.5 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{vendor.rating}{" "}
                         <span className="text-ink-soft/70">
                           ({inr.format(vendor.reviews)})
                         </span>
@@ -4696,7 +4698,7 @@ function StepMenu({
                 : "border-cream-3 bg-white text-ink-soft hover:border-maroon hover:text-maroon")
             }
           >
-            <span aria-hidden="true">🔍</span>
+            <LineIcon name="search" className="h-4 w-4 shrink-0" />
             {showSearch ? t("Close", "बंद करें") : t("Search", "खोजें")}
           </button>
         )}
@@ -4789,7 +4791,7 @@ function StepMenu({
                       </span>
                       {v.reviews > 0 ? (
                         <span className="mt-0.5 text-xs text-ink-soft">
-                          ⭐ {v.rating}{" "}
+                          <StarSolid aria-hidden="true" className="mr-0.5 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{v.rating}{" "}
                           <span className="text-ink-soft/70">
                             ({inr.format(v.reviews)})
                           </span>
@@ -4909,7 +4911,7 @@ function StepMenu({
                 </h4>
                 {v.reviews > 0 ? (
                   <p className="mt-1 text-xs text-ink-soft">
-                    ⭐ {v.rating}{" "}
+                    <StarSolid aria-hidden="true" className="mr-0.5 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{v.rating}{" "}
                     <span className="text-ink-soft/70">
                       ({inr.format(v.reviews)})
                     </span>
@@ -5259,8 +5261,8 @@ function StepConfirm({
                       className="group overflow-hidden rounded-2xl border border-cream-3 bg-cream-2/30"
                     >
                       <summary className="flex cursor-pointer list-none items-center gap-3 px-3.5 py-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-base">
-                          {cat.icon}
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-base text-maroon">
+                          <LineIcon name={cat.icon} className="h-[1em] w-[1em]" />
                         </span>
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-sm font-semibold text-ink">
@@ -5332,7 +5334,7 @@ function StepConfirm({
                       >
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-ink-soft">
-                            {cat.icon} {t(cat.name, cat.nameHi)} ·{" "}
+                            <LineIcon name={cat.icon} className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{t(cat.name, cat.nameHi)} ·{" "}
                             <span className="text-maroon">{r.vendor.name}</span>
                           </p>
                           <p className="text-sm text-ink">{r.picks.join(", ")}</p>
@@ -5861,7 +5863,7 @@ function SummaryPanel({
             )}
             {venueFee > 0 && (
               <SummaryRow
-                label={`🏛 ${t("Venue", "वेन्यू")}${venueName ? ` · ${venueName}` : ""}`}
+                label={`${t("Venue", "वेन्यू")}${venueName ? ` · ${venueName}` : ""}`}
                 value={money(venueFee)}
               />
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState, type ReactNode } from "react";
 import PaymentBox from "@/components/booking/shared/PaymentBox";
 import SellerDetailsCard from "@/components/booking/shared/SellerDetails";
@@ -341,7 +342,7 @@ export default function CheckoutPanel({
                 apart from a free-typed hall name. */}
             {venueFee > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-2 py-0.5 text-[11px] font-semibold text-cream">
-                <span aria-hidden>🏛</span>{" "}
+                <LineIcon name="columns" className="h-3 w-3 shrink-0" />
                 {t("Listed venue", "लिस्टेड वेन्यू")} · {money(venueFee)}
               </span>
             )}

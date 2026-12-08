@@ -72,7 +72,7 @@ export default function VendorBainaListing({ profile }: { profile: PublicVendorP
               products,
               ...(profile.seller ? { seller: profile.seller } : {}),
             }}
-            heading={`🎁 ${t("Baina Boxes", "बैना बॉक्स")}`}
+            heading={t("Baina Boxes", "बैना बॉक्स")}
             compact
           />
         ) : (

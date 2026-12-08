@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import BuilderNav from "../common/BuilderNav";
@@ -24,11 +25,11 @@ interface Step5DDishBuilderProps {
 
 /** Handover course tabs (desktop label / mobile label). */
 const COURSES = [
-  { id: "welcome", name: "Welcome", short: "Welcome", icon: "🥤" },
-  { id: "starters", name: "Starters", short: "Starters", icon: "🍢" },
-  { id: "main", name: "Main Course", short: "Main", icon: "🍲" },
-  { id: "breads", name: "Breads", short: "Breads", icon: "🫓" },
-  { id: "sweets", name: "Sweets", short: "Sweets", icon: "🍬" },
+  { id: "welcome", name: "Welcome", short: "Welcome", icon: "glass" },
+  { id: "starters", name: "Starters", short: "Starters", icon: "flame" },
+  { id: "main", name: "Main Course", short: "Main", icon: "bowl" },
+  { id: "breads", name: "Breads", short: "Breads", icon: "dosa" },
+  { id: "sweets", name: "Sweets", short: "Sweets", icon: "mithai" },
 ];
 
 export default function Step5DDishBuilder({
@@ -181,7 +182,7 @@ export default function Step5DDishBuilder({
                 onClick={() => setActiveTab(c.id)}
               >
                 <span>
-                  {c.icon} <R d={c.name} m={c.short} />
+                  <LineIcon name={c.icon} className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" /><R d={c.name} m={c.short} />
                 </span>{" "}
                 <span className="tab-badge">{n}</span>
               </button>

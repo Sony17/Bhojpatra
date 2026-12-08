@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useState } from "react";
 import Image from "next/image";
 import type { VendorCounter, VendorDietaryOffering } from "@/lib/vendorMenus";
@@ -208,7 +209,7 @@ function CounterModalInner({
         >
           {free.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.icon} {o.name}
+              {o.name}
             </option>
           ))}
         </select>
@@ -253,7 +254,7 @@ function CounterModalInner({
               style={{ display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}
               aria-hidden
             >
-              {selectedOffering?.icon ?? "📷"}
+              <LineIcon name={selectedOffering?.icon ?? "camera"} className="h-[1em] w-[1em]" />
             </div>
           )}
           <div className="photo-upload-meta" style={{ flex: 1 }}>

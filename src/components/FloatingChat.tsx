@@ -51,9 +51,9 @@ const CALLBACK_TOPICS: { en: string; hi: string }[] = [
 const PHONE_RE = /^[6-9]\d{9}$/;
 
 const GREETING_EN =
-  "Namaste! 🙏 I'm the Bhojpatra assistant. Ask me about pricing, occasions, cities or booking — or pick a question below.";
+  "Namaste! I'm the Bhojpatra assistant. Ask me about pricing, occasions, cities or booking — or pick a question below.";
 const GREETING_HI =
-  "नमस्ते! 🙏 मैं भोजपत्र असिस्टेंट हूँ। मुझसे कीमत, अवसर, शहर या बुकिंग के बारे में पूछें — या नीचे से कोई सवाल चुनें।";
+  "नमस्ते! मैं भोजपत्र असिस्टेंट हूँ। मुझसे कीमत, अवसर, शहर या बुकिंग के बारे में पूछें — या नीचे से कोई सवाल चुनें।";
 
 /** Bhojpatra's handi artwork (cream pot with a spoon, /bhoj7.png) — the same
  *  mark as the footer tagline band; the chat launcher's and avatar's icon.

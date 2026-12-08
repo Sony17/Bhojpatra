@@ -1,5 +1,6 @@
 "use client";
 
+import { LineIcon } from "@/components/glyphs";
 import { useEffect, useState } from "react";
 import WhatsAppShareButton from "@/components/WhatsAppShareButton";
 import BackLink from "@/components/ui/BackLink";
@@ -231,7 +232,8 @@ export default function StepDone({
           onClick={() => void handleDownload()}
           className="rounded-full border border-maroon px-4 py-3 text-sm font-semibold text-maroon transition hover:bg-maroon/5 sm:px-6"
         >
-          ⬇ {t("Download Menu", "मेन्यू डाउनलोड")}
+          <LineIcon name="download" className="mr-1.5 inline-block h-4 w-4 align-[-0.2em]" />
+          {t("Download Menu", "मेन्यू डाउनलोड")}
         </button>
         <a
           href={whatsappHref}

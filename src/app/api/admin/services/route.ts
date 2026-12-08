@@ -108,7 +108,7 @@ export async function POST(request: Request) {
       nameHi: str(row.nameHi, name),
       subtitle: str(row.subtitle),
       subtitleHi: str(row.subtitleHi, str(row.subtitle)),
-      icon: str(row.icon, "🍽️"),
+      icon: str(row.icon, "cutlery"),
       ...(image ? { image } : {}),
       includes: toStrings(row.includes),
       notIncluded: toStrings(row.notIncluded),

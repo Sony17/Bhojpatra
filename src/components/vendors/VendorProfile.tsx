@@ -10,6 +10,8 @@
  * Essential Service, or an enquiry.
  */
 
+import { StarSolid } from "@/components/icons";
+import { LineIcon } from "@/components/glyphs";
 import { useMemo, type MouseEvent } from "react";
 import Link from "next/link";
 import type { PublicVendorProfile } from "@/lib/vendorMenus";
@@ -137,14 +139,14 @@ export default function VendorProfile({
             </div>
 
             <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-soft">
-              <span aria-hidden="true">📍</span>
+              <LineIcon name="pin" className="h-4 w-4 shrink-0 text-maroon" />
               {profile.city}
               {profile.state && `, ${profile.state}`}
             </p>
 
             {stat && (
               <a href="#reviews" className="mt-2 block text-sm text-ink hover:underline">
-                ⭐ {stat.rating}{" "}
+                <StarSolid aria-hidden="true" className="mr-0.5 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{stat.rating}{" "}
                 <span className="text-ink-soft">
                   ({inr.format(stat.count)} {t("reviews", "समीक्षाएँ")})
                 </span>
@@ -252,7 +254,7 @@ export default function VendorProfile({
         >
           <div className="flex items-center gap-3.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream text-lg sm:h-11 sm:w-11 sm:text-xl">
-              📖
+              <LineIcon name="doc" className="h-[1em] w-[1em] text-maroon" />
             </span>
             <div>
               <p className="text-sm font-bold text-ink sm:text-base">
@@ -280,7 +282,7 @@ export default function VendorProfile({
               <Card key={c.id} padding="none" className="p-4">
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream text-lg">
-                    <span aria-hidden="true">{c.icon}</span>
+                    <LineIcon name={c.icon} className="h-[1em] w-[1em] text-maroon" />
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-ink">
@@ -325,7 +327,7 @@ export default function VendorProfile({
             products: bainaProducts,
             ...(profile.seller ? { seller: profile.seller } : {}),
           }}
-          heading={`🎁 ${t("Our Baina Boxes", "हमारे बैना बॉक्स")}`}
+          heading={t("Our Baina Boxes", "हमारे बैना बॉक्स")}
         />
       )}
 
@@ -333,7 +335,6 @@ export default function VendorProfile({
       {profile.essentialService && (
         <div className="mt-12">
           <h2 className="font-display text-2xl text-ink">
-            <span aria-hidden="true">🍽️</span>{" "}
             {t("Essential Service", "एसेंशियल सर्विस")}
           </h2>
           <Card padding="none" className="mt-5 p-5 sm:p-6">
@@ -373,7 +374,7 @@ export default function VendorProfile({
         {stat ? (
           <>
             <p className="mt-2 text-sm text-ink">
-              <span className="font-bold">⭐ {stat.rating}/5</span>{" "}
+              <span className="font-bold"><StarSolid aria-hidden="true" className="mr-0.5 inline-block h-[1em] w-[1em] align-[-0.125em] text-maroon" />{stat.rating}/5</span>{" "}
               <span className="text-ink-soft">
                 {t(
                   `from ${stat.count} ${stat.count === 1 ? "review" : "reviews"} of completed bookings`,

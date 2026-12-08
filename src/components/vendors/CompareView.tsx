@@ -1,5 +1,6 @@
 "use client";
 
+import { StarSolid } from "@/components/icons";
 import Image from "next/image";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 import Link from "next/link";
@@ -470,9 +471,7 @@ function RatingCell({
   const count = stats?.count ?? vendor.reviews;
   return (
     <span className="inline-flex items-center gap-1 text-ink">
-      <span aria-hidden="true" className="text-gold">
-        ⭐
-      </span>
+      <StarSolid aria-hidden="true" className="h-[1em] w-[1em] shrink-0 text-maroon" />
       <span className="font-semibold">{rating}</span>
       <span className="text-ink-soft">
         ({count}
