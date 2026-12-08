@@ -6,6 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { MIN_GUESTS } from "./bookingPricing";
 import {
   addOns,
   vendorListings,
@@ -22,6 +23,13 @@ import {
   priceBainaLines,
   priceFeastClaim,
   priceVenueClaim,
+  parseServicePricingClaim,
+  priceServiceClaim,
+  quoteService,
+  serviceBandFor,
+  serviceBandTable,
+  serviceGuestBounds,
+  serviceNoticeDays,
   type FeastCatalog,
   type FeastPricingClaim,
 } from "./orderPricing";
@@ -229,4 +237,116 @@ test("baina: box price × qty from the published list only", () => {
     ok: false,
     reason: "bad-qty",
   });
+});
+
+/* ── Vendor service booked on its own ─────────────────────────────────── */
+
+const adminBands = [
+  { minGuests: 50, maxGuests: 100 },
+  { minGuests: 101, maxGuests: 300 },
+  { minGuests: 301, maxGuests: null },
+];
+
+test("service: the vendor's own band prices, else their rate on the admin bands", () => {
+  const own = serviceBandTable(
+    {
+      perGuest: 120,
+      includes: ["Crew"],
+      guestTiers: [
+        { minGuests: 101, maxGuests: 300, price: 100 },
+        { minGuests: 50, maxGuests: 100, price: 150 },
+      ],
+    },
+    adminBands,
+  );
+  assert.deepEqual(own, [
+    { minGuests: 50, maxGuests: 100, price: 150 },
+    { minGuests: 101, maxGuests: 300, price: 100 },
+  ]);
+  const flat = serviceBandTable({ perGuest: 120, includes: ["Crew"] }, adminBands);
+  assert.deepEqual(
+    flat.map((b) => b.price),
+    [120, 120, 120],
+  );
+  assert.deepEqual(serviceBandTable({ perGuest: 120, includes: ["Crew"] }, []), [
+    { minGuests: MIN_GUESTS, maxGuests: null, price: 120 },
+  ]);
+});
+
+test("service: not bookable without a fixed per-guest price", () => {
+  assert.deepEqual(serviceBandTable(null, adminBands), []);
+  assert.deepEqual(serviceBandTable({ perGuest: 0, includes: ["Crew"] }, adminBands), []);
+  assert.deepEqual(
+    serviceBandTable({ perGuest: 0, includes: ["Crew"], onRequest: true }, adminBands),
+    [],
+  );
+  assert.deepEqual(serviceBandTable({ perGuest: 150, includes: [] }, adminBands), []);
+});
+
+test("service: only a band that covers the head-count prices it — no neighbour", () => {
+  const table = [
+    { minGuests: 50, maxGuests: 100, price: 150 },
+    { minGuests: 201, maxGuests: 300, price: 100 },
+  ];
+  assert.equal(serviceBandFor(table, 100)?.price, 150);
+  assert.equal(serviceBandFor(table, 201)?.price, 100);
+  // A gap, under the first band and over a closed last band: not priced.
+  assert.equal(serviceBandFor(table, 150), undefined);
+  assert.equal(serviceBandFor(table, 49), undefined);
+  assert.equal(serviceBandFor(table, 301), undefined);
+  assert.deepEqual(serviceGuestBounds(table), [50, 300]);
+  assert.deepEqual(serviceGuestBounds([{ minGuests: 50, maxGuests: null, price: 9 }]), [50, 50_000]);
+  assert.equal(serviceGuestBounds([]), null);
+});
+
+test("service: band rate × guests + ONE GST line at the vendor's rate", () => {
+  const table = [
+    { minGuests: 50, maxGuests: 100, price: 150 },
+    { minGuests: 101, maxGuests: 300, price: 100 },
+  ];
+  const q5 = quoteService({ table, guests: 200, gstRate: 5 });
+  assert.ok(q5);
+  assert.equal(q5.perGuest, 100);
+  assert.equal(q5.serviceTotal, 20_000);
+  assert.equal(q5.gst, 1000);
+  assert.equal(q5.grandTotal, 21_000);
+  // Never priceMin × guests: 100 guests sits in the ₹150 band.
+  assert.equal(quoteService({ table, guests: 100, gstRate: 18 })?.grandTotal, 17_700);
+  assert.equal(quoteService({ table, guests: 100, gstRate: 0 })?.gst, 0);
+  assert.equal(quoteService({ table, guests: 301, gstRate: 18 }), null);
+});
+
+test("service: claim parsing, guest range, vendor minimum and tampered totals", () => {
+  assert.deepEqual(parseServicePricingClaim({ vendorId: " v1 ", serviceId: "vendor-essential" }), {
+    vendorId: "v1",
+    serviceId: "vendor-essential",
+  });
+  assert.equal(parseServicePricingClaim({ vendorId: "v1", serviceId: "gold" }), null);
+  assert.equal(parseServicePricingClaim({ serviceId: "vendor-essential" }), null);
+  assert.equal(parseServicePricingClaim(null), null);
+
+  const vendor = {
+    table: [{ minGuests: 50, maxGuests: 300, price: 100 }],
+    gstRate: 18 as const,
+    minPax: 80,
+  };
+  const ok = priceServiceClaim(vendor, 120);
+  assert.ok(ok.ok);
+  assert.equal(Math.round(ok.quote.grandTotal), 14_160);
+  assert.equal(amountMatches(14_160, ok.quote.grandTotal), true);
+  assert.equal(amountMatches(1_416, ok.quote.grandTotal), false);
+  assert.deepEqual(priceServiceClaim(vendor, 60), { ok: false, code: "MIN_GUESTS", bounds: [50, 300] });
+  assert.deepEqual(priceServiceClaim(vendor, 400), { ok: false, code: "GUEST_RANGE", bounds: [50, 300] });
+  assert.deepEqual(priceServiceClaim({ ...vendor, table: [] }, 120), {
+    ok: false,
+    code: "UNAVAILABLE",
+    bounds: null,
+  });
+});
+
+test("service: notice is the vendor's lead time in whole days, else the default", () => {
+  assert.equal(serviceNoticeDays(72), 3);
+  assert.equal(serviceNoticeDays(6), 1);
+  assert.equal(serviceNoticeDays(undefined), 2);
+  assert.equal(serviceNoticeDays(0), 2);
 });

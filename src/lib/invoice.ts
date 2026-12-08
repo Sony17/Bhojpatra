@@ -47,8 +47,9 @@ export interface InvoiceData {
   venue: string;
   guests: number;
   packageName: string;
-  /** "venue" for a venue booking (priced by the spaces hired, not per head). */
-  kind?: "venue";
+  /** "venue" for a venue booking (priced by the spaces hired, not per head);
+   *  "service" for a vendor's own service booked on its own (per guest). */
+  kind?: "venue" | "service";
   lines: InvoiceLine[];
   menu: InvoiceMenuGroup[];
   subtotal: number;

@@ -15,7 +15,10 @@ import {
   resolveBookableStall,
   stallBookHref,
   stallBriefsFor,
+  serviceBookHref,
+  serviceIsBookable,
   storefrontCta,
+  vendorServiceHref,
 } from "@/lib/vendorStorefront";
 import {
   hasPublicOffering,
@@ -145,10 +148,35 @@ test("CTA is gated on a bookable stall", () => {
     }).kind,
     "baina",
   );
+  // A priced service is booked on its own; an unpriced one ("Rate on
+  // request") is an enquiry naming the vendor.
+  const booked = storefrontCta({
+    id: "V",
+    city: "Lucknow",
+    categories: ["essential"],
+    stall: null,
+    serviceBookable: true,
+  });
+  assert.equal(booked.kind, "service");
+  assert.equal(booked.href, "/book/service?vendor=V&city=lucknow");
+  const asked = storefrontCta({ id: "V", name: "Utsav Decor", categories: ["essential"], stall: null });
+  assert.equal(asked.kind, "enquire");
+  assert.match(asked.href, /topic=essentials/);
+  assert.match(asked.href, /vendor=V/);
+});
+
+test("a vendor's own service: book it on its own when priced per guest", () => {
+  const base = { id: "V9", city: "Lucknow", business: "Utsav Decor" };
   assert.equal(
-    storefrontCta({ id: "V", categories: ["essential"], stall: null }).kind,
-    "service",
+    vendorServiceHref({ ...base, essentialService: { perGuest: 120, includes: ["Crew"] } }),
+    "/book/service?vendor=V9&city=lucknow",
   );
+  assert.match(
+    vendorServiceHref({ ...base, essentialService: { perGuest: 0, includes: ["Crew"], onRequest: true } }),
+    /^\/contact\?topic=essentials/,
+  );
+  assert.equal(serviceIsBookable({ ...base, essentialService: null }), false);
+  assert.equal(serviceBookHref({ vendorId: "V9" }), "/book/service?vendor=V9");
 });
 
 test("menu payload carries stall terms; public profile is whitelisted", () => {

@@ -81,3 +81,17 @@ export function normalizeGuestTiers(raw: unknown): ServiceGuestTier[] {
   }
   return out;
 }
+
+/**
+ * The admin's Essentials guest bands (Admin → Service Packages): the
+ * "essential" package's table, else the first package that has one — the
+ * same bands a vendor prices their own crew on in onboarding. Prices aside.
+ */
+export function essentialsGuestBands(
+  services: readonly Pick<ServicePackage, "id" | "guestTiers">[],
+): { minGuests: number; maxGuests: number | null }[] {
+  const pkg =
+    services.find((s) => s.id === "essential" && s.guestTiers?.length) ??
+    services.find((s) => s.guestTiers?.length);
+  return (pkg?.guestTiers ?? []).map(({ minGuests, maxGuests }) => ({ minGuests, maxGuests }));
+}

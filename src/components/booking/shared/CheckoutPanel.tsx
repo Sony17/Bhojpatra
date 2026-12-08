@@ -66,6 +66,7 @@ export default function CheckoutPanel({
   onProceed,
   paySummary,
   onGateway,
+  manualWithGateway,
   sellers = [],
 }: {
   t: (en: string, hi: string) => string;
@@ -129,6 +130,8 @@ export default function CheckoutPanel({
   onProceed?: () => void;
   /** Beside the contact card on the pay stage (e.g. a booking summary). */
   paySummary?: ReactNode;
+  /** Passed to PaymentBox — keep UPI ID / QR beside Razorpay. */
+  manualWithGateway?: boolean;
   /** Passed to PaymentBox — fires once the Razorpay gateway is live. */
   onGateway?: (live: boolean) => void;
   /** Verified statutory details of every vendor on the order ("Sold by"),
@@ -801,6 +804,7 @@ export default function CheckoutPanel({
       blocker={blocker}
       app={Boolean(stage)}
       onGateway={onGateway}
+      manualWithGateway={manualWithGateway}
     />
 
     {confirmError && (
