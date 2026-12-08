@@ -154,8 +154,22 @@ export default function BainaBoxOrderPanel({
   const totalBoxes = lines.reduce((n, l) => n + l.qty, 0);
   const totalAmount = lines.reduce((n, l) => n + l.qty * l.price, 0);
 
+  /** Orders start at BAINA_MIN_BOXES, so the stepper does too: the first
+   *  "+" on a box tops the basket straight up to the minimum, and a "−" that
+   *  would take the basket under it removes that box instead of creeping
+   *  down one at a time. */
   const setCount = (id: string, next: number) =>
-    setQty((m) => ({ ...m, [id]: next }));
+    setQty((m) => {
+      const prev = m[id] ?? 0;
+      const others = Object.entries(m).reduce(
+        (n, [k, v]) => (k === id ? n : n + (v || 0)),
+        0,
+      );
+      let n = next;
+      if (prev === 0 && n > 0) n = Math.max(n, BAINA_MIN_BOXES - others);
+      else if (n < prev && others + n < BAINA_MIN_BOXES) n = 0;
+      return { ...m, [id]: n };
+    });
 
   // groupSizes: products are `b<box>-<size>` lines; fold each box's sizes
   // into one card. Labels like "1 kg box box" (custom sizes) read "1 kg", and
@@ -393,6 +407,24 @@ export default function BainaBoxOrderPanel({
               {t("View All →", "सभी देखें →")}
             </Link>
           )}
+        </div>
+
+        <div
+          role="note"
+          className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-card bg-maroon px-4 py-3 text-sm text-white"
+        >
+          <strong className="font-bold">
+            {t(
+              `Minimum order: ${BAINA_MIN_BOXES} boxes`,
+              `न्यूनतम ऑर्डर: ${BAINA_MIN_BOXES} डिब्बे`,
+            )}
+          </strong>
+          <span className="text-cream">
+            {t(
+              `Mix any boxes and sizes. Tap + and we start you at ${BAINA_MIN_BOXES}.`,
+              `कोई भी डिब्बे और साइज़ मिलाएँ। + दबाते ही ${BAINA_MIN_BOXES} से शुरू होगा।`,
+            )}
+          </span>
         </div>
 
         <div
