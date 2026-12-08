@@ -2,9 +2,9 @@ import { cn } from "./cn";
 
 /**
  * Veg / non-veg dish mark, drawn the way India's food labels are: veg is a
- * dot in a square, non-veg a triangle in a square (FSSAI, 2022). Colours stay
- * inside the four-colour brand: veg in brand black, non-veg in brand red, on
- * white in both themes — the shape tells them apart.
+ * dot in a square, non-veg a triangle in a square (FSSAI, 2022) — veg in the
+ * familiar label green (the one sanctioned non-brand hue), non-veg in brand
+ * red, on white in both themes.
  */
 export default function DietMark({
   diet,

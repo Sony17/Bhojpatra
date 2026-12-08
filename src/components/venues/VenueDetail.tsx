@@ -386,9 +386,9 @@ function VenueBooking({
       .then((cfg) => {
         if (active && cfg && typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
           setGatewayOn(true);
-          // Same rule as the catering checkout (PaymentBox): with the gateway
-          // on, the manual UPI ID / QR modes aren't offered.
-          setPayMethod((m) => (m === "UPI" || m === "QR" ? "Razorpay" : m));
+          // Razorpay becomes the default, but the manual UPI ID / QR options
+          // stay on offer beside it (owner's decision, 2026-12-08).
+          setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
         }
         if (active && cfg && typeof cfg.vpa === "string") {
           setMerchant({
@@ -2035,9 +2035,7 @@ function PaymentPanel({
   return (
     <div>
       <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-        {ORDER_PAYMENT_METHODS.filter((m) =>
-          gatewayOn ? m !== "UPI" && m !== "QR" : m !== "Razorpay",
-        ).map((m) => (
+        {ORDER_PAYMENT_METHODS.filter((m) => gatewayOn || m !== "Razorpay").map((m) => (
           <button
             key={m}
             type="button"
