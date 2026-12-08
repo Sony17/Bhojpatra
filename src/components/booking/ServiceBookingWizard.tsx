@@ -814,7 +814,10 @@ export default function ServiceBookingWizard({
             fullWidth
             disabled={Boolean(problem)}
             onClick={() => {
-              toast(t("Proceeding to payment…", "भुगतान की ओर बढ़ रहे हैं…"), { durationMs: TOAST_MS });
+              // Signed out, "pay" shows the login gate — no payment toast over it.
+              if (sessionStatus) {
+                toast(t("Proceeding to payment…", "भुगतान की ओर बढ़ रहे हैं…"), { durationMs: TOAST_MS });
+              }
               goStep("pay");
             }}
           >
