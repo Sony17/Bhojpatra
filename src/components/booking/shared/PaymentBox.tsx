@@ -76,7 +76,11 @@ export default function PaymentBox({
   blocker = "",
   app = false,
   onGateway,
+  manualWithGateway = false,
 }: {
+  /** Keep the manual UPI ID / QR options beside Razorpay even when the
+   *  gateway is live (service bookings, like the venue page). Off by default. */
+  manualWithGateway?: boolean;
   /** Told once the Razorpay gateway is confirmed live, so the page can say so. */
   onGateway?: (live: boolean) => void;
   /** The split checkout's app look: icon chips, radio cards, a full-width
@@ -196,10 +200,10 @@ export default function PaymentBox({
   // lingering UPI/QR selection (the wizards default to "UPI") to Razorpay so
   // the method saved on the order matches how the advance was actually paid.
   useEffect(() => {
-    if (razorpayKeyId && (payMethod === "UPI" || payMethod === "QR")) {
+    if (razorpayKeyId && (payMethod === "UPI" || payMethod === "QR") && !(manualWithGateway && vpa)) {
       setPayMethod("Razorpay");
     }
-  }, [razorpayKeyId, payMethod, setPayMethod]);
+  }, [razorpayKeyId, payMethod, setPayMethod, manualWithGateway, vpa]);
 
   const total = Math.round(grandTotal);
   // A fixed 10% advance confirms the booking; the 90% balance is settled later
@@ -434,6 +438,9 @@ export default function PaymentBox({
   const loading = !settings && !settingsFailed;
   // The manual UPI ID / QR / UTR flow — only against a real, saved UPI ID.
   const manualUpi = !gatewayMode && Boolean(vpa);
+  // Razorpay live AND a saved UPI ID, with the caller asking for both: the
+  // sub-mode row then offers Razorpay beside UPI ID / QR.
+  const bothModes = manualWithGateway && Boolean(razorpayKeyId) && Boolean(vpa);
 
   const optionClass = (on: boolean) =>
     app
@@ -605,13 +612,13 @@ export default function PaymentBox({
         <>
           {/* Sub-mode — pay the advance via a UPI ID or by scanning a QR.
               (Manual flow only; Razorpay's modal offers its own methods.) */}
-          {manualUpi && (
+          {(manualUpi || bothModes) && (
           <div className="mt-4">
             <p className="text-sm font-semibold text-ink">
               {t("Choose how to pay the advance", "एडवांस कैसे दें, चुनें")}
             </p>
-            <div className={app ? "mt-2 grid grid-cols-2 gap-2" : "mt-2 grid gap-3 sm:grid-cols-2"}>
-              {(["UPI", "QR"] as const).map((m) => {
+            <div className={app ? (bothModes ? "mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-3" : "mt-2 grid grid-cols-2 gap-2") : (bothModes ? "mt-2 grid gap-3 sm:grid-cols-3" : "mt-2 grid gap-3 sm:grid-cols-2")}>
+              {(bothModes ? (["Razorpay", "UPI", "QR"] as const) : (["UPI", "QR"] as const)).map((m) => {
                 const active = payMethod === m;
                 return (
                   <button
@@ -623,7 +630,9 @@ export default function PaymentBox({
                   >
                     {optionLead(
                       active,
-                      m === "QR"
+                      m === "Razorpay"
+                        ? CARD_ICON
+                        : m === "QR"
                         ? "M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2h-2v-2Zm4 0h2v2h-2v-2Z"
                         : "M5 4h14v16H5V4Zm4 4h6M9 12h6M9 16h3",
                     )}

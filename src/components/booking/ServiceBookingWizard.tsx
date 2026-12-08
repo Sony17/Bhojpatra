@@ -845,6 +845,7 @@ export default function ServiceBookingWizard({
           }}
         >
           <CheckoutPanel
+            manualWithGateway
             t={t}
             venue={venue}
             setVenue={setVenue}
