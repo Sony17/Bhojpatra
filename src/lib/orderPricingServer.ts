@@ -6,10 +6,16 @@
 import type { VendorTier } from "@/lib/admin/types";
 import {
   assembleMenuCategories,
+  effectiveGstRateOf,
   findVendorById,
   publishedView,
+  sellerDetailsOf,
   toPublicVendorProfile,
+  type LiveVendorRecord,
 } from "@/lib/vendorMenus";
+import { readVendorApplications } from "@/lib/vendorApplications";
+import { essentialsGuestBands } from "@/lib/servicePricing";
+import type { SellerDetails } from "@/lib/sellerDetails";
 import { readServices } from "@/lib/stallOrderPricing";
 import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
 import { createStore } from "@/lib/store";
@@ -20,7 +26,12 @@ import {
   type BookableVenue,
   type VenueRecord,
 } from "@/lib/venues";
-import type { FeastCatalog } from "@/lib/orderPricing";
+import {
+  serviceBandTable,
+  serviceNoticeDays,
+  type FeastCatalog,
+  type ServiceVendorBrief,
+} from "@/lib/orderPricing";
 
 /** The `?caterer=` vendor's own rates per band, exactly as the wizard reads
  *  them from `/api/vendors/[id]` (Silver = `priceFrom`, Gold = `goldRate`). */
@@ -69,4 +80,38 @@ export async function bainaPricesFor(
   return new Map(
     bainaProductsFromVendorBoxes(view.bainaBoxes ?? []).map((p) => [p.id, p.price]),
   );
+}
+
+/** A vendor's own service as the standalone service flow books it — read
+ *  from the customer-visible profile (published view only), priced on the
+ *  admin's Essentials guest bands, with the vendor's effective GST rate (No
+ *  GST until their GSTIN is verified) — plus the live record's calendar for
+ *  the booking POST's slot checks. Null when the vendor isn't public. */
+export async function loadServiceVendor(id: string): Promise<{
+  brief: ServiceVendorBrief;
+  record: LiveVendorRecord;
+  seller?: SellerDetails;
+} | null> {
+  if (!id) return null;
+  const record = await findVendorById(id);
+  const profile = record ? toPublicVendorProfile(record, []) : null;
+  if (!record || !profile) return null;
+  const [services, apps] = await Promise.all([
+    readServices(),
+    readVendorApplications().catch(() => []),
+  ]);
+  const essential = profile.essentialService;
+  const brief: ServiceVendorBrief = {
+    id: profile.id,
+    business: profile.business,
+    city: profile.city,
+    ...(profile.logo || profile.image ? { image: profile.logo || profile.image } : {}),
+    includes: essential?.includes ?? [],
+    table: serviceBandTable(essential, essentialsGuestBands(services)),
+    gstRate: effectiveGstRateOf(apps, record),
+    noticeDays: serviceNoticeDays(profile.leadHours),
+    ...(profile.minPax ? { minPax: profile.minPax } : {}),
+  };
+  const seller = sellerDetailsOf(apps, record);
+  return { brief, record, ...(seller ? { seller } : {}) };
 }

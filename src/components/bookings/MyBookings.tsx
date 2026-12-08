@@ -575,8 +575,10 @@ function ConfirmAction({
  * lands in the ledger. Without the gateway the team collects it instead.
  */
 /** A venue booking — stored `kind`, or (older orders) the venue-owner
- *  referral every venue booking used to carry. */
-function bookingKind(booking: StoredBooking): "venue" | undefined {
+ *  referral every venue booking used to carry — or a vendor's own service
+ *  booked on its own. */
+function bookingKind(booking: StoredBooking): "venue" | "service" | undefined {
+  if (booking.kind === "service" || booking.invoice?.kind === "service") return "service";
   return booking.kind === "venue" || booking.invoice?.kind === "venue" || booking.referrerType === "venue"
     ? "venue"
     : undefined;

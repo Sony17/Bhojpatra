@@ -3,7 +3,8 @@
  * a Baina (sweet box) order is placed with occasion "Baina Box" and stores its
  * box count in `guests` (see BainaBoxOrderPanel), so it bills per box. A venue
  * booking is priced by the spaces hired, not per head — its guest count is
- * only the headcount, so it carries no per-unit line at all.
+ * only the headcount, so it carries no per-unit line at all. A vendor's own
+ * service booked on its own bills per guest.
  */
 export interface OrderUnit {
   /** Singular unit — "plate" / "box" / "booking". */
@@ -16,8 +17,15 @@ export interface OrderUnit {
   perUnit: boolean;
 }
 
-/** What an order sells — stored as `kind` on venue orders (and their invoice). */
-export type OrderKind = "venue";
+/** What an order sells — stored as `kind` on venue orders and on a vendor's
+ *  own service booked on its own (and on their invoices). */
+export type OrderKind = "venue" | "service";
+
+/** How a standalone service order names what was booked ("Utsav Decor crew &
+ *  setup") — the order's `service.name`, invoice package and receipts. */
+export function serviceOrderName(vendorName: string): string {
+  return `${vendorName.trim() || "Vendor"} crew & setup`;
+}
 
 export function isBainaOrder(occasion?: string | null): boolean {
   return /\bbaina\b/i.test(occasion ?? "");
@@ -44,7 +52,16 @@ const VENUE: OrderUnit = {
   perUnit: false,
 };
 
+/** A vendor's service, priced per guest on the guest band. */
+const GUEST: OrderUnit = {
+  unit: { en: "guest", hi: "मेहमान" },
+  per: { en: "Per guest", hi: "प्रति मेहमान" },
+  count: { en: "Guests", hi: "मेहमान" },
+  perUnit: true,
+};
+
 export function orderUnit(occasion?: string | null, kind?: string | null): OrderUnit {
   if (kind === "venue") return VENUE;
+  if (kind === "service") return GUEST;
   return isBainaOrder(occasion) ? BOX : PLATE;
 }

@@ -7,7 +7,10 @@
 //     tier rate), add-on counters, the service package, the venue fee, a
 //     coupon / referral discount and GST at the highest vendor rate,
 //   • a venue booking from the venue's own space prices × units + 18% GST,
-//   • a Baina Box order from the sweet house's published box prices × qty.
+//   • a Baina Box order from the sweet house's published box prices × qty,
+//   • a vendor's own service booked on its own from the vendor's per-guest
+//     price on the admin guest band the head-count falls in + GST at the
+//     vendor's rate.
 // (Single Stall orders have their own module, `stallOrderPricing`, built on the
 // same `computeOrderTotals` ladder.)
 //
@@ -18,12 +21,14 @@
 
 import {
   addOns as addOnCatalog,
+  DEFAULT_VENDOR_LEAD_DAYS,
   packageBasePerPlate,
   packageCategories,
   packages,
   vendorListings,
   type AddOn,
   type MenuCategory,
+  type ServiceGuestTier,
   type ServicePackage,
 } from "@/lib/data";
 import type { VendorTier } from "@/lib/admin/types";
@@ -36,7 +41,14 @@ import {
   type OrderTotals,
   type VendorGstRate,
 } from "@/lib/bookingPricing";
-import { serviceTotal as serviceChargeFor } from "@/lib/servicePricing";
+import {
+  normalizeGuestTiers,
+  serviceTotal as serviceChargeFor,
+} from "@/lib/servicePricing";
+import {
+  VENDOR_ESSENTIAL_SERVICE_ID,
+  vendorEssentialPackage,
+} from "@/lib/vendorListingRules";
 import {
   venueGuestRange,
   venueQuote,
@@ -431,4 +443,160 @@ export function priceBainaLines(
     total += price * qty;
   }
   return { ok: true, total };
+}
+
+/* ── Vendor service, booked on its own ────────────────────────────────── */
+//
+// A vendor's own Event Essentials (crew, setup, décor, tent & rentals…) as an
+// order of its own — no stall or feast beside it. Priced ONLY from a guest
+// band: the vendor's own per-guest price for each admin Essentials band
+// (`essentialService.guestTiers`), or — when they set one rate for every
+// band — that rate on each of the admin's bands. A head-count no band covers
+// can't be booked online (the customer is offered the enquiry instead); it is
+// never priced as `priceMin × guests` nor rounded to a neighbouring band.
+// GST is ONE line on the whole bill at the vendor's own rate.
+
+/** `kind` stored on a standalone service order (see `orderUnit`). */
+export const SERVICE_ORDER_KIND = "service";
+
+/** What the service flow billed: which vendor, and which of their services. */
+export interface ServicePricingClaim {
+  vendorId: string;
+  /** Always `VENDOR_ESSENTIAL_SERVICE_ID` today — the vendor's own Event
+   *  Essentials. Kept explicit so a second service type can't be confused
+   *  with it later. */
+  serviceId: string;
+}
+
+export function parseServicePricingClaim(raw: unknown): ServicePricingClaim | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const vendorId = typeof r.vendorId === "string" ? r.vendorId.trim() : "";
+  const serviceId = typeof r.serviceId === "string" ? r.serviceId.trim() : "";
+  if (!vendorId || serviceId !== VENDOR_ESSENTIAL_SERVICE_ID) return null;
+  return { vendorId, serviceId };
+}
+
+/** A guest band (the admin's Essentials bands — prices aside). */
+export type GuestBand = Pick<ServiceGuestTier, "minGuests" | "maxGuests">;
+
+/**
+ * The bands a vendor's service books on, each with the vendor's per-guest
+ * price — or [] when the service can't be booked at a fixed price at all (no
+ * offer, "Rate on request", ₹0, nothing included).
+ *
+ *  • The vendor priced the admin bands themselves → those rows (₹0 dropped).
+ *  • One rate for every head-count → that rate on each admin band.
+ *  • No admin bands configured either → one open band from the platform
+ *    minimum, at that rate.
+ */
+export function serviceBandTable(
+  essential: Parameters<typeof vendorEssentialPackage>[1],
+  adminBands: readonly GuestBand[],
+): ServiceGuestTier[] {
+  if (!vendorEssentialPackage("", essential) || !essential) return [];
+  const own = (essential.guestTiers ?? []).filter((t) => t.price > 0);
+  if (own.length) return normalizeGuestTiers(own);
+  const rate = Math.round(essential.perGuest);
+  if (adminBands.length) {
+    return normalizeGuestTiers(adminBands.map((b) => ({ ...b, price: rate })));
+  }
+  return [{ minGuests: MIN_GUESTS, maxGuests: null, price: rate }];
+}
+
+/** The band that covers `guests` exactly — never a neighbouring one. */
+export function serviceBandFor(
+  table: readonly ServiceGuestTier[],
+  guests: number,
+): ServiceGuestTier | undefined {
+  if (!Number.isInteger(guests) || guests < 1) return undefined;
+  return table.find(
+    (t) => t.price > 0 && guests >= t.minGuests && (t.maxGuests === null || guests <= t.maxGuests),
+  );
+}
+
+/** The head-count range the table spans, `[min, max]` (gaps aside). */
+export function serviceGuestBounds(
+  table: readonly ServiceGuestTier[],
+): [number, number] | null {
+  if (!table.length) return null;
+  const min = Math.min(...table.map((t) => t.minGuests));
+  const max = table.some((t) => t.maxGuests === null)
+    ? MAX_GUESTS
+    : Math.max(...table.map((t) => t.maxGuests ?? 0));
+  return [Math.max(1, min), Math.min(MAX_GUESTS, max)];
+}
+
+/** Days of notice a vendor's service needs: their own lead time (hours,
+ *  rounded up to whole days), else the platform's default vendor lead. */
+export function serviceNoticeDays(leadHours: number | undefined): number {
+  const h = Number(leadHours);
+  return Number.isFinite(h) && h > 0 ? Math.ceil(h / 24) : DEFAULT_VENDOR_LEAD_DAYS;
+}
+
+export interface ServiceQuote extends OrderTotals {
+  /** The band the head-count falls in, and its per-guest price. */
+  band: ServiceGuestTier;
+  perGuest: number;
+  /** Per-guest price × guests, before GST. */
+  serviceTotal: number;
+  gstRate: VendorGstRate;
+}
+
+/** A standalone service order's bill — null when no band covers `guests`. */
+export function quoteService(input: {
+  table: readonly ServiceGuestTier[];
+  guests: number;
+  gstRate: VendorGstRate;
+}): ServiceQuote | null {
+  const band = serviceBandFor(input.table, input.guests);
+  if (!band) return null;
+  // Priced through lib/servicePricing like every Essentials package — the
+  // covering band's per-guest rate × guests.
+  const total = serviceChargeFor(
+    { guestTiers: [band], priceMin: band.price, perPlate: true },
+    input.guests,
+  );
+  const totals = computeOrderTotals({
+    subtotal: 0,
+    addOnsTotal: 0,
+    venueFee: 0,
+    serviceTotal: total,
+    foodGstRate: input.gstRate,
+  });
+  return { ...totals, band, perGuest: band.price, serviceTotal: total, gstRate: input.gstRate };
+}
+
+/** Everything the service flow (and the server) prices a vendor's service
+ *  from — serialisable, so the page loads it once on the server. */
+export interface ServiceVendorBrief {
+  id: string;
+  business: string;
+  city: string;
+  image?: string;
+  /** What the crew / setup includes, as the vendor listed it. */
+  includes: string[];
+  /** Bookable bands with the vendor's per-guest price ([] = not bookable). */
+  table: ServiceGuestTier[];
+  gstRate: VendorGstRate;
+  noticeDays: number;
+  /** The vendor's own minimum head-count, when set. */
+  minPax?: number;
+}
+
+export type ServicePricingResult =
+  | { ok: true; quote: ServiceQuote }
+  | { ok: false; code: "UNAVAILABLE" | "GUEST_RANGE" | "MIN_GUESTS"; bounds: [number, number] | null };
+
+/** Price a service claim against the server's own copy of the vendor. */
+export function priceServiceClaim(
+  vendor: Pick<ServiceVendorBrief, "table" | "gstRate" | "minPax">,
+  guests: number,
+): ServicePricingResult {
+  const bounds = serviceGuestBounds(vendor.table);
+  if (!bounds) return { ok: false, code: "UNAVAILABLE", bounds };
+  const quote = quoteService({ table: vendor.table, guests, gstRate: vendor.gstRate });
+  if (!quote) return { ok: false, code: "GUEST_RANGE", bounds };
+  if (vendor.minPax && guests < vendor.minPax) return { ok: false, code: "MIN_GUESTS", bounds };
+  return { ok: true, quote };
 }

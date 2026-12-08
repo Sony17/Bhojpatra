@@ -44,22 +44,27 @@ import {
   isFixedTier,
   packageGuestRange,
   parseFeastPricingClaim,
+  parseServicePricingClaim,
   parseVenuePricingClaim,
   priceBainaLines,
   priceFeastClaim,
+  priceServiceClaim,
   priceVenueClaim,
   venueGuestBounds,
   PRICE_CHANGED_MESSAGE,
+  SERVICE_ORDER_KIND,
 } from "@/lib/orderPricing";
 import {
   bainaPricesFor,
   loadFeastCatalog,
+  loadServiceVendor,
   resolveBookableVenue,
 } from "@/lib/orderPricingServer";
 import { assembleMenuCategories } from "@/lib/vendorMenus";
 import { packages } from "@/lib/data";
 import { cleanBlockedDates } from "@/lib/vendorAvailability";
 import { formatCutoff, stallNoticeProblem } from "@/lib/stallNotice";
+import { serviceOrderName } from "@/lib/orderUnit";
 
 // Orders are written at confirm time to Postgres (Neon) so they show up in the
 // admin booking console — never prerender or cache this.
@@ -157,10 +162,11 @@ export interface StoredOrder {
    *  owner never shows as "Referred by" on, or earns a referral %, from
    *  bookings of their own venue. */
   venueOwnerCode?: string;
-  /** "venue" for a venue booking (see `orderUnit`). */
-  kind?: "venue";
+  /** "venue" for a venue booking, "service" for a vendor's own service
+   *  booked on its own (see `orderUnit`). Absent on food orders. */
+  kind?: "venue" | "service";
   /** The package the order was placed on (silver / gold / platinum / custom),
-   *  as the server classified it. Absent on venue and legacy orders. */
+   *  as the server classified it. Absent on venue, service and legacy orders. */
   packageId?: string;
 }
 
@@ -370,9 +376,11 @@ export async function POST(request: Request) {
   const isStall = packageId === "custom" && !isBainaBox;
   const isFeast = isFixedTier(packageId);
   const isVenue = kind === "venue" && packageId === undefined;
+  // A vendor's own service (crew, setup, décor…) booked on its own.
+  const isService = kind === SERVICE_ORDER_KIND && packageId === undefined;
   // Every order must be one the server knows how to price — anything else is a
   // request we can't stand behind.
-  if (!isBainaBox && !isStall && !isFeast && !isVenue) {
+  if (!isBainaBox && !isStall && !isFeast && !isVenue && !isService) {
     return Response.json({ error: "Please pick a package." }, { status: 400 });
   }
 
@@ -395,7 +403,7 @@ export async function POST(request: Request) {
   // Single-Stall / Custom (and any unknown package) re-derive it from the
   // vendors actually on the order. A missing ISO date skips the check for
   // legacy clients — but a Single Stall order must carry one.
-  if (isStall && !iso) {
+  if ((isStall || isService) && !iso) {
     return Response.json({ error: "Please pick an event date." }, { status: 400 });
   }
   if (isStall && !(typeof mealTime === "string" && mealTime.trim())) {
@@ -404,7 +412,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (iso && !isBainaBox) {
+  // (A service order's notice is the vendor's own — see `checkServiceOrder`.)
+  if (iso && !isBainaBox && !isService) {
     const fixedLead =
       typeof packageId === "string" ? packageLeadDays[packageId] : undefined;
     // A stall vendor who set their own Single Stall notice (Vendor Portal →
@@ -560,6 +569,24 @@ export async function POST(request: Request) {
     serverTotal = result;
   }
 
+  // The service order's server-side facts: what it's for and whose it is —
+  // never the client's labels.
+  let serviceOrder: Awaited<ReturnType<typeof checkServiceOrder>> | null = null;
+  if (isService) {
+    const result = await checkServiceOrder({
+      id,
+      pricing,
+      guestCount,
+      amount: amt,
+      iso,
+      mealTime: typeof mealTime === "string" ? mealTime.trim() : "",
+      vendorIds,
+    });
+    if (result instanceof Response) return result;
+    serviceOrder = result;
+    serverTotal = result.total;
+  }
+
   if (isStall) {
     const result = await checkStallOrder({
       id,
@@ -655,7 +682,11 @@ export async function POST(request: Request) {
     guests: guestCount,
     // Craft-my-plate split — kept only as a consistent pair (see above).
     ...(dietSplit ?? {}),
-    vendor: typeof vendor === "string" ? vendor : "Bhojpatra",
+    vendor: serviceOrder
+      ? serviceOrder.vendor.name
+      : typeof vendor === "string"
+        ? vendor
+        : "Bhojpatra",
     city: typeof city === "string" ? city : "—",
     ...(typeof venue === "string" && venue.trim()
       ? { venue: venue.trim() }
@@ -689,11 +720,20 @@ export async function POST(request: Request) {
     ...(invoice && typeof invoice === "object"
       ? { invoice: { ...(invoice as InvoiceData), paid } }
       : {}),
-    ...(Array.isArray(vendors) ? { vendors: vendors as BookedVendor[] } : {}),
-    ...(isServiceSelection(service) ? { service } : {}),
+    ...(serviceOrder
+      ? { vendors: [serviceOrder.vendor] }
+      : Array.isArray(vendors)
+        ? { vendors: vendors as BookedVendor[] }
+        : {}),
+    ...(serviceOrder
+      ? { service: serviceOrder.service }
+      : isServiceSelection(service)
+        ? { service }
+        : {}),
     ...(venueOwnerCode ? { venueOwnerCode } : {}),
     // Descriptive only (how the order reads in My Bookings) — never priced on.
     ...(kind === "venue" ? { kind: "venue" as const } : {}),
+    ...(isService ? { kind: SERVICE_ORDER_KIND } : {}),
     ...(typeof packageId === "string" && !isVenue ? { packageId } : {}),
   };
 
@@ -1158,4 +1198,128 @@ async function checkVenueOrder(req: {
   return amountMatches(req.amount, result.total)
     ? result.total
     : priceChanged(`venue ${req.amount} vs ${result.total}`);
+}
+
+/**
+ * Every rule a standalone service order must pass: the claim names the vendor
+ * on the order and their own Event Essentials; the vendor is public and
+ * prices the head-count's guest band (else GUEST_RANGE — the customer is
+ * offered the enquiry instead) and meets their minimum; the date respects
+ * their notice, isn't a day they switched off, and their slot is free (the
+ * same one-event-per-meal-slot rule as a Single Stall); and the claimed total
+ * re-prices. Returns the rejection, or the server's total and the vendor /
+ * service as the order stores them.
+ */
+async function checkServiceOrder(req: {
+  id: string;
+  pricing: unknown;
+  guestCount: number;
+  amount: number;
+  iso: string;
+  mealTime: string;
+  vendorIds: string[];
+}): Promise<
+  | Response
+  | {
+      total: number;
+      vendor: BookedVendor;
+      service: { id: string; name: string; price: number };
+    }
+> {
+  const claim = parseServicePricingClaim(req.pricing);
+  if (!claim || (req.vendorIds.length > 0 && req.vendorIds[0] !== claim.vendorId)) {
+    return Response.json(
+      { error: "Missing order details. Please refresh and try again." },
+      { status: 400 },
+    );
+  }
+  let loaded: Awaited<ReturnType<typeof loadServiceVendor>>;
+  try {
+    loaded = await loadServiceVendor(claim.vendorId);
+  } catch (err) {
+    console.error("Failed to load vendor to price a service", err);
+    return Response.json(
+      { error: "Couldn't verify the order total. Please try again." },
+      { status: 500 },
+    );
+  }
+  if (!loaded || loaded.brief.table.length === 0) {
+    return Response.json(
+      { error: "This service isn't available to book online right now. Please send an enquiry instead." },
+      { status: 400 },
+    );
+  }
+  const { brief, record } = loaded;
+  const priced = priceServiceClaim(brief, req.guestCount);
+  if (!priced.ok) {
+    if (priced.code === "MIN_GUESTS") {
+      return Response.json(
+        {
+          error: `${brief.business} takes bookings of at least ${brief.minPax} guests. Please raise the guest count.`,
+          code: "MIN_GUESTS",
+        },
+        { status: 400 },
+      );
+    }
+    return Response.json(
+      {
+        error: `${brief.business} hasn't priced this service for ${req.guestCount.toLocaleString("en-IN")} guests. Please change the guest count, or send an enquiry instead.`,
+        code: "GUEST_RANGE",
+      },
+      { status: 400 },
+    );
+  }
+
+  const days = daysUntilIST(req.iso);
+  if (days !== null && days < brief.noticeDays) {
+    return Response.json(
+      {
+        error: `${brief.business} needs at least ${brief.noticeDays} day${brief.noticeDays === 1 ? "" : "s"}' notice. Please pick a later date.`,
+        code: "LEAD_TIME",
+      },
+      { status: 400 },
+    );
+  }
+  if (cleanBlockedDates(record.blockedDates, "").includes(req.iso)) {
+    return Response.json(
+      {
+        error: `${brief.business} isn't taking bookings on this date. Please pick another date.`,
+        code: "SLOT_TAKEN",
+      },
+      { status: 409 },
+    );
+  }
+  const conflict = slotConflict(await store.listWithItem("vendors", "id", brief.id), {
+    id: req.id,
+    vendorId: brief.id,
+    eventDateISO: req.iso,
+    mealTime: req.mealTime,
+    maxEventsPerDay: record.maxEventsPerDay,
+  });
+  if (conflict) {
+    return Response.json(
+      {
+        error:
+          conflict === "slot"
+            ? `${brief.business} is already booked for ${req.mealTime ? req.mealTime.toLowerCase() : "that day"} on this date. Please pick another date or time.`
+            : `${brief.business} is fully booked on this date. Please pick another date.`,
+        code: "SLOT_TAKEN",
+      },
+      { status: 409 },
+    );
+  }
+
+  const total = Math.round(priced.quote.grandTotal);
+  if (!amountMatches(req.amount, total)) {
+    return priceChanged(`service ${req.amount} vs ${total}`);
+  }
+  return {
+    total,
+    vendor: { id: brief.id, name: brief.business },
+    service: {
+      id: claim.serviceId,
+      name: serviceOrderName(brief.business),
+      price: Math.round(priced.quote.serviceTotal),
+    },
+  };
 }
