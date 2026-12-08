@@ -18,6 +18,7 @@ import {
   WhyHow,
 } from "@/components/landing/LandingKit";
 import { cities, type VendorListing } from "@/lib/data";
+import { BAINA_MIN_BOXES } from "@/lib/bookingPricing";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 
 /**
@@ -171,7 +172,8 @@ export default function BainaLanding({ sweetHouses }: { sweetHouses: VendorListi
                 label: "Boxes Needed",
                 icon: "box",
                 kind: "select",
-                options: ["Up to 25", "25 – 100", "100 – 500", "500+"].map((o) => ({ label: o })),
+                // Orders start at BAINA_MIN_BOXES (25) — no band below it.
+                options: [`${BAINA_MIN_BOXES} – 50`, "51 – 100", "101 – 250", "251+"].map((o) => ({ label: o })),
               },
               {
                 key: "budget",
