@@ -242,23 +242,31 @@ test("storefront: Book Feast pre-picks this caterer", () => {
   assert.match(cta.href, /^\/book\?caterer=VEN-1&/);
 });
 
-test("storefront: Book Essentials books THIS vendor's crew, or asks them for a quote", () => {
+test("storefront: Book Essentials books THIS vendor's crew on its own, or asks them for a quote", () => {
   const priced = profile({
     serviceCategories: [{ id: "single-stall" }, { id: "essential" }],
     essentialService: { perGuest: 60, includes: ["Stewards"] },
   });
+  // Priced per guest → the standalone service booking, stall or no stall.
   const withStall = profileBookOptions(priced, { fromPerPlate: 170 });
   const svc = withStall.find((o) => o.kind === "service");
   assert.ok(svc);
-  assert.match(svc.href, /^\/book\/stall\?vendor=VEN-1.*&service=vendor-essential$/);
+  assert.match(svc.href, /^\/book\/service\?vendor=VEN-1/);
+  const pricedCrewOnly = profile({
+    serviceCategories: [{ id: "essential" }],
+    essentialService: { perGuest: 60, includes: ["Stewards"] },
+  });
+  const booked = profileCta(pricedCrewOnly, null);
+  assert.equal(booked.kind, "service");
+  assert.match(booked.href, /^\/book\/service\?vendor=VEN-1/);
 
-  // No stall (or on request) → a quote request naming the vendor, never the
-  // generic platform packages.
+  // On request → a quote request naming the vendor, never the generic
+  // platform packages.
   const crewOnly = profile({
     serviceCategories: [{ id: "essential" }],
     essentialService: { perGuest: 0, includes: ["Stewards"], onRequest: true },
   });
   const cta = profileCta(crewOnly, null);
-  assert.equal(cta.kind, "service");
+  assert.equal(cta.kind, "enquire");
   assert.match(cta.href, /^\/contact\?topic=essentials&item=Awadh%20Kitchen/);
 });

@@ -25,9 +25,17 @@ import { DISH_PLACEHOLDER, photoNeedsUnoptimized } from "@/lib/photoLinks";
 import { addOns } from "@/lib/data";
 import { inr } from "@/lib/money";
 import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
-import { ctaLabel, profileBookOptions, profileCta, type BookableStall } from "@/lib/vendorStorefront";
+import {
+  ctaLabel,
+  profileBookOptions,
+  profileCta,
+  serviceEnquiryHref,
+  serviceIsBookable,
+  vendorServiceHref,
+  type BookableStall,
+} from "@/lib/vendorStorefront";
 import BookServiceSheet from "@/components/vendors/BookServiceSheet";
-import { DietMark, WishlistButton } from "@/components/ui";
+import { Button, DietMark, WishlistButton } from "@/components/ui";
 import BainaBoxOrderPanel from "@/components/vendors/BainaBoxOrderPanel";
 import ReviewCard from "@/components/vendors/ReviewCard";
 import { useVendorReviews } from "@/components/vendors/useVendorReviews";
@@ -445,6 +453,21 @@ export default function VendorStorefront({
             </li>
           ))}
         </ul>
+        {/* Booked on its own (priced per guest band) — or, unpriced, the
+            enquiry naming this vendor. "Ask a question" stays either way. */}
+        <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {serviceIsBookable(profile) ? (
+            <Button href={vendorServiceHref(profile)} size="sm">
+              {t("Book this service", "यह सेवा बुक करें")} →
+            </Button>
+          ) : null}
+          <Link
+            href={serviceEnquiryHref(profile.id, profile.business)}
+            className="text-sm font-semibold text-maroon underline-offset-2 hover:underline"
+          >
+            {t("Ask a question", "सवाल पूछें")}
+          </Link>
+        </div>
         </div>
       </div>
     ) : empty(t("No event services from this caterer.", "इस कैटरर की कोई इवेंट सेवा नहीं।")),

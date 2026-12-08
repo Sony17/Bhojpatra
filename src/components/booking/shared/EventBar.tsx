@@ -169,6 +169,8 @@ export default function EventBar({
   dense = false,
   mini = false,
   focusRequest = null,
+  showFood = true,
+  mealLabel: mealFieldLabel,
 }: {
   lang: Lang;
   t: (en: string, hi: string) => string;
@@ -253,6 +255,12 @@ export default function EventBar({
   /** Bump `nonce` to expand the brief, scroll `field` into view and open its
    *  picker — how a tapped blocker takes the guest straight to the fix. */
   focusRequest?: { field: EventField; nonce: number } | null;
+  /** Ask for the food preference. Off for a booking with no food on it (a
+   *  vendor's service booked on its own). */
+  showFood?: boolean;
+  /** The meal-period field's label, already translated — "Meal" by default;
+   *  a service booking calls it the event's session. */
+  mealLabel?: string;
 }) {
   // Trigger styling for the themed dropdowns — matches the other field boxes
   // (bordered, cream, shadowed) so the select reads as one of the inputs.
@@ -396,7 +404,7 @@ export default function EventBar({
   // "Both" alone says little — carry the actual plate mix into the summary.
   const splitText =
     foodPreference === PREF_BOTH ? splitSummary(nonVegGuests, guests, t) : "";
-  const foodName = foodObj
+  const foodName = foodObj && showFood
     ? (lang === "hi" ? foodObj.nameHi : foodObj.value) +
       (splitText ? ` (${splitText})` : "")
     : "";
@@ -757,7 +765,7 @@ export default function EventBar({
             invoice ("Serving time") and admin/My-Bookings via `servingTimeLabel`. */}
         <div className="block min-w-0" data-event-field="meal">
           <span className={labelRowClass}>
-            <span className={labelClass}>{t("Meal", "भोजन")}</span>
+            <span className={labelClass}>{mealFieldLabel ?? t("Meal", "भोजन")}</span>
           </span>
           <ThemedSelect
             value={mealTime}
@@ -813,6 +821,7 @@ export default function EventBar({
 
         {/* Food preference — Pure Veg / Non-veg / Both. Optional; rides onto the
             order, invoice ("Food preference") and admin / My-Bookings. */}
+        {showFood && (
         <div className="block min-w-0">
           <span className={labelRowClass}>
             <span className={labelClass}>{t("Food", "खाना")}</span>
@@ -830,6 +839,7 @@ export default function EventBar({
             }))}
           />
         </div>
+        )}
     </div>
   );
 

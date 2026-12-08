@@ -25,7 +25,7 @@ import {
   type VendorListing,
 } from "@/lib/data";
 import { isStallTypeId } from "@/lib/stallTypes";
-import { VENDOR_ESSENTIAL_SERVICE_ID, vendorEssentialPackage } from "@/lib/vendorListingRules";
+import { vendorEssentialPackage } from "@/lib/vendorListingRules";
 
 /** A vendor-name slug ("Awadhi Royal Caterers" → "awadhi-royal-caterers"). */
 function slugify(name: string): string {
@@ -293,7 +293,8 @@ export type ListingCta =
   /** A full-catering caterer with no stall — the feast wizard, which rosters
    *  them course by course. */
   | { kind: "feast"; href: string }
-  /** An Essential Service (crew & setup) offer — the service packages page. */
+  /** A vendor's own Essential Service (crew & setup), booked on its own in
+   *  the service flow (`/book/service`). */
   | { kind: "service"; href: string }
   /** Nothing bookable online (decor, …) — talk to the team. */
   | { kind: "enquire"; href: string };
@@ -301,12 +302,19 @@ export type ListingCta =
 export const ENQUIRY_HREF = "/contact";
 export const SERVICE_HREF = "/service-packages";
 
-/** A vendor's own Essential Service can't be checked out on its own yet (it
- *  only rides along a stall order), so its CTA opens a contact enquiry that
- *  names the vendor — recorded in Admin → Enquiries for the team to book. */
+/** A vendor's own Essential Service with no fixed per-guest price ("Rate on
+ *  request") can't be checked out, so its CTA opens a contact enquiry that
+ *  names the vendor — recorded in Admin → Enquiries for the team to book. The
+ *  service flow's "Ask a question" link is the same enquiry. */
 export function serviceEnquiryHref(vendorId: string, vendorName?: string): string {
   const item = `${vendorName ? `${vendorName} — ` : ""}crew & setup`;
   return `${ENQUIRY_HREF}?topic=essentials&item=${encodeURIComponent(item)}&vendor=${encodeURIComponent(vendorId)}`;
+}
+
+/** `/book/service?vendor=…&city=…` — book a vendor's own service on its own. */
+export function serviceBookHref({ vendorId, city }: { vendorId: string; city?: string }): string {
+  const sp = new URLSearchParams({ vendor: vendorId, ...cityParams(city) });
+  return `/book/service?${sp.toString()}`;
 }
 
 /**
@@ -330,6 +338,10 @@ export function storefrontCta(input: {
   counter?: string;
   /** A live caterer: a feast CTA pre-picks them (`?caterer=`). */
   caterer?: boolean;
+  /** The vendor's own service has a fixed per-guest price, so it can be
+   *  booked on its own; otherwise an Essentials-only vendor gets an enquiry
+   *  naming them. */
+  serviceBookable?: boolean;
 }): ListingCta {
   const { categories: cats, stall } = input;
   if (cats.includes("single-stall") && stall !== null) {
@@ -353,9 +365,18 @@ export function storefrontCta(input: {
     return { kind: "feast", href: `/book${qs ? `?${qs}` : ""}` };
   }
   if (cats.includes("essential")) {
-    return { kind: "service", href: serviceEnquiryHref(input.id, input.name) };
+    return input.serviceBookable
+      ? { kind: "service", href: serviceBookHref({ vendorId: input.id, city: input.city }) }
+      : { kind: "enquire", href: serviceEnquiryHref(input.id, input.name) };
   }
   return { kind: "enquire", href: ENQUIRY_HREF };
+}
+
+/** A catalog listing's own service is bookable on its own: a live vendor
+ *  quoting a per-guest crew rate (`serviceFrom`). The service flow still
+ *  checks the guest band and falls back to the enquiry. */
+function listingServiceBookable(listing: VendorListing): boolean {
+  return !listing.sample && (listing.serviceFrom ?? 0) > 0;
 }
 
 /** A catalog listing's CTA. `opts.bainaHref` (the Baina Box lens) wins
@@ -376,6 +397,7 @@ export function listingCta(
     ...(listing.sample ? {} : { bainaHref: `/vendors/${listing.id}#baina-order` }),
     counter: opts.counter,
     caterer: !listing.sample,
+    serviceBookable: listingServiceBookable(listing),
   });
 }
 
@@ -419,7 +441,12 @@ export function listingBookOptions(
     out.push({ kind: "baina", href: `/vendors/${listing.id}#baina-order` });
   }
   if (cats.includes("essential")) {
-    out.push({ kind: "service", href: serviceEnquiryHref(listing.id, listing.name) });
+    out.push({
+      kind: "service",
+      href: listingServiceBookable(listing)
+        ? serviceBookHref({ vendorId: listing.id, city: listing.city })
+        : serviceEnquiryHref(listing.id, listing.name),
+    });
   }
   return out;
 }
@@ -437,7 +464,7 @@ export function ctaLabel(
     case "feast":
       return t("Plan feast", "भोज प्लान करें");
     case "service":
-      return t("Request booking", "बुकिंग का अनुरोध");
+      return t("Book this service", "यह सेवा बुक करें");
     default:
       return t("Enquire", "पूछताछ");
   }
@@ -494,6 +521,7 @@ export function profileCta(
   const hasBoxes = profile.bainaBoxes.length > 0;
   const cta = storefrontCta({
     id: profile.id,
+    name: profile.business,
     city: profile.city,
     categories: declared.length
       ? declared
@@ -504,10 +532,10 @@ export function profileCta(
         ],
     stall,
     bainaHref: hasBoxes ? bainaHref : undefined,
+    serviceBookable: serviceIsBookable(profile),
   });
   // On the vendor's own page, a feast or crew booking is with THIS vendor.
   if (cta.kind === "feast") return { ...cta, href: catererFeastHref(profile) };
-  if (cta.kind === "service") return { ...cta, href: vendorServiceHref(profile, stall) };
   return cta;
 }
 
@@ -556,22 +584,26 @@ export function profileBookOptions(
   if (cats.includes("full-catering")) out.push({ kind: "feast", href: feastHref });
   if (cats.includes("live-stall")) out.push({ kind: "live", href: feastHref });
   if (cats.includes("baina-box") && hasBoxes) out.push({ kind: "baina", href: bainaHref });
-  if (cats.includes("essential")) out.push({ kind: "service", href: vendorServiceHref(profile, stall) });
+  if (cats.includes("essential")) out.push({ kind: "service", href: vendorServiceHref(profile) });
   return out;
 }
 
-/** Where "Book Essentials" on a vendor's own page goes: their crew package in
- *  the Single Stall wizard when they sell a stall and price the crew per guest
- *  (it's offered beside the stall, re-priced from their record); otherwise a
- *  quote request naming them — never the generic platform packages, which
- *  would book someone else's crew. */
+/** The vendor's own service can be booked at a fixed per-guest price. */
+export function serviceIsBookable(profile: { business?: string; essentialService: unknown }): boolean {
+  const e = profile.essentialService as Parameters<typeof vendorEssentialPackage>[1];
+  return Boolean(vendorEssentialPackage(profile.business ?? "", e));
+}
+
+/** Where "Book this service" on a vendor's own page goes: the service flow,
+ *  booking their crew on its own (priced on the guest band, re-priced by the
+ *  server), when they price it per guest; otherwise a quote request naming
+ *  them — never the generic platform packages, which would book someone
+ *  else's crew. (Their crew is still offered beside their stall in the
+ *  Single Stall wizard.) */
 export function vendorServiceHref(
   profile: { id: string; city: string; business?: string; essentialService: unknown },
-  stall: { fromPerPlate: number } | null,
 ): string {
-  const e = profile.essentialService as Parameters<typeof vendorEssentialPackage>[1];
-  if (stall && vendorEssentialPackage(profile.business ?? "", e)) {
-    return `${stallBookHref({ vendorId: profile.id, city: profile.city })}&service=${VENDOR_ESSENTIAL_SERVICE_ID}`;
-  }
-  return serviceEnquiryHref(profile.id, profile.business);
+  return serviceIsBookable(profile)
+    ? serviceBookHref({ vendorId: profile.id, city: profile.city })
+    : serviceEnquiryHref(profile.id, profile.business);
 }
