@@ -11,7 +11,7 @@ import { useSessionStatus } from "@/lib/session";
 import { Button, Input, QuantitySelector } from "@/components/ui";
 import { DEFAULT_VENDOR_LEAD_DAYS } from "@/lib/data";
 import type { BainaOrderVendor } from "@/lib/bainaBoxData";
-import { bookingRef } from "@/lib/bookingPricing";
+import { BAINA_MIN_BOXES, bookingRef } from "@/lib/bookingPricing";
 import SellerDetailsCard from "@/components/booking/shared/SellerDetails";
 import { getBookingSalt, rotateBookingSalt } from "@/lib/bookingSalt";
 import { RazorpayCheckoutError, startRazorpayCheckout } from "@/lib/razorpayCheckout";
@@ -55,8 +55,8 @@ function lineLabel(l: { name: string; unit: string }): string {
 /**
  * The Baina Box order flow — pick boxes with a quantity stepper, choose a
  * delivery date and confirm. Unlike the feast wizard (per-plate catering with a
- * guest minimum), boxes are ordered per box at the card price, so a gifting
- * order of a few boxes is finally possible. Confirmed orders post to
+ * guest minimum), boxes are ordered per box at the card price, with a
+ * minimum of BAINA_MIN_BOXES boxes across the basket (server enforces it too). Confirmed orders post to
  * /api/bookings ("Bhojpatra connects you" — nothing collected online; our team
  * calls to arrange payment & delivery), so they land in My Bookings, the admin
  * console and the confirmation emails like any other booking.
@@ -160,6 +160,15 @@ export default function BainaBoxOrderPanel({
     setError("");
     if (totalBoxes === 0) {
       setError(t("Add at least one box above.", "ऊपर कम से कम एक डिब्बा जोड़ें।"));
+      return;
+    }
+    if (totalBoxes < BAINA_MIN_BOXES) {
+      setError(
+        t(
+          `Baina Box orders start at ${BAINA_MIN_BOXES} boxes — add ${BAINA_MIN_BOXES - totalBoxes} more.`,
+          `बैना बॉक्स ऑर्डर कम से कम ${BAINA_MIN_BOXES} डिब्बों का है — ${BAINA_MIN_BOXES - totalBoxes} और जोड़ें।`,
+        ),
+      );
       return;
     }
     if (!dateIso) {
@@ -605,8 +614,8 @@ export default function BainaBoxOrderPanel({
         {totalBoxes === 0 ? (
           <p className="rounded-card border border-cream-3 bg-cream/30 px-4 py-3 text-center text-sm text-ink-soft">
             {t(
-              "Add boxes above to start your order.",
-              "ऑर्डर शुरू करने के लिए ऊपर डिब्बे जोड़ें।",
+              `Add boxes above to start your order (minimum ${BAINA_MIN_BOXES} boxes).`,
+              `ऑर्डर शुरू करने के लिए ऊपर डिब्बे जोड़ें (कम से कम ${BAINA_MIN_BOXES} डिब्बे)।`,
             )}
           </p>
         ) : (
@@ -642,6 +651,14 @@ export default function BainaBoxOrderPanel({
                   </span>
                 </li>
               </ul>
+              {totalBoxes < BAINA_MIN_BOXES && (
+                <p className="mt-1 text-sm text-maroon">
+                  {t(
+                    `Minimum order is ${BAINA_MIN_BOXES} boxes — add ${BAINA_MIN_BOXES - totalBoxes} more.`,
+                    `न्यूनतम ऑर्डर ${BAINA_MIN_BOXES} डिब्बे — ${BAINA_MIN_BOXES - totalBoxes} और जोड़ें।`,
+                  )}
+                </p>
+              )}
 
               {session === null ? (
                 // Signed out — the same inline gate the booking wizard uses;

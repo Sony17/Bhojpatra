@@ -13,10 +13,13 @@
  *  how the two flows start quoting different totals for the same basket.
  */
 
-export const MIN_GUESTS = 50;
+export const MIN_GUESTS = 10;
 /** Single Stall's platform minimum, kept separate from the feast one; a
  *  vendor's own stall terms can still raise it (`vendorMinGuests`). */
-export const STALL_MIN_GUESTS = 50;
+export const STALL_MIN_GUESTS = 10;
+/** Baina Box orders are counted in boxes, not guests — the smallest order a
+ *  sweet house takes, across all box sizes in the basket. */
+export const BAINA_MIN_BOXES = 25;
 export const MAX_GUESTS = 50_000;
 
 /** The GST a vendor charges on their food, in percent — picked at onboarding.

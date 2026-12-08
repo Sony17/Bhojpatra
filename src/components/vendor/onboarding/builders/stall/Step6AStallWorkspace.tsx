@@ -122,7 +122,7 @@ export default function Step6AStallWorkspace({
 
   const current = selected.includes(activeCat) ? activeCat : selected[0] || "";
   const pricingMap = stallConfig.categoryPricing || {};
-  const pricing = pricingMap[current] || { fixedPerPlate: 0, minPaxGuarantee: 50 };
+  const pricing = pricingMap[current] || { fixedPerPlate: 0, minPaxGuarantee: 10 };
   const dishes = current ? stallDishes(stallConfig, menu, current) : [];
   const currentName = current ? stallCategoryName(current) : "";
 
@@ -153,7 +153,7 @@ export default function Step6AStallWorkspace({
       commit({
         ...stallConfig,
         categories: [...selected, id],
-        categoryPricing: { ...pricingMap, [id]: pricingMap[id] || { fixedPerPlate: 0, minPaxGuarantee: 50 } },
+        categoryPricing: { ...pricingMap, [id]: pricingMap[id] || { fixedPerPlate: 0, minPaxGuarantee: 10 } },
       });
       setActiveCat(id);
     }
@@ -172,7 +172,7 @@ export default function Step6AStallWorkspace({
     onChangeStallConfig({
       ...stallConfig,
       categories: [...selected, name],
-      categoryPricing: { ...pricingMap, [name]: { fixedPerPlate: 0, minPaxGuarantee: 50 } },
+      categoryPricing: { ...pricingMap, [name]: { fixedPerPlate: 0, minPaxGuarantee: 10 } },
     });
     setActiveCat(name);
     setCustomCat("");

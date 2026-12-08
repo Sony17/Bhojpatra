@@ -17,7 +17,7 @@ import { requireRole } from "@/lib/auth";
 import { isSelfReferral, isPhoneSelfReferral } from "@/lib/referral";
 import type { PartnerRecord } from "@/app/api/partners/route";
 import { parseListQuery } from "@/lib/validate";
-import { MAX_GUESTS, STALL_MIN_GUESTS } from "@/lib/bookingPricing";
+import { BAINA_MIN_BOXES, MAX_GUESTS, STALL_MIN_GUESTS } from "@/lib/bookingPricing";
 import { customerPercentFor } from "@/lib/referralRates";
 import {
   expectedStallTotal,
@@ -860,6 +860,7 @@ async function checkBainaOrder(
     bainaProductsFromVendorBoxes(view.bainaBoxes ?? []).map((p) => [p.id, p.price]),
   );
   let total = 0;
+  let boxes = 0;
   for (const raw of lines) {
     const line = (raw ?? {}) as { id?: unknown; qty?: unknown };
     const price = typeof line.id === "string" ? prices.get(line.id) : undefined;
@@ -869,6 +870,13 @@ async function checkBainaOrder(
       return Response.json({ error: "Invalid box quantity." }, { status: 400 });
     }
     total += price * qty;
+    boxes += qty;
+  }
+  if (boxes < BAINA_MIN_BOXES) {
+    return Response.json(
+      { error: `Baina Box orders start at ${BAINA_MIN_BOXES} boxes.`, code: "MIN_BOXES" },
+      { status: 400 },
+    );
   }
   return total === Math.round(amount) ? null : stale;
 }
