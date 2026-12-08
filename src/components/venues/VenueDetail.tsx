@@ -374,6 +374,10 @@ function VenueBooking({
   const [merchant, setMerchant] = useState<UpiPayeeConfig>(DEFAULT_MERCHANT);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState("");
+  // Razorpay took the money but verification failed: the guest is told to
+  // tap "Confirm booking" so the team matches it — the secondary action must
+  // read exactly that then, not "pay later".
+  const [awaitingMatch, setAwaitingMatch] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [copied, setCopied] = useState(false);
   // Razorpay gateway configured (publishable key on the payment settings) —
@@ -633,6 +637,7 @@ function VenueBooking({
       if (err instanceof RazorpayCheckoutError && err.code === "dismissed") {
         setPayError(t("Payment cancelled — nothing was charged.", "भुगतान रद्द हुआ — कोई पैसा नहीं कटा।"));
       } else if (err instanceof RazorpayCheckoutError && err.code === "verify") {
+        setAwaitingMatch(true);
         setPayError(
           t(
             `Your payment went through but we couldn't confirm it yet — please don't pay again. Tap Confirm booking; our team will match it. Booking ID: ${bookingId}${err.info.paymentId ? `, payment ref: ${err.info.paymentId}` : ""}.`,
@@ -794,6 +799,7 @@ function VenueBooking({
               onPayOnline={() => void payViaRazorpay()}
               payError={payError}
               confirming={confirming}
+              awaitingMatch={awaitingMatch}
               onConfirm={handleConfirm}
             />
           )
@@ -2012,6 +2018,7 @@ function PaymentPanel({
   onPayOnline,
   payError,
   confirming,
+  awaitingMatch,
   onConfirm,
 }: {
   t: T;
@@ -2037,6 +2044,7 @@ function PaymentPanel({
   onPayOnline: () => void;
   payError: string;
   confirming: boolean;
+  awaitingMatch: boolean;
   onConfirm: () => void;
 }) {
   const online = isOnlineMethod(payMethod);
@@ -2201,7 +2209,7 @@ function PaymentPanel({
             {paying ? t("Saving…", "सेव हो रहा है…") : `${t("I've paid", "मैंने भुगतान कर दिया")} ${money(amount)}`}
           </Button>
           <p className="mt-2 text-xs text-ink">
-            {t("Optional — you can also confirm now and pay later.", "वैकल्पिक — आप अभी पुष्टि करके बाद में भी भुगतान कर सकते हैं।")}
+            {t("Rather pay later? Choose “Bhojpatra connects you” above.", "बाद में भुगतान करना है? ऊपर “भोजपत्र आपसे संपर्क करेगा” चुनें।")}
           </p>
           </>
           )}
@@ -2221,17 +2229,27 @@ function PaymentPanel({
         </p>
       )}
 
-      <Button
-        variant={paidAmount > 0 || !online ? "primary" : "secondary"}
-        size="lg"
-        fullWidth
-        onClick={onConfirm}
-        loading={confirming}
-        disabled={confirming}
-        className="mt-4"
-      >
-        {confirming ? t("Confirming…", "पुष्टि हो रही है…") : t("Confirm booking", "बुकिंग पक्की करें")}
-      </Button>
+      {/* "Confirm booking" saves the order with whatever is paid so far. With
+          an online method picked and nothing paid yet it sat under "Pay ₹X
+          online" as an ambiguous second CTA that really booked WITHOUT paying
+          — recorded as an unpaid Razorpay/UPI order. Like CheckoutPanel, it
+          now shows only for the pay-later method ("Bhojpatra connects you",
+          the pay-later route right above), once a payment is recorded, or
+          after a Razorpay verify failure, whose error tells the guest to tap
+          it so the team can match the payment. */}
+      {(!online || paidAmount > 0 || awaitingMatch) && (
+        <Button
+          variant="primary"
+          size="lg"
+          fullWidth
+          onClick={onConfirm}
+          loading={confirming}
+          disabled={confirming}
+          className="mt-4"
+        >
+          {confirming ? t("Confirming…", "पुष्टि हो रही है…") : t("Confirm booking", "बुकिंग पक्की करें")}
+        </Button>
+      )}
     </div>
   );
 }
