@@ -255,8 +255,8 @@ export default function EventBar({
   /** Bump `nonce` to expand the brief, scroll `field` into view and open its
    *  picker — how a tapped blocker takes the guest straight to the fix. */
   focusRequest?: { field: EventField; nonce: number } | null;
-  /** Ask for the food preference. Off for a booking with no food on it (a
-   *  vendor's service booked on its own). */
+  /** Ask for the food preference and the veg / non-veg split. Off for a
+   *  booking with no food on it (a vendor's service booked on its own). */
   showFood?: boolean;
   /** The meal-period field's label, already translated — "Meal" by default;
    *  a service booking calls it the event's session. */
@@ -683,7 +683,7 @@ export default function EventBar({
             once set, the veg count, a cream(veg) / red(non-veg) slider and the
             non-veg count tune the exact mix — all inside one field-height box
             so it lines up with the rest of the row. */}
-        {showGuests && (
+        {showGuests && showFood && (
           <div className="block min-w-0">
             <span className={labelRowClass}>
               <span className={labelClass}>

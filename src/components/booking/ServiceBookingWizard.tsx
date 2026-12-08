@@ -87,6 +87,9 @@ export default function ServiceBookingWizard({
   seller,
   initialCity = "",
   initialLoc = "",
+  initialOccasion = "",
+  initialDate = "",
+  initialGuests,
 }: {
   vendorId: string;
   /** The vendor as the server prices them; null when they aren't public. */
@@ -94,6 +97,10 @@ export default function ServiceBookingWizard({
   seller?: SellerDetails;
   initialCity?: string;
   initialLoc?: string;
+  /** Carried in from a booking bar (`?occasion=&date=&guests=`). */
+  initialOccasion?: string;
+  initialDate?: string;
+  initialGuests?: number;
 }) {
   const { t, lang } = useLang();
   const { toast } = useToast();
@@ -108,12 +115,14 @@ export default function ServiceBookingWizard({
   const paxMax = bounds?.[1] ?? MAX_GUESTS;
 
   const [step, setStep] = useState<Step>("details");
-  const [occasionId, setOccasionId] = useState("");
+  const [occasionId, setOccasionId] = useState(initialOccasion);
   const [customOccasion, setCustomOccasion] = useState("");
-  const [eventDate, setEventDate] = useState("");
+  const [eventDate, setEventDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : "");
   const [mealTime, setMealTime] = useState("");
   const [eventTime, setEventTime] = useState("");
-  const [guests, setGuests] = useState(() => Math.min(paxMax, Math.max(paxMin, 100)));
+  const [guests, setGuests] = useState(() =>
+    Math.min(paxMax, Math.max(paxMin, Math.round(initialGuests ?? 100) || 100)),
+  );
   const [cityId, setCityId] = useState(() => {
     if (initialCity && cities.some((c) => c.id === initialCity)) return initialCity;
     const byName = cities.find((c) => c.name.toLowerCase() === (initialLoc || vendor?.city || "").toLowerCase());

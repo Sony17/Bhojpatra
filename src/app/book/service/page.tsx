@@ -37,6 +37,9 @@ export default async function Page({
         seller={loaded?.seller}
         initialCity={one("city")}
         initialLoc={one("loc")}
+        initialOccasion={one("occasion")}
+        initialDate={one("date")}
+        initialGuests={Number(one("guests")) || undefined}
       />
     </PublicShell>
   );
