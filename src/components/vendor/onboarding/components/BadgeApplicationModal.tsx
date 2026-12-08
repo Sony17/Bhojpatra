@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Diya, ShieldCheck, StarSolid } from "@/components/icons";
 import { createPortal } from "react-dom";
 import type { RecognitionBadgeKey, VendorBadgesState } from "@/lib/vendorMenus";
 import { money } from "@/lib/money";
@@ -16,7 +17,8 @@ export interface BadgeCriterion {
 export interface BadgeMeta {
   key: RecognitionBadgeKey;
   title: string;
-  icon: string;
+  /** Brand-coloured line icon (never a multicolour emoji). */
+  icon: ReactNode;
   badgeTag: string;
   description: string;
   /** One-time badge application fee (₹). 0 = free. Display-only: the fee is
@@ -44,7 +46,7 @@ export const BADGE_DEFINITIONS: Record<RecognitionBadgeKey, BadgeMeta> = {
   verified: {
     key: "verified",
     title: "Verified Caterer",
-    icon: "🛡️",
+    icon: <ShieldCheck className="h-[1em] w-[1em] text-maroon" />,
     badgeTag: "Entry-Level Recognition",
     fee: 0,
     originalFee: 999,
@@ -68,7 +70,7 @@ export const BADGE_DEFINITIONS: Record<RecognitionBadgeKey, BadgeMeta> = {
   icon: {
     key: "icon",
     title: "City Icon Caterer",
-    icon: "⭐",
+    icon: <StarSolid className="h-[1em] w-[1em] text-maroon" />,
     badgeTag: "City-Level Recognition",
     fee: 6000,
     reqCount: ["8 mandatory criteria + 6 Plus Points", "8 Mandatory Criteria"],
@@ -96,7 +98,7 @@ export const BADGE_DEFINITIONS: Record<RecognitionBadgeKey, BadgeMeta> = {
   heritage: {
     key: "heritage",
     title: "Heritage Caterer",
-    icon: "👑",
+    icon: <Diya className="h-[1em] w-[1em] text-maroon" />,
     badgeTag: "Generational & Culinary Legacy",
     fee: 12000,
     reqCount: ["Exactly 9 legacy criteria", "Exactly 9 Legacy Criteria"],

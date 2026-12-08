@@ -73,6 +73,8 @@ export interface AdminBookingRow {
   city: string;
   amount: number;
   status: BookingStatus;
+  /** When the order was placed (ISO) — the dashboard buckets by this. */
+  createdAt?: string;
 }
 
 export interface RevenueSummary {
@@ -280,6 +282,8 @@ export interface AdminBooking {
    *  — the team follows up: reassign, or cancel + refund. */
   vendorDeclined?: boolean;
   declineReason?: string;
+  /** The booked vendor accepted it from the Vendor Portal. */
+  vendorAcknowledged?: boolean;
   /** Only an open checkout so far (created before payment, nothing paid). */
   awaitingPayment?: boolean;
 }

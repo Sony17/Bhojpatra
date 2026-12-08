@@ -66,6 +66,49 @@ interface ModerationVendor {
   stalls: { id: string; courseId: string; dishes: VendorMenuItem[] }[];
   /** Admin-disapproved stalls & dishes (they never reach customers). */
   contentReview: VendorContentReview | null;
+  /** Caterer's own Gold rate (₹/plate); `priceFrom` is their Silver rate. */
+  goldRate?: number;
+  /** Fixed per-plate rates of their Single Stalls. */
+  stallRates?: number[];
+  boxes?: { name: string; price: number }[];
+  essentialService?: { perGuest: number; onRequest: boolean } | null;
+}
+
+/** Everything the vendor publishes, counted — dishes (menu + stall lists),
+ *  Baina boxes and the crew & setup service. */
+function contentSummary(v: ModerationVendor): string {
+  const menuDishes = v.menu.reduce((n, s) => n + (s.hidden ? 0 : s.items.length), 0);
+  const stallOnly = v.stalls
+    .filter((st) => !v.menu.some((s) => s.categoryId === st.courseId))
+    .reduce((n, st) => n + st.dishes.length, 0);
+  const dishes = menuDishes + stallOnly;
+  const boxes = v.boxes?.length ?? 0;
+  const parts = [
+    ...(dishes || (!boxes && !v.essentialService) ? [`${dishes} ${dishes === 1 ? "dish" : "dishes"}`] : []),
+    ...(boxes ? [`${boxes} ${boxes === 1 ? "box" : "boxes"}`] : []),
+    ...(v.essentialService ? ["crew & setup"] : []),
+  ];
+  return parts.join(" · ");
+}
+
+/** The prices the vendor actually charges, per what they sell. */
+function priceSummary(v: ModerationVendor): string {
+  const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+  const out: string[] = [];
+  if (v.priceFrom > 0) out.push(`Feast ${inr(v.priceFrom)} / plate${v.goldRate ? ` (Gold ${inr(v.goldRate)})` : ""}`);
+  if (v.stallRates?.length) out.push(`Single Stall from ${inr(Math.min(...v.stallRates))} / plate`);
+  const boxPrices = (v.boxes ?? []).map((b) => b.price).filter((p) => p > 0);
+  if (boxPrices.length) out.push(`Boxes from ${inr(Math.min(...boxPrices))}`);
+  if (v.essentialService) {
+    out.push(
+      v.essentialService.onRequest
+        ? "Crew & setup on request"
+        : v.essentialService.perGuest > 0
+          ? `Crew & setup ${inr(v.essentialService.perGuest)} / guest`
+          : "Crew & setup included",
+    );
+  }
+  return out.join(" · ") || "Not priced yet";
 }
 
 /** One stall or dish an admin approves / disapproves on its own. */
@@ -295,8 +338,6 @@ export default function MenuModerationConsole() {
       .finally(() => setReviewBusy(null));
   };
 
-  const dishCount = (v: ModerationVendor) =>
-    v.menu.reduce((n, s) => n + (s.hidden ? 0 : s.items.length), 0);
 
   const columns: Column<ModerationVendor>[] = [
     {
@@ -322,7 +363,7 @@ export default function MenuModerationConsole() {
       header: "Published",
       cell: (v) => (
         <span className="text-ink-soft">
-          {dishCount(v)} dishes · {v.gallery.length} gallery photos
+          {contentSummary(v)} · {v.gallery.length} gallery photos
         </span>
       ),
     },
@@ -557,10 +598,16 @@ export default function MenuModerationConsole() {
 
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
               <Detail label="City" value={`${selected.city}${selected.state ? `, ${selected.state}` : ""}`} />
-              <Detail label="Base Price" value={`₹${selected.priceFrom} / plate`} />
+              <Detail label="Prices" value={priceSummary(selected)} />
               <Detail
                 label="Cuisines"
-                value={selected.cuisines.join(", ") || "—"}
+                value={
+                  selected.cuisines.join(", ") ||
+                  // A stall- or box-only vendor declares no cuisines — name
+                  // what they serve instead of a bare dash.
+                  selected.stalls.map((st) => STALL_NAME.get(st.id) ?? st.id).join(", ") ||
+                  (selected.boxes?.length ? "Baina boxes" : selected.essentialService ? "Crew & setup" : "Not declared")
+                }
               />
               <Detail label="Last Edited" value={selected.updatedAt.slice(0, 10)} />
             </dl>

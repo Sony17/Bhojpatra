@@ -1057,9 +1057,25 @@ export function toVendorListing(r: LiveVendorRecord): VendorListing {
     ]),
   );
 
+  // Cheapest box (any size) and cheapest crew rate — the prices a box- or
+  // service-selling card quotes, never the dish-based `priceFrom` (₹0 there).
+  const boxPrices = (r.bainaBoxes ?? []).flatMap((b) => [
+    b.price,
+    b.price1kg ?? 0,
+    ...(b.customSizes ?? []).map((c) => c.price),
+  ]).filter((p) => Number.isFinite(p) && p > 0);
+  const svc = r.essentialService;
+  const svcPrices = svc && !svc.onRequest
+    ? [svc.perGuest, ...(svc.guestTiers ?? []).map((g) => g.price)].filter(
+        (p) => Number.isFinite(p) && p > 0,
+      )
+    : [];
+
   return {
     id: r.id,
     name: r.business,
+    ...(boxPrices.length ? { bainaFrom: Math.round(Math.min(...boxPrices)) } : {}),
+    ...(svcPrices.length ? { serviceFrom: Math.round(Math.min(...svcPrices)) } : {}),
     // Admin-assigned tiers win; price-derived bands are the fallback for seeds
     // and vendors that predate a review decision.
     tiers: feastTiersOf(r),

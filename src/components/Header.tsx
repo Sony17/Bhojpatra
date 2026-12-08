@@ -385,7 +385,8 @@ export default function Header({ links }: { links?: NavLink[] }) {
               <HeaderSavedActions compact />
               <AppLocationBar compact bare onDark={false} className="h-8 w-8 shrink-0 justify-center" labelClassName="hidden" />
               <Link
-                href={session ? "/account" : "/login"}
+                // `/account` itself has no page — open the profile.
+                href={session ? "/account/profile" : "/login"}
                 aria-label={
                   session
                     ? lang === "hi" ? "अकाउंट" : "Account"

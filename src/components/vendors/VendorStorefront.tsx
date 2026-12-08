@@ -301,8 +301,8 @@ export default function VendorStorefront({
           <p className="rounded-xl border border-cream bg-cream-2 px-3 py-2 text-xs leading-snug text-ink">
             {menuBase
               ? t(
-                  `Course prices are per plate, added to the ₹${inr.format(menuBase)} single-stall base.`,
-                  `कोर्स की कीमत प्रति प्लेट है, ₹${inr.format(menuBase)} सिंगल-स्टॉल बेस के ऊपर।`,
+                  `Each course is priced per plate — a Single Stall costs its course's rate (from ₹${inr.format(menuBase)} / plate), nothing added on top.`,
+                  `हर कोर्स की कीमत प्रति प्लेट है — सिंगल स्टॉल उसी कोर्स की कीमत पर (₹${inr.format(menuBase)} / प्लेट से), ऊपर से कुछ नहीं जुड़ता।`,
                 )
               : t("Course prices are per plate.", "कोर्स की कीमत प्रति प्लेट है।")}
           </p>
@@ -327,7 +327,7 @@ export default function VendorStorefront({
                       {m.perPlate > 0 && (
                         <>
                           {" · "}
-                          <b className="text-maroon">+₹{inr.format(m.perPlate)}/{t("plate", "प्लेट")}</b>
+                          <b className="text-maroon">₹{inr.format(m.perPlate)}/{t("plate", "प्लेट")}</b>
                         </>
                       )}
                     </span>

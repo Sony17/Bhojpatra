@@ -16,6 +16,7 @@ import { createStore, readSingleton } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
 import { isSelfReferral, isPhoneSelfReferral } from "@/lib/referral";
 import type { PartnerRecord } from "@/app/api/partners/route";
+import type { VenueRecord } from "@/lib/venues";
 import { parseListQuery } from "@/lib/validate";
 import { BAINA_MIN_BOXES, MAX_GUESTS, STALL_MIN_GUESTS } from "@/lib/bookingPricing";
 import { customerPercentFor } from "@/lib/referralRates";
@@ -36,7 +37,27 @@ import {
 import { paymentActivity, receivedPayments } from "@/lib/bookingPaymentSync";
 import { notifyOrderPlaced } from "@/lib/bookingNotify";
 import { findVendorById, publishedView } from "@/lib/vendorMenus";
-import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
+import {
+  amountMatches,
+  feastPackageFloor,
+  gstRatesFromMenu,
+  isFixedTier,
+  packageGuestRange,
+  parseFeastPricingClaim,
+  parseVenuePricingClaim,
+  priceBainaLines,
+  priceFeastClaim,
+  priceVenueClaim,
+  venueGuestBounds,
+  PRICE_CHANGED_MESSAGE,
+} from "@/lib/orderPricing";
+import {
+  bainaPricesFor,
+  loadFeastCatalog,
+  resolveBookableVenue,
+} from "@/lib/orderPricingServer";
+import { assembleMenuCategories } from "@/lib/vendorMenus";
+import { packages } from "@/lib/data";
 import { cleanBlockedDates } from "@/lib/vendorAvailability";
 import { formatCutoff, stallNoticeProblem } from "@/lib/stallNotice";
 
@@ -130,6 +151,17 @@ export interface StoredOrder {
   vendorDeclined?: boolean;
   declinedAt?: string;
   vendorNotes?: string;
+  /** For a venue booking: the referral code of the Venue-Owner partner who
+   *  owns the booked venue (resolved server-side from the venue record). Links
+   *  the order to their Partner Portal — it is NOT referral credit, so a venue
+   *  owner never shows as "Referred by" on, or earns a referral %, from
+   *  bookings of their own venue. */
+  venueOwnerCode?: string;
+  /** "venue" for a venue booking (see `orderUnit`). */
+  kind?: "venue";
+  /** The package the order was placed on (silver / gold / platinum / custom),
+   *  as the server classified it. Absent on venue and legacy orders. */
+  packageId?: string;
 }
 
 const store = createStore<StoredOrder>({
@@ -146,6 +178,9 @@ const partnerStore = createStore<PartnerRecord>({
   idField: "code",
 });
 
+// Owner-published venues — a venue booking names its venue in `vendors`.
+const venueStore = createStore<VenueRecord>({ table: "venues", idField: "id" });
+
 /** A referred order as its referral partner sees it — a whitelist, so a new
  *  field on the booking record never leaks to partners by default. */
 function partnerOrderView(o: StoredOrder) {
@@ -160,6 +195,7 @@ function partnerOrderView(o: StoredOrder) {
     amount: o.amount,
     status: o.status,
     referralCode: o.referralCode,
+    ...(o.venueOwnerCode ? { venueOwnerCode: o.venueOwnerCode } : {}),
   };
 }
 
@@ -180,7 +216,11 @@ export async function GET(request: Request) {
     // …and only what a referral partner needs: no phone, email, address or
     // notes, and the customer by first name only.
     const mine = orders
-      .filter((o) => o.referralCode && codes.has(o.referralCode))
+      .filter(
+        (o) =>
+          (o.referralCode && codes.has(o.referralCode)) ||
+          (o.venueOwnerCode && codes.has(o.venueOwnerCode)),
+      )
       .map(partnerOrderView);
     return Response.json({ orders: mine });
   }
@@ -271,6 +311,7 @@ export async function POST(request: Request) {
     service,
     pricing,
     bainaLines,
+    kind,
   } = (body ?? {}) as Record<string, unknown>;
 
   if (typeof id !== "string" || !/^BHJ-[A-Za-z0-9-]{1,60}$/.test(id)) {
@@ -327,14 +368,24 @@ export async function POST(request: Request) {
     occasionName.trim().toLowerCase() === "baina box" &&
     !pricing;
   const isStall = packageId === "custom" && !isBainaBox;
+  const isFeast = isFixedTier(packageId);
+  const isVenue = kind === "venue" && packageId === undefined;
+  // Every order must be one the server knows how to price — anything else is a
+  // request we can't stand behind.
+  if (!isBainaBox && !isStall && !isFeast && !isVenue) {
+    return Response.json({ error: "Please pick a package." }, { status: 400 });
+  }
 
-  // A Baina Box order paid online must re-price from the sweet house's own
-  // published box list — the client's total is never what we charge against.
-  // (Pay-later orders from older clients carry no lines and are only checked
-  // when they do.)
-  if (isBainaBox && (paymentMethod === "Razorpay" || bainaLines !== undefined)) {
-    const rejected = await checkBainaOrder(vendorIds[0] ?? "", bainaLines, amt);
-    if (rejected) return rejected;
+  // The server's own total for this order. Every branch below sets it from our
+  // data; the client's `amount` is only ever compared against it.
+  let serverTotal = 0;
+
+  // A Baina Box order re-prices from the sweet house's own published box list —
+  // the client's total is never what we charge against.
+  if (isBainaBox) {
+    const result = await checkBainaOrder(vendorIds[0] ?? "", bainaLines, amt);
+    if (result instanceof Response) return result;
+    serverTotal = result;
   }
 
   // Advance-booking rule (server-side backstop for the wizard's date gate),
@@ -417,7 +468,32 @@ export async function POST(request: Request) {
     !sameAccountSelfReferral &&
     isPhoneSelfReferral(typeof phone === "string" ? phone : "", referrer);
 
-  const selfReferral = sameAccountSelfReferral || phoneSelfReferral;
+  // A venue booking: resolve the booked venue's owner from its record (never
+  // from the client). The owner is linked to the order separately, and their
+  // own code can't be its referral — they'd be crediting themselves.
+  const bookedIds = Array.isArray(vendors)
+    ? (vendors as { id?: unknown }[])
+        .map((v) => (typeof v?.id === "string" ? v.id.trim() : ""))
+        .filter(Boolean)
+    : [];
+  const bookedVenue =
+    bookedIds.length === 1
+      ? await venueStore.get(bookedIds[0]).catch(() => null)
+      : null;
+  const venueOwnerCode =
+    bookedVenue && !bookedVenue.deleted && bookedVenue.ownerCode
+      ? bookedVenue.ownerCode.trim().toUpperCase()
+      : "";
+  const ownVenueReferral =
+    !!code && !!venueOwnerCode && code.toUpperCase() === venueOwnerCode;
+
+  const selfReferral =
+    sameAccountSelfReferral || phoneSelfReferral || ownVenueReferral;
+  // The customer-side referral discount the order is priced with.
+  const referralPercent =
+    !selfReferral && referrer
+      ? customerPercentFor(await readReferralRates(), referrer.type)
+      : 0;
 
   // Craft-my-plate split — stored only as a consistent pair: both counts
   // finite, non-negative, and summing to the stored head-count. Anything else
@@ -456,8 +532,36 @@ export async function POST(request: Request) {
     );
   }
 
+  if (isFeast) {
+    const result = await checkFeastOrder({
+      packageId,
+      pricing,
+      guestCount,
+      amount: amt,
+      vendorIds,
+      occasion: occasionName,
+      userId: user.id,
+      id,
+      referralPercent,
+      staleClient: service !== undefined || invoice !== undefined,
+    });
+    if (result instanceof Response) return result;
+    serverTotal = result;
+  }
+
+  if (isVenue) {
+    const result = await checkVenueOrder({
+      venueId: vendorIds[0] ?? "",
+      pricing,
+      guestCount,
+      amount: amt,
+    });
+    if (result instanceof Response) return result;
+    serverTotal = result;
+  }
+
   if (isStall) {
-    const rejected = await checkStallOrder({
+    const result = await checkStallOrder({
       id,
       pricing,
       guestCount,
@@ -467,18 +571,22 @@ export async function POST(request: Request) {
       mealTime: typeof mealTime === "string" ? mealTime.trim() : "",
       eventTime: typeof eventTime === "string" ? eventTime.trim() : "",
       userId: user.id,
-      referralPercent:
-        !selfReferral && referrer
-          ? customerPercentFor(await readReferralRates(), referrer.type)
-          : 0,
+      referralPercent,
     });
-    if (rejected) return rejected;
+    if (result instanceof Response) return result;
+    serverTotal = result;
+  }
+
+  // The total we charge against: the server's own figure, never the request's.
+  const total = Math.round(serverTotal);
+  if (!(total > 0)) {
+    return Response.json({ error: PRICE_CHANGED_MESSAGE, code: "PRICE_CHANGED" }, { status: 409 });
   }
 
   // A payment was taken against this order — its price and contents are
   // frozen. A repeat of the same order (retry, double-tap) is fine; a changed
   // one must start over as a new booking rather than ride on that payment.
-  if (existing && paymentStarted && Math.round(amt) !== existing.amount) {
+  if (existing && paymentStarted && total !== existing.amount) {
     return Response.json(
       {
         error:
@@ -489,7 +597,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const total = Math.round(amt);
   const paid = Math.min(total, Math.max(existing?.paid ?? 0, ledgerPaid));
   // A Confirmed order (ledger- or admin-confirmed) never drops back on a
   // repeat confirm.
@@ -584,6 +691,10 @@ export async function POST(request: Request) {
       : {}),
     ...(Array.isArray(vendors) ? { vendors: vendors as BookedVendor[] } : {}),
     ...(isServiceSelection(service) ? { service } : {}),
+    ...(venueOwnerCode ? { venueOwnerCode } : {}),
+    // Descriptive only (how the order reads in My Bookings) — never priced on.
+    ...(kind === "venue" ? { kind: "venue" as const } : {}),
+    ...(typeof packageId === "string" && !isVenue ? { packageId } : {}),
   };
 
   // Idempotent on the booking id so a repeat confirm (double-tap, retry after a
@@ -631,7 +742,7 @@ async function checkStallOrder(req: {
   eventTime: string;
   userId: string;
   referralPercent: number;
-}): Promise<Response | null> {
+}): Promise<Response | number> {
   const claim = parseStallPricingClaim(req.pricing);
   if (!claim) {
     return Response.json(
@@ -703,7 +814,7 @@ async function checkStallOrder(req: {
       { status: 400 },
     );
   }
-  if (Math.abs(Math.round(quote.grandTotal) - Math.round(req.amount)) > 1) {
+  if (!amountMatches(req.amount, quote.grandTotal)) {
     return Response.json(
       {
         error:
@@ -796,7 +907,7 @@ async function checkStallOrder(req: {
       { status: 409 },
     );
   }
-  return null;
+  return Math.round(quote.grandTotal);
 }
 
 /** The occasion's minimum advance notice (days), matched by name against the
@@ -832,51 +943,226 @@ function isServiceSelection(
   );
 }
 
+/** The 409 every re-pricing check answers with when the client's total
+ *  doesn't match ours — the page it came from is stale (or was doctored). */
+function priceChanged(detail?: string): Response {
+  if (detail) console.warn("Order re-price rejected:", detail);
+  return Response.json(
+    { error: PRICE_CHANGED_MESSAGE, code: "PRICE_CHANGED" },
+    { status: 409 },
+  );
+}
+
 /**
  * Re-price a Baina Box order from the vendor's published boxes: every line
  * must name one of their box sizes with a sane quantity, and the lines must
- * add up to the claimed total. Returns the rejection, or null when it holds.
+ * add up to the claimed total. Returns the rejection, or the server total.
  */
 async function checkBainaOrder(
   vendorId: string,
   lines: unknown,
   amount: number,
-): Promise<Response | null> {
-  const stale = Response.json(
-    {
-      error:
-        "This sweet house's box prices have changed. Please refresh the page and add your boxes again.",
-      code: "PRICE_CHANGED",
-    },
-    { status: 409 },
-  );
-  if (!Array.isArray(lines) || lines.length === 0 || lines.length > 100) {
-    return Response.json({ error: "Please add at least one box." }, { status: 400 });
-  }
-  const record = vendorId ? await findVendorById(vendorId) : null;
-  const view = record ? publishedView(record) : null;
-  if (!view) return stale;
-  const prices = new Map(
-    bainaProductsFromVendorBoxes(view.bainaBoxes ?? []).map((p) => [p.id, p.price]),
-  );
-  let total = 0;
-  let boxes = 0;
-  for (const raw of lines) {
-    const line = (raw ?? {}) as { id?: unknown; qty?: unknown };
-    const price = typeof line.id === "string" ? prices.get(line.id) : undefined;
-    const qty = Number(line.qty);
-    if (price === undefined) return stale;
-    if (!Number.isInteger(qty) || qty < 1 || qty > 200) {
+): Promise<Response | number> {
+  const prices = await bainaPricesFor(vendorId);
+  if (!prices) return priceChanged(`baina vendor ${vendorId} not published`);
+  const result = priceBainaLines(prices, lines);
+  if (!result.ok) {
+    if (result.reason === "empty") {
+      return Response.json({ error: "Please add at least one box." }, { status: 400 });
+    }
+    if (result.reason === "bad-qty") {
       return Response.json({ error: "Invalid box quantity." }, { status: 400 });
     }
-    total += price * qty;
-    boxes += qty;
+    return priceChanged(`baina ${result.reason}`);
   }
+  const boxes = (lines as Array<{ qty?: unknown }>).reduce((n, l) => n + Number(l?.qty ?? 0), 0);
   if (boxes < BAINA_MIN_BOXES) {
     return Response.json(
       { error: `Baina Box orders start at ${BAINA_MIN_BOXES} boxes.`, code: "MIN_BOXES" },
       { status: 400 },
     );
   }
-  return total === Math.round(amount) ? null : stale;
+  return amountMatches(amount, result.total)
+    ? result.total
+    : priceChanged(`baina ${amount} vs ${result.total}`);
+}
+
+/** A fixed-tier package's guest range, and every live vendor's own minimum. */
+async function checkFeastGuests(
+  packageId: string,
+  guests: number,
+  vendorIds: readonly string[],
+): Promise<Response | null> {
+  const [min, max] = packageGuestRange(packageId);
+  if (!Number.isInteger(guests) || guests < min || guests > max) {
+    const name = packages.find((p) => p.id === packageId)?.name ?? "This package";
+    return Response.json(
+      {
+        error: `${name} takes ${min.toLocaleString("en-IN")}–${max.toLocaleString("en-IN")} guests. Please adjust the guest count.`,
+        code: "GUEST_RANGE",
+      },
+      { status: 400 },
+    );
+  }
+  for (const vid of new Set(vendorIds)) {
+    const record = await findVendorById(vid);
+    const vmin = vendorMinGuests(record, []);
+    if (record && guests < vmin) {
+      return Response.json(
+        {
+          error: `${record.business} takes orders of at least ${vmin} guests. Please raise the guest count.`,
+          code: "MIN_GUESTS",
+        },
+        { status: 400 },
+      );
+    }
+  }
+  return null;
+}
+
+/**
+ * Re-price a fixed-tier (Silver / Gold / Platinum) feast.
+ *
+ * The website wizard sends a pricing claim (courses → vendors, counters,
+ * service, caterer, venue fee, coupon): it is re-priced from our catalogue
+ * with the wizard's own ladder and must match the client's total within ₹1,
+ * else 409. A request WITHOUT a claim is the mobile app, which books the
+ * package alone — it can't be matched line by line, so it is stored at no less
+ * than the package floor (base × guests, GST at the caterer's rate). A
+ * claim-less request carrying a service package / invoice is a stale website
+ * page, and is sent back to review rather than priced on trust.
+ */
+async function checkFeastOrder(req: {
+  packageId: string;
+  pricing: unknown;
+  guestCount: number;
+  amount: number;
+  vendorIds: string[];
+  occasion: string;
+  userId: string;
+  id: string;
+  referralPercent: number;
+  staleClient: boolean;
+}): Promise<Response | number> {
+  if (!isFixedTier(req.packageId)) return priceChanged("not a tier");
+  const claim = req.pricing === undefined ? null : parseFeastPricingClaim(req.pricing);
+  if (req.pricing !== undefined && (!claim || claim.packageId !== req.packageId)) {
+    return priceChanged("malformed feast claim");
+  }
+
+  if (!claim) {
+    if (req.staleClient) return priceChanged("claim-less website feast order");
+    const guestProblem = await checkFeastGuests(req.packageId, req.guestCount, req.vendorIds);
+    if (guestProblem) return guestProblem;
+    let categories: Awaited<ReturnType<typeof assembleMenuCategories>>;
+    try {
+      categories = await assembleMenuCategories();
+    } catch (err) {
+      console.error("Failed to load the menu to price a feast", err);
+      return Response.json(
+        { error: "Couldn't verify the order total. Please try again." },
+        { status: 500 },
+      );
+    }
+    const floor = feastPackageFloor({
+      packageId: req.packageId,
+      guests: req.guestCount,
+      vendorIds: req.vendorIds,
+      gstRates: gstRatesFromMenu(categories),
+      referralPercent: req.referralPercent,
+    });
+    return Math.max(Math.round(req.amount), Math.round(floor.grandTotal));
+  }
+
+  // A coupon is validated against the live coupon table, never the client's.
+  let coupon: { percent: number; cap: number } | null = null;
+  if (claim.couponCode) {
+    const mine = await store.listWhere("userId", req.userId);
+    const isFirstBooking = !mine.some(
+      (o) => o.id !== req.id && o.status !== "Cancelled" && !o.awaitingPayment,
+    );
+    const resolved = await resolveCoupon(claim.couponCode, {
+      occasion: req.occasion,
+      isFirstBooking,
+    });
+    if (resolved.error) {
+      return Response.json(
+        { error: resolved.error, code: "COUPON_INVALID" },
+        { status: 400 },
+      );
+    }
+    coupon = resolved.coupon;
+  }
+
+  let result: ReturnType<typeof priceFeastClaim>;
+  try {
+    const catalog = await loadFeastCatalog(claim.catererId);
+    result = priceFeastClaim(claim, req.guestCount, catalog, {
+      coupon,
+      referralPercent: req.referralPercent,
+    });
+  } catch (err) {
+    console.error("Failed to re-price feast order", err);
+    return Response.json(
+      { error: "Couldn't verify the order total. Please try again." },
+      { status: 500 },
+    );
+  }
+  if (!result.ok) return priceChanged(result.reason);
+
+  const guestProblem = await checkFeastGuests(req.packageId, req.guestCount, result.vendorIds);
+  if (guestProblem) return guestProblem;
+
+  return amountMatches(req.amount, result.quote.grandTotal)
+    ? Math.round(result.quote.grandTotal)
+    : priceChanged(`feast ${req.amount} vs ${result.quote.grandTotal}`);
+}
+
+/** Re-price a venue booking from the venue's own space prices + 18% GST, and
+ *  hold the head-count to the venue's capacity. */
+async function checkVenueOrder(req: {
+  venueId: string;
+  pricing: unknown;
+  guestCount: number;
+  amount: number;
+}): Promise<Response | number> {
+  let venue: Awaited<ReturnType<typeof resolveBookableVenue>>;
+  try {
+    venue = await resolveBookableVenue(req.venueId);
+  } catch (err) {
+    console.error("Failed to load venue to price a booking", err);
+    return Response.json(
+      { error: "Couldn't verify the order total. Please try again." },
+      { status: 500 },
+    );
+  }
+  if (!venue) {
+    return Response.json(
+      { error: "This venue isn't available to book right now." },
+      { status: 400 },
+    );
+  }
+  const range = venueGuestBounds(venue);
+  if (
+    !Number.isInteger(req.guestCount) ||
+    req.guestCount < 1 ||
+    (range && (req.guestCount < range[0] || req.guestCount > range[1]))
+  ) {
+    return Response.json(
+      {
+        error: range
+          ? `This venue hosts ${range[0]}–${range[1]} guests. Please adjust the guest count.`
+          : "Please enter how many guests are coming.",
+        code: "GUEST_RANGE",
+      },
+      { status: 400 },
+    );
+  }
+  const claim = parseVenuePricingClaim(req.pricing);
+  if (!claim) return priceChanged("claim-less venue order");
+  const result = priceVenueClaim(venue, claim);
+  if (!result.ok) return priceChanged(result.reason);
+  return amountMatches(req.amount, result.total)
+    ? result.total
+    : priceChanged(`venue ${req.amount} vs ${result.total}`);
 }

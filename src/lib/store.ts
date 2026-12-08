@@ -136,6 +136,10 @@ export interface RecordStore<T> {
    *  filtered in Postgres, so a per-owner lookup doesn't pull every row.
    *  `caseInsensitive` compares lower(trim(field)) with lower(trim(value)). */
   listWhere(field: string, value: string, opts?: { caseInsensitive?: boolean }): Promise<T[]>;
+  /** Records whose top-level array `field` holds an object with `key` equal
+   *  to `value` (e.g. orders whose `vendors` include `{ id: "v1" }`),
+   *  oldest-first — a jsonb containment filter in Postgres. */
+  listWithItem(field: string, key: string, value: string): Promise<T[]>;
   /** Insert or replace a single record (idempotent on its id-field). */
   upsert(record: T): Promise<void>;
   /** Insert-or-replace many; used where a route rewrote the whole array after
@@ -188,6 +192,16 @@ export function createStore<T>(opts: {
             `select data from ${table} where data->>$1 = $2 order by seq asc`,
             [field, value],
           );
+      return rows.map((r) => (r as { data: T }).data);
+    },
+
+    async listWithItem(field, key, value) {
+      const rows = await runQuery(
+        `select data from ${table}
+          where data->$1 @> jsonb_build_array(jsonb_build_object($2::text, $3::text))
+          order by seq asc`,
+        [field, key, value],
+      );
       return rows.map((r) => (r as { data: T }).data);
     },
 

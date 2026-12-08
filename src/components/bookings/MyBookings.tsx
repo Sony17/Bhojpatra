@@ -38,10 +38,11 @@ import {
   Textarea,
 } from "@/components/ui";
 import InvoicePreview from "./InvoicePreview";
+import { Calendar, ClipboardCheck, Copy, Headset, MapPin, Pot, Users, WhatsApp } from "@/components/icons";
 import StarInput from "@/components/reviews/StarInput";
 import { money, perPlateCost } from "@/lib/money";
 import { orderUnit } from "@/lib/orderUnit";
-import { advanceDue, amountDueNow } from "@/lib/bookingRules";
+import { advanceDue, amountDueNow, eventDayReachedIST } from "@/lib/bookingRules";
 import {
   startRazorpayCheckout,
   RazorpayCheckoutError,
@@ -396,6 +397,8 @@ function CompleteToggle({ booking }: { booking: StoredBooking }) {
     return null;
   }
   const completing = booking.status === "Confirmed";
+  // A future event can't be "complete" yet — the toggle appears on the day.
+  if (completing && !eventDayReachedIST(booking)) return null;
   const nextStatus: BookingStatus = completing ? "Completed" : "Confirmed";
 
   const apply = async () => {
@@ -571,12 +574,52 @@ function ConfirmAction({
  * from the booking; the booking only changes once the gateway-verified payment
  * lands in the ledger. Without the gateway the team collects it instead.
  */
+/** A venue booking — stored `kind`, or (older orders) the venue-owner
+ *  referral every venue booking used to carry. */
+function bookingKind(booking: StoredBooking): "venue" | undefined {
+  return booking.kind === "venue" || booking.invoice?.kind === "venue" || booking.referrerType === "venue"
+    ? "venue"
+    : undefined;
+}
+
+/** The booked vendor turned this (still open) order down. The status stays
+ *  Pending/Confirmed — the decline is a flag the team acts on — so the card
+ *  says so plainly instead of asking for an advance. */
+function vendorDeclinedOpen(booking: StoredBooking): boolean {
+  return (
+    !!booking.vendorDeclined &&
+    (booking.status === "Pending" || booking.status === "Confirmed")
+  );
+}
+
+function VendorDeclinedNote() {
+  const { t } = useLang();
+  return (
+    <div
+      role="status"
+      className="mt-4 rounded-xl border border-maroon/30 bg-cream/40 p-4 text-sm text-ink"
+    >
+      <p className="font-semibold text-maroon">
+        {t("The caterer couldn't take this booking", "कैटरर यह बुकिंग नहीं ले सके")}
+      </p>
+      <p className="mt-1 text-ink-soft">
+        {t(
+          "Don't worry — Bhojpatra will offer you another caterer for the same date and call you to confirm. Nothing to pay until then.",
+          "चिंता न करें — भोजपत्र उसी तारीख़ के लिए आपको दूसरा कैटरर देगा और पुष्टि के लिए कॉल करेगा। तब तक कोई भुगतान नहीं।",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function PayBalanceButton({ booking }: { booking: StoredBooking }) {
   const { t } = useLang();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const due = amountDueNow(booking.amount, booking.paid);
-  if (due <= 0) return null;
+  // A declined order is being re-assigned by the team — nothing to pay until a
+  // new caterer is confirmed.
+  if (due <= 0 || vendorDeclinedOpen(booking)) return null;
   const advanceShort = booking.paid < advanceDue(booking.amount);
 
   const pay = async () => {
@@ -1011,7 +1054,7 @@ function GetHelpButton({ booking }: { booking: StoredBooking }) {
       <Button
         variant="ghost"
         onClick={() => setOpen(true)}
-        leftIcon={<span aria-hidden="true">🎧</span>}
+        leftIcon={<Headset aria-hidden="true" className="h-4 w-4" />}
         className="shrink-0"
       >
         {t("Get help", "मदद चाहिए")}
@@ -1137,7 +1180,7 @@ function BookingCard({
   onReview: () => void;
 }) {
   const { t } = useLang();
-  const unit = orderUnit(booking.occasion);
+  const unit = orderUnit(booking.occasion, bookingKind(booking));
   const balance = booking.amount - booking.paid;
   const cancelled = booking.status === "Cancelled";
   const progress =
@@ -1155,6 +1198,11 @@ function BookingCard({
               {t(booking.occasion, OCCASION_HI[booking.occasion] ?? booking.occasion)}
             </h3>
             <StatusBadge status={booking.status} />
+            {vendorDeclinedOpen(booking) && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-maroon px-3 py-1 text-xs font-semibold text-maroon">
+                {t("Finding another caterer", "दूसरा कैटरर ढूँढ रहे हैं")}
+              </span>
+            )}
             {booking.referralCode && (
               <span className="inline-flex items-center gap-1 rounded-full bg-maroon px-3 py-1 text-xs font-semibold text-cream">
                 <span aria-hidden="true">★</span>
@@ -1176,19 +1224,19 @@ function BookingCard({
 
           <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-ink-soft sm:grid-cols-2">
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">📅</span>
+              <Calendar aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.date}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">👥</span>
+              <Users aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.guests} {t(unit.count.en, unit.count.hi)}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">🍲</span>
+              <Pot aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.vendor}
             </p>
             <p className="flex items-center gap-1.5">
-              <span aria-hidden="true">📍</span>
+              <MapPin aria-hidden="true" className="h-4 w-4 shrink-0 text-maroon" />
               {booking.city}
             </p>
           </div>
@@ -1197,7 +1245,7 @@ function BookingCard({
         {/* Payment summary */}
         <div className="lg:w-72 lg:shrink-0">
           <div className="rounded-xl border border-cream-3 bg-cream/40 p-4">
-            {booking.guests > 0 && booking.amount > 0 ? (
+            {booking.guests > 0 && booking.amount > 0 && unit.perUnit ? (
               <>
                 <div className="flex items-baseline justify-between">
                   <span className="text-sm text-ink-soft">
@@ -1234,12 +1282,15 @@ function BookingCard({
                 {money(booking.paid)}
               </span>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between text-sm">
-              <span className="text-ink-soft">{t("Balance", "बकाया")}</span>
-              <span className="font-medium text-ink">
-                {money(balance)}
-              </span>
-            </div>
+            {/* A cancelled order owes nothing — refunds are tracked below. */}
+            {!cancelled && (
+              <div className="mt-1.5 flex items-baseline justify-between text-sm">
+                <span className="text-ink-soft">{t("Balance", "बकाया")}</span>
+                <span className="font-medium text-ink">
+                  {money(balance)}
+                </span>
+              </div>
+            )}
 
             {/* Paid / total progress bar */}
             <div
@@ -1261,6 +1312,8 @@ function BookingCard({
           </div>
         </div>
       </div>
+
+      {vendorDeclinedOpen(booking) && <VendorDeclinedNote />}
 
       {/* Instalment plan, for a Pending EMI order. */}
       {(booking.status === "Pending" || booking.status === "Confirmed") &&
@@ -1399,7 +1452,7 @@ function DownloadMenu({
             onClick={choose(() => downloadInvoice(bookingInvoice(booking)))}
             className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition hover:bg-cream/50"
           >
-            <span aria-hidden="true">🧾</span>
+            <ClipboardCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-maroon" />
             <span>
               <span className="block font-medium">
                 {t("Tax Invoice (PDF)", "टैक्स इनवॉइस (PDF)")}
@@ -1416,7 +1469,7 @@ function DownloadMenu({
               onClick={choose(() => downloadReceipt(booking))}
               className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-ink transition hover:bg-cream/50"
             >
-              <span aria-hidden="true">📄</span>
+              <Copy aria-hidden="true" className="h-5 w-5 shrink-0 text-maroon" />
               <span>
                 <span className="block font-medium">
                   {t("Order Receipt (PDF)", "ऑर्डर रसीद (PDF)")}
@@ -1464,12 +1517,13 @@ function BookingDetailsModal({
   }, [onClose]);
 
   const shareUrl = invoiceShareUrl(invoice);
-  const unit = orderUnit(booking.occasion);
-  const balance = Math.max(0, booking.amount - booking.paid);
+  const unit = orderUnit(booking.occasion, bookingKind(booking));
+  const balance =
+    booking.status === "Cancelled" ? 0 : Math.max(0, booking.amount - booking.paid);
   const waMessage =
     `${t("Here's my Bhojpatra invoice", "यह मेरा भोजपत्र इनवॉइस है")} — ${booking.occasion} (${booking.id})\n` +
     `${t("Date", "तिथि")}: ${booking.date} · ${booking.guests} ${t(unit.count.en.toLowerCase(), unit.count.hi)}\n` +
-    (booking.guests > 0
+    (booking.guests > 0 && unit.perUnit
       ? `${t(unit.per.en, unit.per.hi)}: ≈ ${money(perPlateCost(booking.amount, booking.guests))} · ${t("Total", "कुल")}: ${money(booking.amount)}`
       : `${t("Total", "कुल")}: ${money(booking.amount)}`) +
     (balance > 0 ? ` · ${t("Balance", "बकाया")}: ${money(balance)}` : "") +
@@ -1577,7 +1631,7 @@ function BookingDetailsModal({
               href={waHref}
               target="_blank"
               rel="noreferrer"
-              leftIcon={<span aria-hidden="true">🟢</span>}
+              leftIcon={<WhatsApp aria-hidden="true" className="h-4 w-4" />}
               className="shrink-0"
             >
               {t("Share on WhatsApp", "व्हाट्सएप पर साझा करें")}

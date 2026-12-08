@@ -22,9 +22,11 @@ import { stallMenuId } from "@/lib/stallTypes";
 import type { VendorApplicationStage } from "@/lib/vendorOnboarding";
 import type { VendorOrderSummary } from "@/lib/vendorOrders";
 import { sortTiers } from "@/lib/admin/types";
+import { isBainaOrder } from "@/lib/orderUnit";
 import { cn } from "@/components/ui/cn";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import { logout } from "@/lib/session";
 import { useLang } from "@/lib/i18n";
 import LanguageToggle from "@/components/LanguageToggle";
@@ -50,6 +52,9 @@ interface OrdersPayload {
   pending: VendorOrderSummary[];
   confirmed: VendorOrderSummary[];
   completed: VendorOrderSummary[];
+  /** Orders this vendor declined, or the customer/team cancelled — kept for
+   *  the vendor's records under the Orders "Declined" filter. */
+  cancelled: VendorOrderSummary[];
   /** What Bhojpatra still owes this vendor (unsettled Completed bookings). */
   pendingPayout: number;
 }
@@ -89,6 +94,14 @@ function fmtLong(o: VendorOrderSummary) {
 const title = (o: VendorOrderSummary) => `${o.occasion} (${o.customer})`;
 const place = (o: VendorOrderSummary) => [o.venue, o.city].filter(Boolean).join(", ") || o.city;
 const pkg = (o: VendorOrderSummary) => o.service?.name || o.invoice?.packageName || "";
+/** What the order's count means: boxes for a Baina order (its box count rides
+ *  in `guests`), guests for everything else. */
+function headcount(o: VendorOrderSummary, t: (en: string, hi: string) => string) {
+  const n = o.guests;
+  return isBainaOrder(o.occasion)
+    ? t(`${n} ${n === 1 ? "box" : "boxes"}`, `${n} बॉक्स`)
+    : t(`${n} ${n === 1 ? "Guest" : "Guests"}`, `${n} मेहमान`);
+}
 
 /* ── Icons (handover SVG paths, Material) ─────────────────────────────────── */
 const ICONS = {
@@ -162,7 +175,7 @@ export default function VendorDashboard() {
   const [prefill, setPrefill] = useState<VendorServicesInput | null>(null);
   const [fallbackName, setFallbackName] = useState("");
   const [gallery, setGallery] = useState<{ id: string }[]>([]);
-  const [orders, setOrders] = useState<OrdersPayload>({ pending: [], confirmed: [], completed: [], pendingPayout: 0 });
+  const [orders, setOrders] = useState<OrdersPayload>({ pending: [], confirmed: [], completed: [], cancelled: [], pendingPayout: 0 });
   const [loading, setLoading] = useState(true);
   /** True when the last /api/vendor/orders fetch failed — so a failure never
    *  looks like "no orders yet". */
@@ -197,13 +210,13 @@ export default function VendorDashboard() {
   }, []);
 
   const loadOrders = useCallback(async () => {
-    const r = await fetch("/api/vendor/orders").catch(() => null);
+    const r = await fetch("/api/vendor/orders", { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
     if (!d) {
       setOrdersError(true);
       return;
     }
-    setOrders({ pending: d.pending ?? [], confirmed: d.confirmed ?? [], completed: d.completed ?? [], pendingPayout: Number(d.pendingPayout) || 0 });
+    setOrders({ pending: d.pending ?? [], confirmed: d.confirmed ?? [], completed: d.completed ?? [], cancelled: d.cancelled ?? [], pendingPayout: Number(d.pendingPayout) || 0 });
     setOrdersError(false);
   }, []);
 
@@ -245,6 +258,20 @@ export default function VendorDashboard() {
     if (r?.ok) {
       setReview(null);
       setDeclining(null);
+      // Reflect the answer at once — the "action needed" banner, the badge
+      // and the pipeline must not wait on the refetch below.
+      const stamp = new Date().toISOString();
+      setOrders((prev) => {
+        const rest = prev.pending.filter((x) => x.id !== o.id);
+        return action === "accept"
+          ? { ...prev, pending: rest, confirmed: [...prev.confirmed.filter((x) => x.id !== o.id), { ...o, vendorAcknowledged: true, acknowledgedAt: stamp }] }
+          : {
+              ...prev,
+              pending: rest,
+              confirmed: prev.confirmed.filter((x) => x.id !== o.id),
+              cancelled: [{ ...o, vendorDeclined: true, declinedAt: stamp, ...(reason ? { vendorNotes: reason } : {}) }, ...prev.cancelled.filter((x) => x.id !== o.id)],
+            };
+      });
     }
     await loadOrders();
     return Boolean(r?.ok);
@@ -258,7 +285,9 @@ export default function VendorDashboard() {
   // surface below; the rest is hidden (see src/lib/vendorServices.ts).
   const opted = useMemo(() => optedServices(vendor ?? prefill), [vendor, prefill]);
   // Feast bands (Silver / Gold / Platinum) only exist for a Feast vendor.
-  const tier = opted.ids.includes("feast") && vendor?.tiers?.length ? sortTiers(vendor.tiers).slice(-1)[0] : undefined;
+  // Every band the vendor is approved for (not just the highest) — a
+  // Silver+Gold caterer taking a Silver order must not read as "Gold".
+  const tier = opted.ids.includes("feast") && vendor?.tiers?.length ? sortTiers(vendor.tiers).join(" · ") : undefined;
   const diet = vendor?.dietaryOffering ? t(DIET_NAMES[vendor.dietaryOffering], DIET_NAMES_HI[vendor.dietaryOffering]) : undefined;
   // Live = approved, or a live vendor's edit pending review while their last
   // approved listing stays up (same rule as `publishedView` on the server).
@@ -297,13 +326,14 @@ export default function VendorDashboard() {
   };
   const openNotifications = () => (pending ? setReview(pending) : flash(t("No new booking notifications.", "कोई नई बुकिंग सूचना नहीं।")));
 
-  // The Calendar is the Single Stall availability — it only exists for a vendor
+  // The Calendar shows every vendor's booked dates; its day-off and notice
+  // controls (which only govern Single Stall orders) are there for a vendor
   // who opted into Single Stall.
   const nav: { id: Tab; label: string; icon: IconName; count?: number; soft?: boolean }[] = [
     { id: "dashboard", label: t("Dashboard", "डैशबोर्ड"), icon: "dashboard" },
     { id: "services", label: t("My Services", "मेरी सेवाएं"), icon: "services", count: configured.length, soft: true },
     { id: "orders", label: t("Orders", "ऑर्डर"), icon: "orders", count: orders.pending.length },
-    ...(opted.ids.includes("stall") ? [{ id: "calendar" as Tab, label: t("Calendar", "कैलेंडर"), icon: "calendar" as IconName }] : []),
+    { id: "calendar" as Tab, label: t("Calendar", "कैलेंडर"), icon: "calendar" as IconName },
   ];
   // A tab the vendor can't see is never rendered, however `tab` got set (a
   // stale selection, a future ?tab= link): fall back to the first visible one.
@@ -353,7 +383,7 @@ export default function VendorDashboard() {
                 {diet && <span className="rounded-[3px] bg-white/20 px-1.5 py-px text-[9.5px] font-bold text-white">{diet}</span>}
                 {tier && (
                   <span className="rounded-[3px] bg-cream px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-maroon">
-                    {t(`${tier} Tier`, `${tier} टियर`)}
+                    {t(`${tier} ${tier.includes("·") ? "Tiers" : "Tier"}`, `${tier} टियर`)}
                   </span>
                 )}
               </div>
@@ -494,16 +524,20 @@ export default function VendorDashboard() {
           ) : activeTab === "services" ? (
             <ServicesHub services={services} opted={opted} onEdit={editServices} />
           ) : activeTab === "calendar" ? (
-            <AvailabilityTab orders={[...orders.pending, ...orders.confirmed]} flash={flash} />
+            <AvailabilityTab
+              orders={[...orders.pending, ...orders.confirmed]}
+              flash={flash}
+              stallControls={opted.ids.includes("stall")}
+            />
           ) : (
             <OrdersPipeline
               orders={orders}
               upcoming={upcoming}
               error={ordersError}
               onRetry={() => void loadOrders()}
-              // The Calendar tab only exists for Single Stall vendors; a live
-              // vendor without it is sent to My Services to improve the listing.
-              nextAction={!live ? "services" : nav.some((n) => n.id === "calendar") ? "calendar" : "improve"}
+              // Single Stall vendors manage their days on the Calendar; other
+              // live vendors are sent to My Services to improve the listing.
+              nextAction={!live ? "services" : opted.ids.includes("stall") ? "calendar" : "improve"}
               go={go}
               onReview={setReview}
               onDecline={(o) => setDeclining(o)}
@@ -669,7 +703,14 @@ function buildAllServices(v: LiveVendorRecord | null): Omit<ServiceCard, "titleH
   const comps = v?.cateringComponents || {};
   const courses = ["welcome", "starters", "main", "breads", "sweets"];
   const dishes = (v?.menu || []).filter((s) => courses.includes(s.categoryId)).reduce((n, s) => n + s.items.length, 0);
-  const tier = v?.tiers?.length ? sortTiers(v.tiers).slice(-1)[0] : "Silver";
+  const tierList = v?.tiers?.length ? sortTiers(v.tiers) : ["Silver"];
+  const tier = tierList.join(" · ");
+  // Each band with the caterer's own rate for it: `priceFrom` is their Silver
+  // rate and `goldRate` their Gold rate — never a Silver price under "Gold".
+  const bandRate: Record<string, number | undefined> = { Silver: v?.priceFrom, Gold: v?.goldRate };
+  const rateText = tierList
+    .map((b) => (bandRate[b] ? `${b} ₹${bandRate[b]!.toLocaleString("en-IN")}/p` : b))
+    .join(" · ");
   const stallCats = v?.stallConfig?.categories || [];
   const stallRates = Object.values(v?.stallConfig?.categoryPricing || {})
     .map((p) => p.fixedPerPlate)
@@ -689,7 +730,7 @@ function buildAllServices(v: LiveVendorRecord | null): Omit<ServiceCard, "titleH
   const hasEssentials = comps.essentials !== false && Boolean(v?.essentialService);
 
   return [
-    { key: "feast", title: "Feast Booking", configured: feast, status: tier, detail: `${tier} (₹${(v?.priceFrom ?? 0).toLocaleString("en-IN")}/p) · ${dishes} ${dishes === 1 ? "Dish" : "Dishes"}` },
+    { key: "feast", title: "Feast Booking", configured: feast, status: tier, detail: `${rateText} · ${dishes} ${dishes === 1 ? "Dish" : "Dishes"}` },
     {
       key: "stall",
       title: "Single Stall",
@@ -1036,7 +1077,7 @@ function DesktopHome(ctx: HomeCtx) {
                 <span className="rounded-full bg-maroon px-[7px] py-px text-[10.5px] font-extrabold uppercase text-cream">{t("Action Needed in 24h", "24 घंटे में जवाब दें")}</span>
               </div>
               <p className="mt-0.5 text-[12.5px] text-ink/65">
-                {[title(pending), fmtDate(pending), t(`${pending.guests} Guests`, `${pending.guests} मेहमान`), place(pending), pkg(pending)].filter(Boolean).join(" · ")}
+                {[title(pending), fmtDate(pending), headcount(pending, t), place(pending), pkg(pending)].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
@@ -1169,7 +1210,7 @@ function NextEventSpotlight({
   const logistics: [IconName, string, string, string][] = [
     ["event", t("Event Date & Time", "इवेंट की तारीख और समय"), fmtLong(next), servingLine(next)],
     ["pin", t("Serving Venue", "परोसने की जगह"), next.venue || next.city, next.venue ? next.city : ""],
-    ["people", t("Headcount & Format", "मेहमान और फ़ॉर्मेट"), t(`${next.guests} Guests Confirmed`, `${next.guests} मेहमान पक्के`), pkg(next)],
+    ["people", t("Headcount & Format", "मेहमान और फ़ॉर्मेट"), t(`${headcount(next, t)} Confirmed`, `${headcount(next, t)} पक्के`), pkg(next)],
   ];
   return (
     <section className={shell}>
@@ -1300,7 +1341,7 @@ function MobileHome(ctx: HomeCtx) {
             {t(`${orders.pending.length} Booking Request${orders.pending.length > 1 ? "s" : ""} Pending`, `${orders.pending.length} बुकिंग अनुरोध बाकी`)}
           </div>
           <p className="text-[11.5px] leading-snug text-ink/65">
-            {[title(pending), fmtDate(pending, { day: "numeric", month: "short" }), t(`${pending.guests} Guests`, `${pending.guests} मेहमान`), pending.city].filter(Boolean).join(" · ")}
+            {[title(pending), fmtDate(pending, { day: "numeric", month: "short" }), headcount(pending, t), pending.city].filter(Boolean).join(" · ")}
           </p>
           <button type="button" onClick={() => onReview(pending)} className="w-full rounded-control bg-maroon py-2.5 text-[13px] font-bold text-cream">
             {t("Review Booking (Action Needed)", "बुकिंग देखें (जवाब ज़रूरी)")}
@@ -1337,7 +1378,7 @@ function MobileHome(ctx: HomeCtx) {
               <div className={line}>
                 <Icon name="people" size={15} className="mt-px text-maroon" />
                 <span>
-                  <strong>{t(`${next.guests} Guests`, `${next.guests} मेहमान`)}</strong>
+                  <strong>{headcount(next, t)}</strong>
                   {pkg(next) ? ` (${pkg(next)})` : ""}
                 </span>
               </div>
@@ -1409,7 +1450,7 @@ function MobileHome(ctx: HomeCtx) {
                   className="flex w-full items-center justify-between gap-2 border-b border-cream/20 pb-1.5 text-left text-xs"
                 >
                   <span className="min-w-0 truncate">
-                    <strong>{fmtDate(o, { day: "numeric", month: "short" })}</strong> · {o.occasion} ({o.guests}p)
+                    <strong>{fmtDate(o, { day: "numeric", month: "short" })}</strong> · {o.occasion} ({headcount(o, t)})
                   </span>
                   <span className="shrink-0 rounded-[3px] bg-maroon px-1.5 py-px text-[9px] font-extrabold uppercase tracking-[0.5px] text-cream">Confirmed</span>
                 </button>
@@ -1442,7 +1483,7 @@ function BookingList({ list, onOpen }: { list: VendorOrderSummary[]; onOpen?: (o
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-bold">{title(o)}</span>
-              <span className="mt-0.5 block text-[11.5px] text-ink/60">{[place(o), t(`${o.guests} Guests`, `${o.guests} मेहमान`), pkg(o)].filter(Boolean).join(" · ")}</span>
+              <span className="mt-0.5 block text-[11.5px] text-ink/60">{[place(o), headcount(o, t), pkg(o)].filter(Boolean).join(" · ")}</span>
             </span>
             <span className={cn(PILL, "shrink-0 bg-maroon text-cream")}>Confirmed</span>
           </button>
@@ -1559,7 +1600,12 @@ function OrdersPipeline({
   onPrep: (o: VendorOrderSummary) => void;
 }) {
   const { t } = useLang();
-  const hasAnyOrders = Boolean(orders.pending.length || orders.confirmed.length || orders.completed.length);
+  // Declined / cancelled orders stay on record under their own filter rather
+  // than vanishing from the pipeline.
+  const [view, setView] = useState<"active" | "declined">("active");
+  const hasAnyOrders = Boolean(
+    orders.pending.length || orders.confirmed.length || orders.completed.length || orders.cancelled.length,
+  );
   // Full-page error only when nothing has loaded yet; a failed refetch (e.g.
   // after accept/decline) keeps the loaded orders on screen with a banner.
   if (error && !hasAnyOrders) {
@@ -1619,6 +1665,45 @@ function OrdersPipeline({
           </button>
         )}
       </div>
+      <SegmentedControl
+        ariaLabel={t("Order filter", "ऑर्डर फ़िल्टर")}
+        value={view}
+        onChange={setView}
+        className="self-start"
+        options={[
+          { value: "active", label: t(`Active (${orders.pending.length + upcoming.length})`, `सक्रिय (${orders.pending.length + upcoming.length})`) },
+          { value: "declined", label: t(`Declined (${orders.cancelled.length})`, `मना किए (${orders.cancelled.length})`) },
+        ]}
+      />
+      {view === "declined" ? (
+        <div className={cn(CARD, "flex flex-col gap-3 p-5")}>
+          <h2 className="font-sans text-base font-extrabold">{t("Declined & cancelled", "मना किए और रद्द")}</h2>
+          {orders.cancelled.length === 0 ? (
+            <p className="text-sm text-ink/55">{t("Nothing declined or cancelled.", "कुछ भी मना या रद्द नहीं।")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {orders.cancelled.map((o) => (
+                <li key={o.id} className="rounded-control border border-cream/30 bg-cream/10 px-3.5 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[13.5px] font-bold">{title(o)}</span>
+                    <span className={cn(PILL, "border border-ink/30 bg-white text-ink")}>
+                      {o.vendorDeclined ? t("Declined by you", "आपने मना किया") : t("Cancelled", "रद्द")}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11.5px] text-ink/60">
+                    {[fmtDate(o), headcount(o, t), place(o), inr(o.amount)].filter(Boolean).join(" · ")}
+                  </p>
+                  {o.vendorDeclined && o.vendorNotes && (
+                    <p className="mt-1 text-[11.5px] text-ink/70">
+                      {t("Your reason", "आपका कारण")}: {o.vendorNotes}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (<>
       {orders.pending.map((o) => (
         <div key={o.id} className={cn(CARD, "border-l-4 border-l-maroon p-4")}>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1627,7 +1712,7 @@ function OrdersPipeline({
           </div>
           <p className="mt-1 text-xs text-ink/65">
             {fmtDate(o)}
-            {o.mealTime ? ` (${o.mealTime})` : ""} · {o.guests} Guests · {place(o)}
+            {o.mealTime ? ` (${o.mealTime})` : ""} · {headcount(o, t)} · {place(o)}
             {pkg(o) ? ` · ${pkg(o)}` : ""} · {inr(o.amount)}
           </p>
           <div className="mt-3 flex gap-2">
@@ -1647,6 +1732,7 @@ function OrdersPipeline({
         </div>
         <BookingList list={upcoming} onOpen={onPrep} />
       </div>
+      </>)}
     </div>
   );
 }
@@ -1662,6 +1748,7 @@ function DeclineOrderSheet({
   onClose: () => void;
   onConfirm: (o: VendorOrderSummary, reason: string) => Promise<boolean>;
 }) {
+  const { t } = useLang();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   if (!order) return null;
@@ -1694,7 +1781,7 @@ function DeclineOrderSheet({
       }
     >
       <p className="text-sm text-ink">
-        {order.customer} · {fmtDate(order)} · {order.guests} guests. The customer will be emailed that you can&apos;t take
+        {order.customer} · {fmtDate(order)} · {headcount(order, t)}. The customer will be emailed that you can&apos;t take
         this booking, with your reason, and the Bhojpatra team will arrange another vendor or a refund. This can&apos;t be undone.
       </p>
       <label className="mt-4 block text-sm font-semibold text-ink">
@@ -1724,6 +1811,7 @@ function BookingReviewModal({
   onAccept: (o: VendorOrderSummary) => void;
   onDecline: (o: VendorOrderSummary) => void;
 }) {
+  const { t } = useLang();
   if (!order) return null;
   const row = (icon: IconName, children: ReactNode) => (
     <li className="flex items-start gap-2">
@@ -1750,12 +1838,12 @@ function BookingReviewModal({
         {row(
           "people",
           <>
-            Guest Count: {order.guests} Guests
+            {isBainaOrder(order.occasion) ? "Quantity" : "Guest Count"}: {headcount(order, t)}
             {order.vegGuests != null || order.nonVegGuests != null ? ` (Veg ${order.vegGuests ?? 0} · Non-Veg ${order.nonVegGuests ?? 0})` : ""}
           </>,
         )}
         {row("pin", <>Venue: {place(order)}</>)}
-        {order.service && row("services", <>Package: {order.service.name} ({inr(order.service.price)}/plate)</>)}
+        {order.service && row("services", <>Package: {order.service.name} ({inr(order.service.price)} total)</>)}
         {row("wallet", <>Estimated Catering Total: {inr(order.amount)}</>)}
       </ul>
       <p className="mt-4 rounded-control bg-cream/20 p-3 text-xs text-ink/80">
@@ -1768,6 +1856,7 @@ function BookingReviewModal({
 }
 
 function PrepSheetModal({ order, onClose }: { order: VendorOrderSummary | null; onClose: () => void }) {
+  const { t } = useLang();
   if (!order) return null;
   return (
     <Sheet
@@ -1792,7 +1881,7 @@ function PrepSheetModal({ order, onClose }: { order: VendorOrderSummary | null; 
           Plating Deadline: <strong>{order.eventTime ? time12(order.eventTime) : "—"}</strong>
         </div>
         <div className="rounded-control bg-cream/15 p-2.5">
-          <strong>{order.guests} Guests</strong>
+          <strong>{headcount(order, t)}</strong>
           {order.vegGuests != null ? ` · Veg ${order.vegGuests}` : ""}
           {order.nonVegGuests != null ? ` · Non-Veg ${order.nonVegGuests}` : ""}
         </div>

@@ -72,7 +72,7 @@ export function parseStallPricingClaim(raw: unknown): StallPricingClaim | null {
 
 /** Admin-configured service packages (same singleton `/api/admin/services`
  *  serves the wizard), falling back to the seed list. */
-async function readServices(): Promise<ServicePackage[]> {
+export async function readServices(): Promise<ServicePackage[]> {
   const stored = await readSingleton<{ services: ServicePackage[] }>(
     "services",
   ).catch(() => null);

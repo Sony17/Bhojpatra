@@ -98,9 +98,29 @@ export default function BainaBoxOrderPanel({
   const [address, setAddress] = useState("");
   // Contact fields start blank and adopt the session's details unless the
   // customer already typed something (edits always win over prefill).
-  const [touched, setTouched] = useState<{ name?: boolean; email?: boolean }>({});
+  const [touched, setTouched] = useState<{ name?: boolean; email?: boolean; phone?: boolean }>({});
   const effName = touched.name ? name : name || session?.name || "";
   const effEmail = touched.email ? email : email || session?.email || "";
+  // The phone on file: the account's own, else the one on their latest
+  // booking (same source the stall wizard reads back).
+  const [lastBookingPhone, setLastBookingPhone] = useState("");
+  const signedIn = Boolean(session);
+  const accountPhone = session?.phone ?? "";
+  useEffect(() => {
+    if (!signedIn || accountPhone) return;
+    let active = true;
+    fetch("/api/bookings/mine")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { orders?: { phone?: string }[] } | null) => {
+        const p = (data?.orders ?? []).find((o) => o.phone?.trim())?.phone?.trim();
+        if (active && p) setLastBookingPhone(p);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [signedIn, accountPhone]);
+  const effPhone = touched.phone ? phone : phone || accountPhone || lastBookingPhone;
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -179,7 +199,7 @@ export default function BainaBoxOrderPanel({
       setError(t("Please enter your name.", "कृपया अपना नाम दर्ज करें।"));
       return;
     }
-    if (phone.replace(/\D/g, "").length < 10) {
+    if (effPhone.replace(/\D/g, "").length < 10) {
       setError(
         t("That phone number doesn't look quite right — please check it.", "यह फ़ोन नंबर सही नहीं लग रहा — कृपया जाँच लें।"),
       );
@@ -223,7 +243,7 @@ export default function BainaBoxOrderPanel({
         body: JSON.stringify({
           id,
           customer: effName.trim(),
-          phone: phone.trim(),
+          phone: effPhone.trim(),
           email: effEmail.trim(),
           occasion: "Baina Box",
           date: formatEventDate(dateIso),
@@ -268,7 +288,7 @@ export default function BainaBoxOrderPanel({
             note: `Bhojpatra ${id} · Baina Box`,
             customerName: effName.trim(),
             customerEmail: effEmail.trim(),
-            customerPhone: phone.trim(),
+            customerPhone: effPhone.trim(),
           });
           setPlaced({ id, amount: totalAmount, paid: result.amountPaid });
           rotateBookingSalt();
@@ -714,8 +734,11 @@ export default function BainaBoxOrderPanel({
                     <Input
                       id="baina-phone"
                       type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      value={effPhone}
+                      onChange={(e) => {
+                        setTouched((s) => ({ ...s, phone: true }));
+                        setPhone(e.target.value);
+                      }}
                       placeholder={t("10-digit mobile", "10 अंकों का मोबाइल")}
                       autoComplete="tel"
                     />

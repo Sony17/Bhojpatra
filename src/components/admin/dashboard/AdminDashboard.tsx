@@ -41,7 +41,18 @@ function toBookingRow(o: Record<string, unknown>): AdminBookingRow {
     city: typeof o.city === "string" ? o.city : "—",
     amount: Number(o.amount) || 0,
     status: (o.status as BookingStatus) ?? "Confirmed",
+    ...(typeof o.createdAt === "string" && o.createdAt ? { createdAt: o.createdAt } : {}),
   };
+}
+
+/** When a booking was made — its placed time, else (legacy rows without one)
+ *  its event date. "Recent" means recently booked, not a far-off event. */
+function bookedOn(r: AdminBookingRow): Date | null {
+  if (r.createdAt) {
+    const d = new Date(r.createdAt);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return parseEventDate(r.date);
 }
 
 /**
@@ -90,7 +101,7 @@ export default function AdminDashboard() {
             const rows = orders.map(toBookingRow);
             setBookings(rows);
             const dates = rows
-              .map((r) => parseEventDate(r.date))
+              .map(bookedOn)
               .filter((d): d is Date => d !== null);
             setPeriod((prev) => prev ?? defaultPeriod(dates, today));
           }
@@ -138,9 +149,11 @@ export default function AdminDashboard() {
     setReloadKey((k) => k + 1);
   };
 
-  // Each booking paired with its parsed event date (null when unreadable).
+  // Each booking paired with when it was booked (null when unreadable). The
+  // period filter, "Recent Bookings" and the trends all read this — a booking
+  // made today for a February event counts today.
   const dated = useMemo(
-    () => bookings.map((b) => ({ row: b, date: parseEventDate(b.date) })),
+    () => bookings.map((b) => ({ row: b, date: bookedOn(b) })),
     [bookings],
   );
 
@@ -152,11 +165,16 @@ export default function AdminDashboard() {
   // Bookings inside the selected window. "All time" keeps everything (including
   // rows whose event date couldn't be parsed); dated windows require a real date.
   const periodBookings = useMemo(() => {
-    if (effectivePeriod.kind === "all") return bookings;
-    return dated
-      .filter((x) => x.date && inPeriod(x.date, effectivePeriod))
+    const rows =
+      effectivePeriod.kind === "all"
+        ? dated
+        : dated.filter((x) => x.date && inPeriod(x.date, effectivePeriod));
+    // Newest booked first (rows with no readable time keep the API order last).
+    return rows
+      .slice()
+      .sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity))
       .map((x) => x.row);
-  }, [bookings, dated, effectivePeriod]);
+  }, [dated, effectivePeriod]);
 
   // Month-over-month (or period-over-period) delta for the Total Bookings card.
   const bookingsTrend = useMemo(() => {
@@ -190,7 +208,7 @@ export default function AdminDashboard() {
       {/* Reporting window — filters Total Bookings + Recent Bookings below. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-soft">
-          Showing{" "}
+          Booked:{" "}
           <span className="font-semibold text-ink">
             {periodLabel(effectivePeriod)}
           </span>

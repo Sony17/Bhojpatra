@@ -61,7 +61,6 @@ import {
   packageCategories,
   packageCategoryItems,
   isLiveStallCategory,
-  packageBasePerPlate,
   packageLeadDays,
   DEFAULT_VENDOR_LEAD_DAYS,
   vendorLeadDays,
@@ -120,9 +119,16 @@ import {
   ProgressRail,
 } from "@/components/booking/shared/WizardChrome";
 import {
+  addOnsTotalFor,
+  isFixedTier,
+  feastGstRate,
+  feastPerPlate,
+  gstRatesFromMenu,
+} from "@/lib/orderPricing";
+import {
   MIN_GUESTS,
   MAX_GUESTS,
-  DEFAULT_VENDOR_GST_RATE,
+  computeOrderTotals,
   gstLabel,
   type VendorGstRate,
   ADVANCE_RATE,
@@ -302,6 +308,9 @@ export default function BookingWizard() {
     id: string;
     name: string;
     rates: Partial<Record<VendorTier, number>>;
+    /** The caterer's crew & setup comes free with their feast (an Essential
+     *  Service offer at ₹0, not "rate on request"). */
+    essentialsIncluded?: boolean;
   } | null>(null);
   const catererPresetDone = useRef(false);
 
@@ -755,6 +764,12 @@ export default function BookingWizard() {
   const [confirming, setConfirming] = useState<boolean>(false);
   const [confirmError, setConfirmError] = useState<string>("");
   const [confirmed, setConfirmed] = useState<boolean>(false);
+  // The order's status as the server decided it (`bookingStatusFor` — an
+  // unpaid Connect order is Pending, never "Confirmed"). Drives the success
+  // screen's headline and copy.
+  const [orderStatus, setOrderStatus] = useState<"Pending" | "Confirmed">(
+    "Pending",
+  );
   // Amount the guest has settled up front via UPI/QR — the 10% advance, the
   // full total, or 0 if they book without paying.
   const [paidAmount, setPaidAmount] = useState<number>(0);
@@ -939,8 +954,21 @@ export default function BookingWizard() {
     let live = true;
     fetch(`/api/vendors/${encodeURIComponent(pendingCatererId)}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { vendor?: { id: string; business: string; priceFrom?: number; goldRate?: number } } | null) => {
+      .then((d: {
+        vendor?: {
+          id: string;
+          business: string;
+          priceFrom?: number;
+          goldRate?: number;
+          essentialService?: {
+            perGuest?: number;
+            onRequest?: boolean;
+            guestTiers?: { price: number }[];
+          } | null;
+        };
+      } | null) => {
         if (!live || !d?.vendor) return;
+        const es = d.vendor.essentialService;
         setCaterer({
           id: d.vendor.id,
           name: d.vendor.business,
@@ -948,6 +976,12 @@ export default function BookingWizard() {
             ...(d.vendor.priceFrom ? { Silver: d.vendor.priceFrom } : {}),
             ...(d.vendor.goldRate ? { Gold: d.vendor.goldRate } : {}),
           },
+          essentialsIncluded: Boolean(
+            es &&
+              !es.onRequest &&
+              !((es.perGuest ?? 0) > 0) &&
+              !(es.guestTiers ?? []).some((g) => g.price > 0),
+          ),
         });
       })
       .catch(() => {});
@@ -1491,19 +1525,6 @@ export default function BookingWizard() {
   // the guest has filled is served by that caterer alone.
   const catererRate =
     caterer && effectiveTier ? (caterer.rates[effectiveTier] ?? 0) : 0;
-  const catererOnly =
-    Boolean(caterer) &&
-    !singleStall &&
-    catererRate > 0 &&
-    activeCategories.some((cat) => (categoryVendor[cat.id] ?? []).length > 0) &&
-    activeCategories.every((cat) => {
-      const chosen = categoryVendor[cat.id] ?? [];
-      return chosen.length === 0 || (chosen.length === 1 && chosen[0] === caterer!.id);
-    });
-  const basePerPlate = catererOnly
-    ? catererRate
-    : (packageBasePerPlate[packageId] ?? 0);
-
   // Guest bounds are per-package (Silver 50–300, Gold 150–10k, Platinum 50–50k);
   // Custom and any tier without explicit limits fall back to the global range.
   const paxMin = selectedPackage?.minPax ?? MIN_GUESTS;
@@ -1521,20 +1542,32 @@ export default function BookingWizard() {
     setGuests((g) => Math.max(paxMin, Math.min(paxMax, g)));
   }, [paxMin, paxMax, packageChosen]);
 
-  const categoryAddTotal = useMemo<number>(
+  // The courses as billed: each active course's chosen vendors still on its
+  // roster, at the band rate (`onBand`). The SAME shape the order POST sends
+  // as its pricing claim, so `/api/bookings` re-prices exactly this.
+  const billedCourses = useMemo(
     () =>
-      activeCategories.reduce((sum, cat) => {
+      activeCategories.map((cat) => {
         const chosen = categoryVendor[cat.id] ?? [];
-        // Each selected premium vendor adds its per-plate uplift.
-        return (
-          sum +
-          cat.vendors
+        return {
+          id: cat.id,
+          vendors: cat.vendors
             .filter((v) => chosen.includes(v.id))
-            .reduce((s, v) => s + v.perPlate, 0)
-        );
-      }, 0),
+            .map((v) => ({ id: v.id, perPlate: v.perPlate })),
+        };
+      }),
     [categoryVendor, activeCategories],
   );
+  // Base + per-vendor uplift, or a lone caterer's own all-in rate — the shared
+  // ladder (`feastPerPlate`) the server charges with.
+  const feastMenu = feastPerPlate({
+    packageId,
+    courses: billedCourses,
+    catererId: caterer && !singleStall ? caterer.id : undefined,
+    catererRate,
+  });
+  const catererOnly = feastMenu.catererOnly;
+  const basePerPlate = feastMenu.basePerPlate;
 
   // Single Stall bills by the stall's menu style: a fixed stall is one set
   // spread at its own per-plate rate, a varied stall bills per selected
@@ -1569,18 +1602,13 @@ export default function BookingWizard() {
   // A caterer-only feast bills their own all-in rate — no per-course uplift.
   const menuAddTotal = singleStall
     ? singleStallMenuTotal
-    : catererOnly
-      ? 0
-      : categoryAddTotal;
+    : feastMenu.menuAddTotal;
 
   const perPlate = basePerPlate + menuAddTotal;
   const subtotal = perPlate * guests;
 
   const addOnsTotal = useMemo<number>(
-    () =>
-      addOns
-        .filter((a) => selectedAddOns.includes(a.id))
-        .reduce((sum, a) => sum + (a.perPlate ? a.price * guests : a.price), 0),
+    () => addOnsTotalFor(selectedAddOns, guests),
     [selectedAddOns, guests],
   );
 
@@ -1589,6 +1617,9 @@ export default function BookingWizard() {
   // ₹0 tier (e.g. Essential) adds nothing. Taxed like the venue fee, but not
   // coupon-discounted.
   const selectedService = services.find((s) => s.id === serviceId);
+  // A caterer-only feast whose caterer includes crew & setup with the food:
+  // the Essentials step is already covered — a package is optional there.
+  const essentialsIncluded = catererOnly && Boolean(caterer?.essentialsIncluded);
   const serviceTotal = selectedService
     ? serviceChargeFor(selectedService, guests)
     : 0;
@@ -1649,18 +1680,11 @@ export default function BookingWizard() {
   // GST on the food: each vendor sets their own (18 / 5 / none). A feast is one
   // package cooked by several of them, so it bills the HIGHEST rate among the
   // vendors on it — never under-collecting. No vendor picked yet = default.
-  const gstRateById = new Map(
-    liveMenuCategories.flatMap((c) =>
-      c.vendors.map((v) => [v.id, v.gstRate ?? DEFAULT_VENDOR_GST_RATE] as const),
-    ),
+  const gstRateById = useMemo(
+    () => gstRatesFromMenu(liveMenuCategories),
+    [liveMenuCategories],
   );
-  const orderRates = orderVendorIds.flatMap((id) => {
-    const r = gstRateById.get(id);
-    return r === undefined ? [] : [r];
-  });
-  const foodGstRate: VendorGstRate = orderRates.length
-    ? (Math.max(...orderRates) as VendorGstRate)
-    : DEFAULT_VENDOR_GST_RATE;
+  const foodGstRate: VendorGstRate = feastGstRate(orderVendorIds, gstRateById);
 
   // Assign / unassign a vendor to a counter. Single-vendor packages replace the
   // pick; only Platinum toggles it in/out — but always keeps at least one
@@ -1774,10 +1798,6 @@ export default function BookingWizard() {
               `${selectedPackage?.name ?? "इस पैकेज"} के लिए ${effectiveLeadDays} दिन का अग्रिम समय चाहिए। ${formatEventDate(earliestDate)} या उसके बाद की तारीख़ चुनें, या कम अग्रिम समय वाला पैकेज चुनें।`,
             );
 
-  const preDiscount = subtotal + addOnsTotal;
-  const couponDiscount = appliedCoupon
-    ? Math.min((preDiscount * appliedCoupon.percent) / 100, appliedCoupon.cap)
-    : 0;
   // A recognised Individual / Event Planner referral code gives the customer the
   // admin-set discount off the pre-tax catering bill. It's dropped for an
   // unknown code (no resolved referrer), a Venue Owner code, or a self-referral
@@ -1787,20 +1807,28 @@ export default function BookingWizard() {
     !selfReferral && referralCode.trim() && referrerName
       ? customerPercentFor(referralRates, referrerType)
       : 0;
-  const referralDiscount = Math.max(
-    0,
-    Math.min(
-      Math.round((preDiscount * referralCustomerPercent) / 100),
-      preDiscount - couponDiscount,
-    ),
-  );
-  const discount = couponDiscount + referralDiscount;
-  // The venue booking fee and the feast-wide service package are taxed
-  // alongside the catering but aren't subject to the catering coupon.
-  const taxable = preDiscount - discount + venueFee + serviceTotal;
-  const gst = (taxable * foodGstRate) / 100;
+  // The shared money ladder (`computeOrderTotals`) — coupon + referral off the
+  // catering base; the venue fee and service package join afterwards; GST on
+  // the lot at the vendor rate. `/api/bookings` runs the same function.
+  const {
+    preDiscount,
+    couponDiscount,
+    referralDiscount,
+    discount,
+    gst,
+    grandTotal,
+  } = computeOrderTotals({
+    subtotal,
+    addOnsTotal,
+    venueFee,
+    serviceTotal,
+    coupon: appliedCoupon
+      ? { percent: appliedCoupon.percent, cap: appliedCoupon.cap }
+      : null,
+    referralPercent: referralCustomerPercent,
+    foodGstRate,
+  });
   const gstLine = gstLabel(foodGstRate, t);
-  const grandTotal = taxable + gst;
 
   // Booking id: this browser's booking salt + the order's shape — stable for
   // the same order (retries upsert one record) but unique across customers.
@@ -1838,7 +1866,7 @@ export default function BookingWizard() {
       case 5:
         // A service package is mandatory — but never dead-end the guest if the
         // admin has somehow cleared the list.
-        return services.length === 0 || serviceId !== "";
+        return services.length === 0 || serviceId !== "" || essentialsIncluded;
       default:
         return true;
     }
@@ -1875,7 +1903,7 @@ export default function BookingWizard() {
       return out;
     }
     if (step === 5) {
-      return serviceId === ""
+      return serviceId === "" && !essentialsIncluded
         ? [t("Choose a service package", "एक सर्विस पैकेज चुनें")]
         : [];
     }
@@ -1988,6 +2016,8 @@ export default function BookingWizard() {
     );
     if (selectedService)
       lines.push(`Service:     ${selectedService.name} (${money(serviceTotal)})`);
+    else if (essentialsIncluded && caterer)
+      lines.push(`Service:     Crew & setup included by ${caterer.name}`);
     if (venueFee > 0) lines.push(`Venue Fee:   ${money(venueFee)}`);
     if (discount > 0) lines.push(`Discount:    - ${money(discount)}`);
     lines.push(`${gstLabel(foodGstRate)}:   ${money(gst)}`);
@@ -2290,37 +2320,25 @@ export default function BookingWizard() {
     setStep(4);
   };
 
-  // Confirm the request and save it so it shows up on the My Bookings page and,
-  // via /api/bookings, in the admin booking console — carrying the chosen
-  // payment method and whatever the guest paid up front (a 10% advance, the
-  // full total, or nothing for COD / "connect"). Our team reaches out to
-  // finalise the menu and collect any balance.
-  // `paidOverride` / `refOverride` let the online flow confirm the booking in the
-  // same click that records the advance — the freshly-recorded amount + UTR are
-  // passed straight through, since the `paidAmount` / `paymentRef` state they'd
-  // otherwise read hasn't re-rendered yet. Called with no args by the Connect
-  // (pay-later) confirm button, which just uses the current state (nothing paid).
-  const handleConfirm = async (paidOverride?: number, refOverride?: string) => {
-    setConfirmError("");
-    // Contact is required so a "Bhojpatra connects you" order is actionable.
+  /** Why the contact details can't be submitted yet, or "" when they can.
+   *  Contact is required so a "Bhojpatra connects you" order is actionable. */
+  const contactProblem = (): string => {
     if (!customerName.trim()) {
-      setConfirmError(t("Please enter your name.", "कृपया अपना नाम दर्ज करें।"));
-      return;
+      return t("Please enter your name.", "कृपया अपना नाम दर्ज करें।");
     }
     if (customerPhone.replace(/\D/g, "").length < 10) {
-      setConfirmError(
-        t("Please enter a valid phone number.", "कृपया सही फ़ोन नंबर दर्ज करें।"),
-      );
-      return;
+      return t("Please enter a valid phone number.", "कृपया सही फ़ोन नंबर दर्ज करें।");
     }
     if (!isValidEmail(customerEmail)) {
-      setConfirmError(
-        t("Please enter a valid email address.", "कृपया सही ईमेल पता दर्ज करें।"),
-      );
-      return;
+      return t("Please enter a valid email address.", "कृपया सही ईमेल पता दर्ज करें।");
     }
+    return "";
+  };
 
-    setConfirming(true);
+  /** The order as POSTed to `/api/bookings` — one builder, so the save made
+   *  right before checkout takes money and the final confirm send the same
+   *  order (and the same pricing claim the server re-prices it from). */
+  const buildOrderBody = (orderPaid: number, orderPaymentRef: string) => {
     const occ = resolveOccasion(occasionId);
     const cityObj = resolveCity(cityId);
     // Unique vendor names across every chosen course, plus any vendor assigned
@@ -2364,8 +2382,6 @@ export default function BookingWizard() {
 
     // Use the just-paid amount (auto-confirm passes it in before the `paidAmount`
     // state has flushed) so the EMI plan is computed against the real balance.
-    const orderPaid = paidOverride ?? paidAmount;
-    const orderPaymentRef = refOverride ?? paymentRef;
     const emiPlan = buildEmiPlanForOrder(orderPaid);
     // A booking is Confirmed once the advance is paid outright; an EMI plan
     // leaves the 90% balance financed over instalments, so the order stays
@@ -2383,67 +2399,159 @@ export default function BookingWizard() {
     // including the receipt / invoice / vendors the My Bookings view needs. The
     // order MUST land server-side, so a failure surfaces an error and keeps the
     // guest on the confirm step to retry rather than showing a false success.
+    return {
+      emiPlan,
+      body: {
+        id: bookingId,
+        customer: customerName.trim(),
+        phone: customerPhone.trim(),
+        email: customerEmail.trim(),
+        occasion: occ?.name ?? "Feast",
+        date: formatEventDate(eventDate),
+        // Raw ISO date + package/lead so the server can re-check the
+        // advance-booking rule (the `date` above is a display string).
+        eventDateISO: eventDate,
+        // Serving time — meal period + clock slot, stored on the order and
+        // shown via `servingTimeLabel` in the admin console / My Bookings.
+        // Sent only when set (the server drops blank / malformed values).
+        ...(mealTime ? { mealTime } : {}),
+        ...(eventTime ? { eventTime } : {}),
+        // Food (diet) preference — Pure Veg / Non-veg / Both. Sent only when set.
+        ...(foodPreference ? { foodPreference } : {}),
+        packageId,
+        leadDays: effectiveLeadDays,
+        guests,
+        // Craft-my-plate split — structured, so admin / vendors see exactly
+        // how many veg vs non-veg plates to cook.
+        ...(nonVegGuests !== null
+          ? { vegGuests: guests - nonVegGuests, nonVegGuests }
+          : {}),
+        vendor: vendorLabel,
+        city: cityObj?.name ?? "—",
+        venue: venue.trim() || undefined,
+        amount: Math.round(grandTotal),
+        paid: orderPaid,
+        paymentMethod: payMethod,
+        paymentRef: orderPaymentRef || undefined,
+        emiPlan: emiPlan ?? undefined,
+        status: orderStatus,
+        // A partner can't credit their own booking — drop the attribution
+        // when the applied code is this account's own (the server enforces
+        // this too).
+        referralCode: selfReferral ? undefined : referralCode.trim() || undefined,
+        referrerName: selfReferral ? undefined : referrerName || undefined,
+        referrerType: selfReferral ? undefined : referrerType || undefined,
+        // Customer-facing extras stored on the order (My Bookings needs these).
+        ...(bookedVendors.length ? { vendors: bookedVendors } : {}),
+        // The feast-wide service package (its price is already in `amount`).
+        ...(selectedService
+          ? {
+              service: {
+                id: selectedService.id,
+                name: selectedService.name,
+                price: serviceTotal,
+              },
+            }
+          : {}),
+        receipt: buildReceipt(),
+        invoice: invoiceData,
+        // Lets the server email the owners a link to this order's invoice.
+        invoiceToken: encodeInvoice(invoiceData),
+        // What this total was built from — the server re-prices the order from
+        // its own catalogue with the same ladder and refuses a total that
+        // doesn't match (a fixed tier only; Single Stall has its own wizard).
+        ...(isFixedTier(packageId)
+          ? {
+              pricing: {
+                packageId,
+                courses: Object.fromEntries(
+                  billedCourses
+                    .filter((c) => c.vendors.length > 0)
+                    .map((c) => [c.id, c.vendors.map((v) => v.id)] as const),
+                ),
+                addOns: Object.fromEntries(
+                  selectedAddOns.map((id) => [id, addOnVendorIds(id)] as const),
+                ),
+                serviceId: selectedService?.id ?? "",
+                catererId: caterer && !singleStall ? caterer.id : "",
+                venueFee,
+                couponCode: appliedCoupon?.code ?? "",
+              },
+            }
+          : {}),
+      },
+    };
+  };
+
+  // Right before checkout takes money: save the order server-side, Pending
+  // and server-priced (`intent: "pay"`), so the payment is charged against —
+  // and lands on — an order whose total the server stands behind. A price the
+  // server won't match, a too-short notice, a guest count out of range… all
+  // stop the payment here instead of after it.
+  const beforePay = async (): Promise<boolean> => {
+    setConfirmError("");
+    const problem = contactProblem();
+    if (problem) {
+      setConfirmError(problem);
+      return false;
+    }
     try {
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: bookingId,
-          customer: customerName.trim(),
-          phone: customerPhone.trim(),
-          email: customerEmail.trim(),
-          occasion: occ?.name ?? "Feast",
-          date: formatEventDate(eventDate),
-          // Raw ISO date + package/lead so the server can re-check the
-          // advance-booking rule (the `date` above is a display string).
-          eventDateISO: eventDate,
-          // Serving time — meal period + clock slot, stored on the order and
-          // shown via `servingTimeLabel` in the admin console / My Bookings.
-          // Sent only when set (the server drops blank / malformed values).
-          ...(mealTime ? { mealTime } : {}),
-          ...(eventTime ? { eventTime } : {}),
-          // Food (diet) preference — Pure Veg / Non-veg / Both. Sent only when set.
-          ...(foodPreference ? { foodPreference } : {}),
-          packageId,
-          leadDays: effectiveLeadDays,
-          guests,
-          // Craft-my-plate split — structured, so admin / vendors see exactly
-          // how many veg vs non-veg plates to cook.
-          ...(nonVegGuests !== null
-            ? { vegGuests: guests - nonVegGuests, nonVegGuests }
-            : {}),
-          vendor: vendorLabel,
-          city: cityObj?.name ?? "—",
-          venue: venue.trim() || undefined,
-          amount: Math.round(grandTotal),
-          paid: orderPaid,
-          paymentMethod: payMethod,
-          paymentRef: orderPaymentRef || undefined,
-          emiPlan: emiPlan ?? undefined,
-          status: orderStatus,
-          // A partner can't credit their own booking — drop the attribution
-          // when the applied code is this account's own (the server enforces
-          // this too).
-          referralCode: selfReferral ? undefined : referralCode.trim() || undefined,
-          referrerName: selfReferral ? undefined : referrerName || undefined,
-          referrerType: selfReferral ? undefined : referrerType || undefined,
-          // Customer-facing extras stored on the order (My Bookings needs these).
-          ...(bookedVendors.length ? { vendors: bookedVendors } : {}),
-          // The feast-wide service package (its price is already in `amount`).
-          ...(selectedService
-            ? {
-                service: {
-                  id: selectedService.id,
-                  name: selectedService.name,
-                  price: serviceTotal,
-                },
-              }
-            : {}),
-          receipt: buildReceipt(),
-          invoice: invoiceData,
-          // Lets the server email the owners a link to this order's invoice.
-          invoiceToken: encodeInvoice(invoiceData),
-        }),
+        body: JSON.stringify({ ...buildOrderBody(0, "").body, intent: "pay" }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as
+          | { error?: string }
+          | null;
+        setConfirmError(
+          data?.error ??
+            t(
+              "Couldn't start the payment. Please try again.",
+              "भुगतान शुरू नहीं हो सका। कृपया पुनः प्रयास करें।",
+            ),
+        );
+        return false;
+      }
+      return true;
+    } catch {
+      setConfirmError(
+        t(
+          "Network error. Please check your connection and try again.",
+          "नेटवर्क त्रुटि। कृपया अपना कनेक्शन जाँचें और पुनः प्रयास करें।",
+        ),
+      );
+      return false;
+    }
+  };
+
+  // Confirm the request and save it so it shows up on the My Bookings page and,
+  // via /api/bookings, in the admin booking console — carrying the chosen
+  // payment method and whatever the guest paid up front (a 10% advance, the
+  // full total, or nothing for COD / "connect"). Our team reaches out to
+  // finalise the menu and collect any balance.
+  // `paidOverride` / `refOverride` let the online flow confirm the booking in the
+  // same click that records the advance — the freshly-recorded amount + UTR are
+  // passed straight through, since the `paidAmount` / `paymentRef` state they'd
+  // otherwise read hasn't re-rendered yet. Called with no args by the Connect
+  // (pay-later) confirm button, which just uses the current state (nothing paid).
+  const handleConfirm = async (paidOverride?: number, refOverride?: string) => {
+    setConfirmError("");
+    const problem = contactProblem();
+    if (problem) {
+      setConfirmError(problem);
+      return;
+    }
+
+    setConfirming(true);
+    const orderPaid = paidOverride ?? paidAmount;
+    const { body, emiPlan } = buildOrderBody(orderPaid, refOverride ?? paymentRef);
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as
@@ -2459,6 +2567,19 @@ export default function BookingWizard() {
         setConfirming(false);
         return;
       }
+      // Trust the server's status over the one we asked for: it re-prices the
+      // order and derives Pending/Confirmed from what was actually paid.
+      const saved = (await res.json().catch(() => null)) as
+        | { order?: { status?: string } }
+        | null;
+      const serverStatus = saved?.order?.status;
+      setOrderStatus(
+        serverStatus === "Confirmed" || serverStatus === "Pending"
+          ? serverStatus
+          : orderPaid > 0 && !emiPlan
+            ? "Confirmed"
+            : "Pending",
+      );
     } catch {
       setConfirmError(
         t(
@@ -2873,6 +2994,7 @@ export default function BookingWizard() {
               }}
               eventDate={eventDate}
               shortNotice={shortNotice}
+              catererRates={caterer?.rates}
               // Carry the event brief already gathered here into the Single
               // Stall wizard, so switching flows never re-asks for it.
               onSingleStall={goSingleStall}
@@ -2900,6 +3022,25 @@ export default function BookingWizard() {
           {/* Essentials step (5) — the mandatory "Choose Your Service Package"
               comparison. Single-select; the chosen tier's price folds into the
               total (each card shows its own computed feast price). */}
+          {step === 5 && essentialsIncluded && caterer && (
+            <div
+              role="status"
+              className="mb-4 rounded-2xl border border-maroon bg-cream/40 p-4 text-sm text-ink"
+            >
+              <p className="font-semibold text-maroon">
+                {t(
+                  `Service crew & setup is included by ${caterer.name}`,
+                  `सर्विस स्टाफ और सेटअप ${caterer.name} की ओर से शामिल है`,
+                )}
+              </p>
+              <p className="mt-1 text-ink-soft">
+                {t(
+                  "Nothing more to pick here — continue to review. You can still choose a package below for extra service.",
+                  "यहाँ कुछ और चुनने की ज़रूरत नहीं — रिव्यू पर जाएँ। अतिरिक्त सर्विस के लिए आप नीचे पैकेज चुन सकते हैं।",
+                )}
+              </p>
+            </div>
+          )}
           {step === 5 && (
             <ServicePackages
               packages={services}
@@ -2984,6 +3125,7 @@ export default function BookingWizard() {
               confirming={confirming}
               confirmError={confirmError}
               onConfirm={handleConfirm}
+              onBeforePay={beforePay}
               whatsappHref={whatsappHref}
             />
           )}
@@ -2992,16 +3134,17 @@ export default function BookingWizard() {
               t={t}
               bookingId={bookingId}
               occasion={resolveOccasion(occasionId)}
-              eventDate={eventDate}
+              eventDate={eventDate ? formatEventDate(eventDate) : ""}
               city={resolveCity(cityId)}
               venue={venue}
               guests={guests}
               grandTotal={grandTotal}
               paidAmount={paidAmount}
               paymentRef={paymentRef}
-              referrerName={referrerName}
+              referrerName={selfReferral ? "" : referrerName}
               onDownload={downloadMenu}
               whatsappHref={whatsappHref}
+              status={orderStatus}
             />
           )}
         </div>
@@ -3578,6 +3721,7 @@ function StepPackage({
   eventDate,
   shortNotice,
   onSingleStall,
+  catererRates,
 }: {
   lang: Lang;
   t: (en: string, hi: string) => string;
@@ -3587,6 +3731,9 @@ function StepPackage({
   shortNotice: boolean;
   /** Single Stall isn't a tier — its card hands off to its own wizard. */
   onSingleStall: () => void;
+  /** A `?caterer=` feast bills that caterer's own rate per tier — show it on
+   *  the tier cards so the price picked is the price charged. */
+  catererRates?: Partial<Record<string, number>>;
 }) {
   // Apply the same admin-editable name / price overrides the home page uses, so
   // a tier reads identically here and on the landing page. The menu structure
@@ -3609,8 +3756,10 @@ function StepPackage({
         }
       : tier;
     const lead = packageLeadDays[tier.id] ?? 0;
+    const band = PACKAGE_VENDOR_TIERS[tier.id]?.[0];
+    const rate = band ? (catererRates?.[band] ?? 0) : 0;
     return {
-      tier: display,
+      tier: rate > 0 ? { ...display, price: money(rate) } : display,
       tooSoon: !packageAvailable(tier.id, eventDate),
       lead,
       unlock: formatEventDate(isoAfterDays(lead)),
@@ -4939,6 +5088,7 @@ function StepConfirm({
   confirming,
   confirmError,
   onConfirm,
+  onBeforePay,
   whatsappHref,
   sellers,
 }: {
@@ -5003,6 +5153,8 @@ function StepConfirm({
   confirming: boolean;
   confirmError: string;
   onConfirm: () => void;
+  /** Save the order server-priced before checkout takes money. */
+  onBeforePay: () => Promise<boolean>;
   whatsappHref: string;
 }) {
   return (
@@ -5317,6 +5469,7 @@ function StepConfirm({
         emiCount={emiCount}
         setEmiCount={setEmiCount}
         onPaid={onPaid}
+        onBeforePay={onBeforePay}
         confirming={confirming}
         confirmError={confirmError}
         whatsappHref={whatsappHref}
@@ -5459,16 +5612,19 @@ function SelectedPackageRail({
             </span>
           )}
         </div>
+        {/* One price: the base plate rate this order is actually billed at
+            (a caterer's own rate when the feast is theirs), not the tier's
+            catalogue "from" price. */}
         <p className="mt-1 text-lg font-semibold text-maroon">
-          {formatTierPrice(tier.price)}
+          {basePerPlate > 0 ? money(basePerPlate) : formatTierPrice(tier.price)}
           <span className="text-xs font-normal text-ink-soft">
             {" "}
-            {lang === "hi" ? tier.unitHi : tier.unit}
+            {basePerPlate > 0
+              ? t("/ plate", "/ प्लेट")
+              : lang === "hi"
+                ? tier.unitHi
+                : tier.unit}
           </span>
-        </p>
-        <p className="mt-2 text-sm text-ink-soft">
-          {t("Base / plate", "बेस / प्लेट")}:{" "}
-          <span className="font-semibold text-ink">{money(basePerPlate)}</span>
         </p>
         {(lang === "hi" ? tier.paxHi : tier.pax) && (
           <p className="mt-1 text-sm text-ink-soft">

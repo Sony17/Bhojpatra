@@ -63,6 +63,19 @@ export async function GET() {
           dishes: r.stallConfig?.menus?.[id] ?? [],
         })),
         contentReview: r.contentReview ?? null,
+        // What else the vendor sells, so the queue's counts and prices aren't
+        // dish-only (a mithai house sells boxes; a crew sells a service).
+        ...(r.goldRate ? { goldRate: r.goldRate } : {}),
+        stallRates: Object.values(r.stallConfig?.categoryPricing ?? {})
+          .map((p) => Number(p?.fixedPerPlate) || 0)
+          .filter((n) => n > 0),
+        boxes: (r.bainaBoxes ?? []).map((b) => ({ name: b.name, price: b.price })),
+        essentialService: r.essentialService
+          ? {
+              perGuest: r.essentialService.perGuest,
+              onRequest: Boolean(r.essentialService.onRequest),
+            }
+          : null,
         gallery: r.ownerUserId
           ? (await listPhotosByOwner(r.ownerUserId, "gallery")).map(photoUrl)
           : [],

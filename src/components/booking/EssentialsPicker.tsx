@@ -19,8 +19,8 @@ import {
  *
  * Every option prices itself for THIS order: the admin's guest-band rate for
  * the current head-count leads (per-plate first), the total is the sub-line.
- * The wizard preselects Essential Service (Package A); tapping the picked tile
- * again drops the service.
+ * Nothing is preselected — the guest opts in; tapping the picked tile again
+ * drops the service.
  */
 export default function EssentialsPicker({
   packages,

@@ -301,6 +301,14 @@ export type ListingCta =
 export const ENQUIRY_HREF = "/contact";
 export const SERVICE_HREF = "/service-packages";
 
+/** A vendor's own Essential Service can't be checked out on its own yet (it
+ *  only rides along a stall order), so its CTA opens a contact enquiry that
+ *  names the vendor — recorded in Admin → Enquiries for the team to book. */
+export function serviceEnquiryHref(vendorId: string, vendorName?: string): string {
+  const item = `${vendorName ? `${vendorName} — ` : ""}crew & setup`;
+  return `${ENQUIRY_HREF}?topic=essentials&item=${encodeURIComponent(item)}&vendor=${encodeURIComponent(vendorId)}`;
+}
+
 /**
  * The single CTA decision every storefront surface shares.
  *  • `categories` — the catering categories the vendor sells (declared, or
@@ -313,6 +321,8 @@ export const SERVICE_HREF = "/service-packages";
  */
 export function storefrontCta(input: {
   id: string;
+  /** The vendor's display name (named on a service enquiry). */
+  name?: string;
   city?: string;
   categories: string[];
   stall: { fromPerPlate: number } | null | undefined;
@@ -342,7 +352,9 @@ export function storefrontCta(input: {
     const qs = new URLSearchParams(cityParams(input.city)).toString();
     return { kind: "feast", href: `/book${qs ? `?${qs}` : ""}` };
   }
-  if (cats.includes("essential")) return { kind: "service", href: SERVICE_HREF };
+  if (cats.includes("essential")) {
+    return { kind: "service", href: serviceEnquiryHref(input.id, input.name) };
+  }
   return { kind: "enquire", href: ENQUIRY_HREF };
 }
 
@@ -355,6 +367,7 @@ export function listingCta(
   if (opts.bainaHref) return { kind: "baina", href: opts.bainaHref };
   return storefrontCta({
     id: listing.id,
+    name: listing.name,
     city: listing.city,
     categories: listingCateringCategories(listing),
     stall: listing.stall,
@@ -405,7 +418,9 @@ export function listingBookOptions(
   if (cats.includes("baina-box") && !listing.sample) {
     out.push({ kind: "baina", href: `/vendors/${listing.id}#baina-order` });
   }
-  if (cats.includes("essential")) out.push({ kind: "service", href: SERVICE_HREF });
+  if (cats.includes("essential")) {
+    out.push({ kind: "service", href: serviceEnquiryHref(listing.id, listing.name) });
+  }
   return out;
 }
 
@@ -422,7 +437,7 @@ export function ctaLabel(
     case "feast":
       return t("Plan feast", "भोज प्लान करें");
     case "service":
-      return t("View service", "सर्विस देखें");
+      return t("Request booking", "बुकिंग का अनुरोध");
     default:
       return t("Enquire", "पूछताछ");
   }
@@ -558,6 +573,5 @@ export function vendorServiceHref(
   if (stall && vendorEssentialPackage(profile.business ?? "", e)) {
     return `${stallBookHref({ vendorId: profile.id, city: profile.city })}&service=${VENDOR_ESSENTIAL_SERVICE_ID}`;
   }
-  const item = `${profile.business ? `${profile.business} — ` : ""}crew & setup`;
-  return `${ENQUIRY_HREF}?topic=essentials&item=${encodeURIComponent(item)}`;
+  return serviceEnquiryHref(profile.id, profile.business);
 }

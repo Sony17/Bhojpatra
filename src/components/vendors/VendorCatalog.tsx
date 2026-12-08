@@ -1927,14 +1927,26 @@ function VendorCard({
       </div>
     ) : null;
   // The price that sits next to the CTA — always the thing the CTA sells.
+  // A ₹0 rate is never quoted ("On enquiry" instead): boxes quote the
+  // cheapest box, a crew & setup service its cheapest per-guest rate.
   const ctaPrice =
     cta.kind === "stall"
-      ? (cta.price ?? (vendor.stall === undefined ? vendor.priceFrom : null))
-      : cta.kind === "enquire" || cta.kind === "service"
-        ? null
-        : vendor.priceFrom;
+      ? (cta.price ?? (vendor.stall === undefined && vendor.priceFrom > 0 ? vendor.priceFrom : null))
+      : cta.kind === "baina"
+        ? (vendor.bainaFrom ?? null)
+        : cta.kind === "service"
+          ? (vendor.serviceFrom ?? null)
+          : cta.kind === "enquire"
+            ? null
+            : vendor.priceFrom > 0
+              ? vendor.priceFrom
+              : null;
   const ctaUnit =
-    cta.kind === "baina" ? t("/ box", "/ बॉक्स") : t("/ plate", "/ प्लेट");
+    cta.kind === "baina"
+      ? t("/ box", "/ बॉक्स")
+      : cta.kind === "service"
+        ? t("/ guest", "/ मेहमान")
+        : t("/ plate", "/ प्लेट");
   const isSample = Boolean(vendor.sample);
 
   const tierBadgeLabel = (tier: Tier): string => {
@@ -2015,6 +2027,16 @@ function VendorCard({
         return value;
     }
   };
+
+  // What the vendor serves, for the city line — meal types for caterers, the
+  // offering itself for box / service-only vendors (never a dangling "·").
+  const servesLine = vendor.mealTypes.length
+    ? vendor.mealTypes.slice(0, 2).map(mealBadgeLabel).join(", ")
+    : cta.kind === "service"
+      ? t("Crew & setup", "क्रू और सेटअप")
+      : cta.kind === "baina"
+        ? t("Baina boxes", "बैना बॉक्स")
+        : "";
 
   // Stall lens: a square, food-app card (Swiggy / Zomato). Rating and the
   // veg / non-veg marks (the guest's filtered diet first) ride the top of the
@@ -2422,10 +2444,14 @@ function VendorCard({
               }
             >
               {vendor.city}
-              <span aria-hidden className="mx-1 text-ink/25">
-                ·
-              </span>
-              {vendor.mealTypes.slice(0, 2).map(mealBadgeLabel).join(", ")}
+              {servesLine && (
+                <>
+                  <span aria-hidden className="mx-1 text-ink/25">
+                    ·
+                  </span>
+                  {servesLine}
+                </>
+              )}
             </p>
           </div>
           {/* The card itself books; the caterer's full profile sits behind

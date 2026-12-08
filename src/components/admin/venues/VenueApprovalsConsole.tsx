@@ -26,9 +26,17 @@ import { Calendar, ShieldCheck, Rocket, Close } from "@/components/admin/shared/
 import {
   venueCityName,
   formatVenuePrice,
+  venueImages,
+  VENUE_SPACE_CATALOG,
   type VenueRecord,
   type VenueStatus,
 } from "@/lib/venues";
+
+const CATERING_LABEL: Record<string, string> = {
+  "in-house": "In-house catering only",
+  external: "Outside caterers allowed",
+  both: "In-house or outside caterers",
+};
 
 const PAGE_SIZE = 8;
 
@@ -439,6 +447,25 @@ export default function VenueApprovalsConsole() {
               />
             </div>
 
+            {/* Every photo the owner uploaded — what customers will see. */}
+            {venueImages(selected).length > 1 && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                  Photos ({venueImages(selected).length})
+                </p>
+                <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {venueImages(selected).map((src) => (
+                    <li key={src} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-cream-3 bg-cream-2">
+                      <a href={src} target="_blank" rel="noopener noreferrer" aria-label="Open photo full size">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <VerificationPill verified={selected.verified} />
               <StatusPill status={selected.status} />
@@ -474,7 +501,60 @@ export default function VenueApprovalsConsole() {
               />
               <Detail label="Owner Code" value={selected.ownerCode} />
               {selected.phone && <Detail label="Phone" value={selected.phone} />}
+              {selected.catering && (
+                <Detail label="Catering" value={CATERING_LABEL[selected.catering] ?? selected.catering} />
+              )}
             </dl>
+
+            {/* Spaces the owner priced — exactly what a customer books. */}
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Spaces &amp; prices</p>
+              {selected.spaces?.some((sp) => sp.price > 0) ? (
+                <ul className="mt-2 divide-y divide-cream-3 rounded-xl border border-cream-3">
+                  {VENUE_SPACE_CATALOG.flatMap((c) => {
+                    const sp = selected.spaces!.find((x) => x.key === c.key);
+                    if (!sp || !(sp.price > 0)) return [];
+                    const units = sp.units ?? 1;
+                    return [
+                      <li key={c.key} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                        <span className="text-ink">
+                          {c.en}
+                          {units > 1 && <span className="text-ink-soft"> × {units}</span>}
+                        </span>
+                        <span className="font-semibold text-ink">
+                          {formatVenuePrice(sp.price)}
+                          {c.key === "rooms" && <span className="font-normal text-ink-soft"> / room</span>}
+                        </span>
+                      </li>,
+                    ];
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-1 text-sm text-ink-soft">
+                  No per-space prices — customers see spaces derived from the starting price.
+                </p>
+              )}
+            </div>
+
+            {selected.amenities && selected.amenities.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Facilities</p>
+                <ul className="mt-2 flex flex-wrap gap-1.5">
+                  {selected.amenities.map((a) => (
+                    <li key={a} className="rounded-full border border-cream-3 bg-white px-2.5 py-0.5 text-xs text-ink">
+                      {a}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {selected.description && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Description</p>
+                <p className="mt-1 whitespace-pre-line text-sm text-ink">{selected.description}</p>
+              </div>
+            )}
           </div>
         )}
       </Modal>

@@ -342,6 +342,27 @@ function VenueBooking({
     };
   }, [venue.id]);
 
+  /* ── Referral — only a real referral link (`?ref=`), never the venue's own
+   *  owner (they'd be crediting themselves; the server links the owner to the
+   *  order separately and drops their own code as a referral). ───────────── */
+  const [referral, setReferral] = useState<{ code: string; name: string; type: string } | null>(null);
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase() ?? "";
+    if (!raw || !/^[A-Z0-9_-]{1,40}$/.test(raw)) return;
+    if (venue.ownerCode && raw === venue.ownerCode.trim().toUpperCase()) return;
+    let active = true;
+    fetch(`/api/partners?code=${encodeURIComponent(raw)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const p = data?.partner;
+        if (active && p) setReferral({ code: raw, name: p.name ?? "", type: p.type ?? "" });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [venue.ownerCode]);
+
   /* ── Payment state ─────────────────────────────────────────────────────── */
   const [payMethod, setPayMethod] = useState<OrderPaymentMethod>("UPI");
   const [choice, setChoice] = useState<"advance" | "full">("advance");
@@ -365,6 +386,8 @@ function VenueBooking({
       .then((cfg) => {
         if (active && cfg && typeof cfg.razorpayKeyId === "string" && cfg.razorpayKeyId) {
           setGatewayOn(true);
+          // Razorpay becomes the default, but the manual UPI ID / QR options
+          // stay on offer beside it (owner's decision, 2026-12-08).
           setPayMethod((m) => (m === "UPI" ? "Razorpay" : m));
         }
         if (active && cfg && typeof cfg.vpa === "string") {
@@ -421,6 +444,7 @@ function VenueBooking({
     venue: venue.name,
     guests,
     packageName: `${spaceSummary} — ${t("Venue Booking", "वेन्यू बुकिंग")}`,
+    kind: "venue",
     lines: [
       ...pickedSpaces.map((s) => ({
         label: `${venue.name} — ${spaceName(s, lang)} ${t("booking fee", "बुकिंग शुल्क")}`,
@@ -529,17 +553,62 @@ function VenueBooking({
     }
   };
 
+  /** The booking as POSTed to `/api/bookings`. `pricing` is what the total
+   *  was built from — the server re-prices it from the venue's own space
+   *  prices and refuses a total that doesn't match. */
+  const orderBody = (paid: number) => ({
+    id: bookingId,
+    customer: customerName.trim(),
+    phone: customerPhone.trim(),
+    occasion: occasionName,
+    date: eventDate ? formatEventDate(eventDate) : "—",
+    // Raw ISO date — the venue's availability calendar reads it back.
+    eventDateISO: eventDate || undefined,
+    guests,
+    vendor: venue.name,
+    venue: [venue.name, spaceSummary].filter(Boolean).join(" — "),
+    vendors: [{ id: venue.id, name: venue.name }],
+    kind: "venue",
+    city: cityLabel,
+    amount: total,
+    paid,
+    paymentMethod: payMethod,
+    paymentRef: paidRef || undefined,
+    status: "Confirmed",
+    referralCode: referral?.code || undefined,
+    referrerName: referral?.name || undefined,
+    referrerType: referral?.type || undefined,
+    receipt: buildReceipt(paid),
+    invoice: buildInvoice(paid),
+    pricing: { spaceIds: pickedSpaces.map((s) => s.id), roomCount },
+  });
+
   /* ── Razorpay — pay the advance / full amount, then confirm right away ──
-     The order route charges the amount asked (no booking exists yet, as in
-     the feast wizard); verify records it on the ledger under this booking id,
+     The booking is saved first (Pending, server-priced, `intent: "pay"`) so
+     the order route charges what the server says it owes — never a figure
+     from the page; verify records it on the ledger under this booking id,
      and the confirm below reads `paid` back from that ledger server-side. */
   const payViaRazorpay = async () => {
     setPaying(true);
     setPayError("");
     try {
+      const saved = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...orderBody(0), intent: "pay" }),
+      });
+      if (!saved.ok) {
+        const data = (await saved.json().catch(() => null)) as { error?: string } | null;
+        setPayError(
+          data?.error ??
+            t("Couldn't start the payment. Please try again.", "भुगतान शुरू नहीं हो सका। कृपया पुनः प्रयास करें।"),
+        );
+        return;
+      }
       const result = await startRazorpayCheckout({
         bookingId,
         amount,
+        purpose: choice === "full" ? "full" : "advance",
         note: `Bhojpatra ${bookingId} · ${venue.name}`,
         customerName: customerName.trim(),
         customerEmail: sessionStatus?.email ?? "",
@@ -581,30 +650,7 @@ function VenueBooking({
       const res = await fetch("/api/bookings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: bookingId,
-          customer: customerName.trim(),
-          phone: customerPhone.trim(),
-          occasion: occasionName,
-          date: eventDate ? formatEventDate(eventDate) : "—",
-          // Raw ISO date — the venue's availability calendar reads it back.
-          eventDateISO: eventDate || undefined,
-          guests,
-          vendor: venue.name,
-          venue: [venue.name, spaceSummary].filter(Boolean).join(" — "),
-          vendors: [{ id: venue.id, name: venue.name }],
-          city: cityLabel,
-          amount: total,
-          paid,
-          paymentMethod: payMethod,
-          paymentRef: paidRef || undefined,
-          status: "Confirmed",
-          referralCode: venue.ownerCode || undefined,
-          referrerName: venue.ownerName || undefined,
-          referrerType: venue.ownerCode ? "venue" : undefined,
-          receipt: buildReceipt(paid),
-          invoice: buildInvoice(paid),
-        }),
+        body: JSON.stringify(orderBody(paid)),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;

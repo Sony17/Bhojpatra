@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
     return [
       // `/admin` has no page of its own — send visitors to the dashboard.
       { source: "/admin", destination: "/admin/dashboard", permanent: false },
+      // `/account` has no page of its own (profile / password / settings do) —
+      // old links and app shortcuts land on the profile.
+      { source: "/account", destination: "/account/profile", permanent: false },
       // Analytics was folded into the dashboard; keep old links working.
       { source: "/admin/analytics", destination: "/admin/dashboard", permanent: false },
       // Reports now live at the bottom of the dashboard.

@@ -63,6 +63,7 @@ interface ReferredOrder {
   amount: number;
   status: BookingStatus;
   referralCode?: string;
+  venueOwnerCode?: string;
   referrerName?: string;
   referrerType?: string;
 }
@@ -149,7 +150,9 @@ export default function PartnerDashboard() {
       .then((data) => {
         if (!live) return;
         const all = (data?.orders ?? []) as ReferredOrder[];
-        setOrders(all.filter((o) => o.referralCode === code));
+        // A venue owner's own-venue bookings are linked by `venueOwnerCode`
+        // (not referral credit); older ones carried their code as referral.
+        setOrders(all.filter((o) => o.referralCode === code || o.venueOwnerCode === code));
       })
       .catch(() => {
         /* offline — empty states */
