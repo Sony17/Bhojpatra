@@ -1,3 +1,4 @@
+import { isValidPhone, normalizePhone } from "@/lib/validate";
 import {
   findUserByEmail,
   saveUser,
@@ -64,6 +65,12 @@ export async function POST(request: Request) {
     accountType === "partner" && firstMembership ? [firstMembership] : undefined;
   const name =
     typeof body.name === "string" && body.name.trim() ? body.name.trim() : undefined;
+  // Saved so the account can later sign in with mobile OTP. Optional here:
+  // the form validates it, but older clients may not send it.
+  const phone =
+    typeof body.phone === "string" && isValidPhone(body.phone)
+      ? normalizePhone(body.phone.trim())
+      : undefined;
 
   // ── One email ↔ one role ──────────────────────────────────────────────────
   // An email that already has an account keeps the role it signed up with —
@@ -93,6 +100,7 @@ export async function POST(request: Request) {
     id: newUserId(),
     email,
     name,
+    ...(phone ? { phone } : {}),
     role: accountType,
     passwordHash: await hashPassword(password),
     ...(partnerRoles ? { partnerRoles } : {}),

@@ -20,6 +20,8 @@ export interface UserRecord {
   name?: string;
   /** Primary contact phone number. */
   phone?: string;
+  /** When this phone was last proven by a mobile-OTP login (Firebase). */
+  phoneVerifiedAt?: string;
   /**
    * The account's single role. One email holds exactly one role — customer,
    * vendor OR referral partner — and gets that role's one dashboard; roles are

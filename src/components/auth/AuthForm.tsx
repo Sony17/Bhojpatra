@@ -16,6 +16,11 @@ import { makeReferralCode, PARTNER_ROLE_LABEL } from "@/lib/referral";
 import { isValidGst, isValidEmail, isValidPhone } from "@/lib/validate";
 import { Button, controlClass, useErrorDialog } from "@/components/ui";
 import { authFailureSpec } from "@/lib/failureDialogs";
+import dynamic from "next/dynamic";
+import { isPhoneLoginEnabled } from "@/lib/firebaseConfig";
+
+// Mobile-OTP panel pulls in the Firebase SDK — load it only when opened.
+const PhoneOtpLogin = dynamic(() => import("./PhoneOtpLogin"), { ssr: false });
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 
@@ -70,6 +75,8 @@ export default function AuthForm({ mode }: { mode: Mode }) {
   }, []);
   const nextQuery = nextPath ? `?next=${encodeURIComponent(nextPath)}` : "";
   const isSignup = mode === "signup";
+  const [otpMode, setOtpMode] = useState(false);
+  const phoneLoginOn = mode === "login" && isPhoneLoginEnabled();
   const isForgot = mode === "forgot";
   const isReset = mode === "reset";
   const [showPassword, setShowPassword] = useState(false);
@@ -120,6 +127,24 @@ export default function AuthForm({ mode }: { mode: Mode }) {
     setResetEmail((params.get("email")?.trim() ?? "").toLowerCase());
     setResetReady(true);
   }, [isReset]);
+
+  // Full page load, NOT router.push: while signed out, <Link> prefetches of
+  // gated pages (/vendors, dashboards) were answered by the proxy with a
+  // redirect to /login, and the client router cache replays that stale
+  // redirect after login — leaving the user stuck on /login. A hard
+  // navigation drops the cache and re-requests with the new cookie.
+  async function goAfterLogin(role: AccountType) {
+    await refreshSession();
+    // Bounced here by the auth gate (/login?next=/vendors) → go back there.
+    // Same-origin paths only, so `next` can't become an open redirect.
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) {
+      window.location.assign(next);
+      return;
+    }
+    // One email ↔ one role — land directly on that role's dashboard.
+    window.location.assign(DASHBOARD_PATH[role]);
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -261,6 +286,7 @@ export default function AuthForm({ mode }: { mode: Mode }) {
           body: JSON.stringify({
             name,
             email,
+            phone: mobile,
             password,
             role: accountType,
             ...(partnerRoles ? { partnerRoles } : {}),
@@ -358,26 +384,12 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         return;
       }
       const user = json.user;
-      // Full page load, NOT router.push: while signed out, <Link> prefetches of
-      // gated pages (/vendors, dashboards) were answered by the proxy with a
-      // redirect to /login, and the client router cache replays that stale
-      // redirect after login — leaving the user stuck on /login. A hard
-      // navigation drops the cache and re-requests with the new cookie.
       if (user.role === "admin") {
         setAdminSession({ email });
         window.location.assign("/admin/dashboard");
         return;
       }
-      await refreshSession();
-      // Bounced here by the auth gate (/login?next=/vendors) → go back there.
-      // Same-origin paths only, so `next` can't become an open redirect.
-      const next = new URLSearchParams(window.location.search).get("next");
-      if (next && next.startsWith("/") && !next.startsWith("//")) {
-        window.location.assign(next);
-        return;
-      }
-      // One email ↔ one role — land directly on that role's dashboard.
-      window.location.assign(DASHBOARD_PATH[user.role]);
+      await goAfterLogin(user.role);
     } catch {
       setError(t("Couldn't sign in. Please try again.", "साइन इन नहीं हो सका। कृपया पुनः प्रयास करें।"));
       showError(
@@ -777,6 +789,16 @@ export default function AuthForm({ mode }: { mode: Mode }) {
         )}
       </header>
 
+      {phoneLoginOn && otpMode ? (
+        <PhoneOtpLogin
+          onBack={() => setOtpMode(false)}
+          onSignedIn={(u) => {
+            // The OTP route never signs admins in; guard anyway.
+            if (u.role === "admin") return;
+            void goAfterLogin(u.role);
+          }}
+        />
+      ) : (
       <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
         {isSignup && (
           <div className="flex flex-col gap-1.5">
@@ -1020,7 +1042,27 @@ export default function AuthForm({ mode }: { mode: Mode }) {
                   ? t("Update Password", "पासवर्ड अपडेट करें")
                   : t("Log In", "लॉग इन")}
         </Button>
+
+        {phoneLoginOn && (
+          <>
+            <div className="flex items-center gap-3 text-sm text-ink-soft" aria-hidden>
+              <span className="h-px flex-1 bg-cream-3" />
+              {t("or", "या")}
+              <span className="h-px flex-1 bg-cream-3" />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              fullWidth
+              onClick={() => setOtpMode(true)}
+            >
+              {t("Log in with mobile OTP", "मोबाइल OTP से लॉग इन करें")}
+            </Button>
+          </>
+        )}
       </form>
+      )}
 
       <p className="mt-8 text-center text-sm text-ink-soft">
         {isForgot || isReset ? (

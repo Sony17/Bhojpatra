@@ -66,6 +66,7 @@ export async function PATCH(request: Request) {
       return Response.json({ error: "Invalid phone number." }, { status: 400 });
     }
     const raw = body.phone.trim();
+    const before = record.phone;
     if (!raw) {
       record.phone = undefined;
     } else if (!isValidPhone(raw)) {
@@ -76,6 +77,8 @@ export async function PATCH(request: Request) {
     } else {
       record.phone = normalizePhone(raw);
     }
+    // A changed number hasn't been proven by OTP yet.
+    if (record.phone !== before) record.phoneVerifiedAt = undefined;
   }
 
   // Converting a customer account into a vendor account. One email holds one
