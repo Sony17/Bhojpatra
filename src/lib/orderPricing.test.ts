@@ -6,6 +6,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { MIN_GUESTS } from "./bookingPricing";
 import {
   addOns,
   vendorListings,
@@ -268,7 +269,7 @@ test("service: the vendor's own band prices, else their rate on the admin bands"
     [120, 120, 120],
   );
   assert.deepEqual(serviceBandTable({ perGuest: 120, includes: ["Crew"] }, []), [
-    { minGuests: 50, maxGuests: null, price: 120 },
+    { minGuests: MIN_GUESTS, maxGuests: null, price: 120 },
   ]);
 });
 
