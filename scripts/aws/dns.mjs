@@ -6,6 +6,8 @@
  *   node scripts/aws/dns.mjs                       # PREVIEW: zone + record diff vs the GoDaddy export
  *   node scripts/aws/dns.mjs --apply               # create the zone, copy every record exactly
  *   node scripts/aws/dns.mjs --compare             # live GoDaddy answers vs Route 53 answers, record by record
+ *   node scripts/aws/dns.mjs --cutover [--apply]   # point DOMAIN + www at CloudFront (the AWS site)
+ *   node scripts/aws/dns.mjs --rollback [--apply]  # point them back exactly as in the GoDaddy export (Vercel)
  *
  * Input: a GoDaddy zone export (Domain → DNS → Export), default
  * ~/.bhojpatra-aws/godaddy-zone.txt. SOA and apex NS are Route 53's own; every
@@ -23,6 +25,8 @@ import path from "node:path";
 const args = process.argv.slice(2);
 const APPLY = args.includes("--apply");
 const COMPARE = args.includes("--compare");
+const CUTOVER = args.includes("--cutover");
+const ROLLBACK = args.includes("--rollback");
 const FILE = args.includes("--file") ? args[args.indexOf("--file") + 1] : path.join(os.homedir(), ".bhojpatra-aws", "godaddy-zone.txt");
 const conf = (() => {
   try {
@@ -96,6 +100,38 @@ if (COMPARE) {
   process.exit(diff ? 1 : 0);
 }
 
+/* ── Cutover / rollback: only the apex and www records change ──────────── */
+if (CUTOVER || ROLLBACK) {
+  if (!zone) throw new Error("No Route 53 zone yet: run with --apply first.");
+  const CF_ZONE = "Z2FDTNDATAQYW2"; // CloudFront's fixed hosted zone id for alias records
+  const outs = Object.fromEntries((aws("cloudformation", "describe-stacks", "--stack-name", conf.stackName || "bhojpatra", "--region", conf.region || "ap-south-1").Stacks[0].Outputs || []).map((o) => [o.OutputKey, o.OutputValue]));
+  if (CUTOVER && !outs.CustomDomain) throw new Error(`CloudFront does not serve ${DOMAIN} yet: run stack.mjs --service --domain --apply first (else visitors get a certificate error).`);
+  const current = aws("route53", "list-resource-record-sets", "--hosted-zone-id", zone.Id).ResourceRecordSets;
+  const changes = [];
+  for (const name of [APEX, `www.${APEX}`]) {
+    for (const r of current.filter((x) => x.Name === name && ["A", "AAAA", "CNAME"].includes(x.Type))) changes.push({ Action: "DELETE", ResourceRecordSet: r });
+    if (CUTOVER) {
+      for (const Type of ["A", "AAAA"]) changes.push({ Action: "CREATE", ResourceRecordSet: { Name: name, Type, AliasTarget: { HostedZoneId: CF_ZONE, DNSName: outs.CdnDomain, EvaluateTargetHealth: false } } });
+    } else {
+      for (const rec of wanted.filter((w) => w.Name === name && ["A", "AAAA", "CNAME"].includes(w.Type))) {
+        changes.push({ Action: "CREATE", ResourceRecordSet: { Name: rec.Name, Type: rec.Type, TTL: rec.TTL, ResourceRecords: rec.values.map((Value) => ({ Value })) } });
+      }
+    }
+  }
+  for (const c of changes) {
+    const r = c.ResourceRecordSet;
+    console.log(`  ${c.Action.padEnd(6)} ${r.Type.padEnd(5)} ${r.Name.padEnd(28)} ${r.AliasTarget ? `alias → ${r.AliasTarget.DNSName}` : (r.ResourceRecords || []).map((v) => v.Value).join(" | ")}`);
+  }
+  if (!APPLY) {
+    console.log(`\nPreview only (${CUTOVER ? "to AWS" : "back to the GoDaddy-export values"}). Re-run with --apply.`);
+    process.exit(0);
+  }
+  const res = aws("route53", "change-resource-record-sets", "--hosted-zone-id", zone.Id, "--change-batch", JSON.stringify({ Comment: CUTOVER ? "Cutover to AWS CloudFront" : "Rollback to the GoDaddy-export records", Changes: changes }));
+  execFileSync("aws", ["route53", "wait", "resource-record-sets-changed", "--id", res.ChangeInfo.Id], { stdio: "ignore" });
+  console.log(`\n✓ ${DOMAIN} + www now point ${CUTOVER ? `at CloudFront (${outs.CdnDomain})` : "back where the GoDaddy export had them"}. Old answers expire within their TTL.`);
+  process.exit(0);
+}
+
 /* ── Preview / apply ─────────────────────────────────────────────────────── */
 const existing = new Map();
 if (zone) {
@@ -104,7 +140,12 @@ if (zone) {
   }
 }
 const changes = [];
+const cutOver = new Set([...existing.values()].filter((r) => r.AliasTarget).map((r) => r.Name));
 for (const rec of wanted) {
+  if (cutOver.has(rec.Name) && ["A", "AAAA", "CNAME"].includes(rec.Type)) {
+    console.log(`  kept   ${rec.Type.padEnd(5)} ${rec.Name.padEnd(36)} already cut over to AWS (use --rollback to undo)`);
+    continue;
+  }
   const cur = existing.get(`${rec.Name}|${rec.Type}`);
   const curVals = (cur?.ResourceRecords || []).map((v) => v.Value).sort();
   const same = cur && cur.TTL === rec.TTL && JSON.stringify(curVals) === JSON.stringify([...rec.values].sort());

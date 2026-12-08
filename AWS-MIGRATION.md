@@ -1,6 +1,6 @@
 # Moving Bhojpatra to AWS
 
-Run Bhojpatra entirely on the company AWS account (App Runner + RDS PostgreSQL + S3, Mumbai), deploy every push to main in minutes, then remove every Vercel, Neon and Vercel Blob dependency.
+Run Bhojpatra entirely on the company AWS account (ECS Fargate + CloudFront + RDS PostgreSQL + S3, Mumbai), deploy every push to main in minutes, then remove every Vercel, Neon and Vercel Blob dependency.
 
 This file is generated from `e2e/aws-migration/steps.json`. The same steps are checked live in the harness dashboard's **AWS migration** tab (`npm run dashboard`), where automatic steps verify themselves and manual steps are ticked off.
 
@@ -61,7 +61,7 @@ The app talks to Postgres and object storage through one adapter each, so switch
 
 ## M1 · AWS account & access
 
-The CLI is signed in to the company account with an admin IAM user, and App Runner is available there.
+The CLI is signed in to the company account with an admin IAM user, and ECS Fargate is available there.
 
 - [ ] **M1.1** AWS CLI v2 installed _(checked automatically)_
 
@@ -101,10 +101,10 @@ The CLI is signed in to the company account with an admin IAM user, and App Runn
   Set budgetEmail (and budgetUsd, default 80) in ~/.bhojpatra-aws/migration.json; the stack creates the budget with 50% / 80% / forecast-100% email alerts.
   ```
 
-- [ ] **M1.7** App Runner usable in ap-south-1 on this account _(checked automatically)_
+- [ ] **M1.7** ECS Fargate usable in ap-south-1 on this account _(checked automatically)_
 
   ```
-  App Runner is in AWS maintenance mode since 2026-03-31 (existing customers only). If this fails, switch the service part of the stack to ECS Fargate.
+  App Runner was the first choice, but AWS refused it ('can't create new App Runner services', closed to new accounts in 2026), so the website runs on ECS Fargate behind a load balancer and CloudFront.
   ```
 
 
@@ -127,7 +127,7 @@ One CloudFormation stack 'bhojpatra': private network with a $7 NAT instance, RD
 - [ ] **M2.3** NAT instance running with auto-recovery _(checked automatically)_
 
   ```
-  t4g.nano in a public subnet; private subnets (App Runner) reach the internet through it. S3 traffic uses the free gateway endpoint.
+  t4g.nano in a public subnet; the private subnets (the ECS app containers) reach the internet through it. S3 traffic uses the free gateway endpoint.
   ```
 
 - [ ] **M2.4** RDS 'bhojpatra-db' available: PostgreSQL 17, encrypted, 7-day backups, deletion protection _(checked automatically)_
@@ -194,9 +194,9 @@ Production secrets in SSM Parameter Store, the app's own database user, every ro
   ```
 
 
-## M4 · App on App Runner + fast deploys _(after M3)_
+## M4 · App on ECS Fargate + fast deploys _(after M3)_
 
-The image runs on App Runner against RDS + S3; every push to main builds (cached, amd64, no secrets) and deploys automatically.
+The image runs on ECS Fargate (behind a load balancer and CloudFront) against RDS + S3; every push to main builds (cached, amd64, no secrets) and rolls out with zero downtime, rolling back by itself if the new version fails its health check.
 
 - [ ] **M4.1** First image in ECR 'bhojpatra' (built by GitHub, no local Docker) _(checked automatically)_
 
@@ -205,10 +205,11 @@ The image runs on App Runner against RDS + S3; every push to main builds (cached
   gh workflow run deploy-aws.yml   # needs the workflow on main (M0.7); builds + pushes :latest
   ```
 
-- [ ] **M4.2** App Runner service 'bhojpatra' RUNNING (VPC egress, health /api/health) _(checked automatically)_
+- [ ] **M4.2** ECS service 'bhojpatra' stable behind the load balancer + CloudFront _(checked automatically)_
 
   ```
-  node scripts/aws/stack.mjs --service --apply
+  node scripts/aws/stack.mjs --service            # preview
+  node scripts/aws/stack.mjs --service --apply    # ECS cluster/service, ALB (CloudFront-only), CloudFront, autoscaling 1-3
   ```
 
 - [ ] **M4.3** Service health: host aws, db pg, storage s3 _(checked automatically)_
@@ -217,7 +218,7 @@ The image runs on App Runner against RDS + S3; every push to main builds (cached
   Settings → App URL = the stack output ServiceUrl.
   ```
 
-- [ ] **M4.4** Key pages and APIs answer on the App Runner URL _(checked automatically)_
+- [ ] **M4.4** Key pages and APIs answer on the CloudFront URL _(checked automatically)_
 
   ```
   /, /venues, /catering, /baina-gifts, /api/vendors, /api/menu
@@ -226,8 +227,8 @@ The image runs on App Runner against RDS + S3; every push to main builds (cached
 - [ ] **M4.5** GitHub deploy pipeline fully wired (role + service variables) _(checked automatically)_
 
   ```
-  gh variable set APP_RUNNER_SERVICE_ARN --body "$(node scripts/aws/stack.mjs --outputs | awk '/ServiceArn/{print $2}')"
-  (AWS_DEPLOY_ROLE_ARN is set at M4.1)
+  gh variable set ECS_SERVICE --body bhojpatra
+  gh variable set APP_URL --body "$(node scripts/aws/stack.mjs --outputs | awk '/ServiceUrl/{print $2}')"
   ```
 
 - [ ] **M4.6** Latest 'Deploy to AWS' run succeeded _(checked automatically)_
@@ -239,10 +240,10 @@ The image runs on App Runner against RDS + S3; every push to main builds (cached
 - [ ] **M4.7** Upload test: a vendor photo lands in S3 and displays _(you)_
 
   ```
-  Partner dashboard on the App Runner URL → upload a photo → aws s3 ls s3://<bucket>/vendor-photos/
+  Partner dashboard on the CloudFront URL → upload a photo → aws s3 ls s3://<bucket>/vendor-photos/
   ```
 
-- [ ] **M4.8** Full booking + payment test on the App Runner URL _(you)_
+- [ ] **M4.8** Full booking + payment test on the CloudFront URL _(you)_
 
   ```
   Book the e2e test caterer, pay with a test UPI reference, admin verifies. Launch test tab with E2E_BASE_URL=<appUrl>.
@@ -251,7 +252,7 @@ The image runs on App Runner against RDS + S3; every push to main builds (cached
 
 ## M5 · Cutover _(after M4)_
 
-bhojpatra.co.in moves to Route 53 and App Runner; email DNS and payments keep working; RDS goes private.
+bhojpatra.co.in moves to Route 53 and CloudFront; email DNS and payments keep working; RDS goes private.
 
 - [ ] **M5.1** Route 53 zone for bhojpatra.co.in holds every record (incl. Resend + Zoho) _(checked automatically)_
 
@@ -261,11 +262,11 @@ bhojpatra.co.in moves to Route 53 and App Runner; email DNS and payments keep wo
   node scripts/aws/dns.mjs --compare  # every record answers the same on GoDaddy and Route 53
   ```
 
-- [ ] **M5.2** Custom domains linked in App Runner, certificates validated _(checked automatically)_
+- [ ] **M5.2** HTTPS certificate for bhojpatra.co.in + www issued and attached to CloudFront _(checked automatically)_
 
   ```
-  aws apprunner associate-custom-domain --service-arn <ServiceArn> --domain-name bhojpatra.co.in --enable-www-subdomain
-  Validation CNAMEs + alias records go into the Route 53 zone.
+  node scripts/aws/stack.mjs --service --domain --apply   # ACM certificate in us-east-1 (validated through Route 53), then CloudFront serves bhojpatra.co.in and www.bhojpatra.co.in
+  Needs the GoDaddy nameservers on Route 53 (M5.4) so the validation records are visible.
   ```
 
 - [ ] **M5.3** Freeze: final copy-db + copy-blobs top-up _(you)_

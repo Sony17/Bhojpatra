@@ -1,4 +1,4 @@
-# Build the Docker image and deploy it to AWS App Runner on every push to main.
+# Build the Docker image and deploy it to AWS (ECS Fargate) on every push to main.
 #
 # Fast by design:
 #  - native amd64 runner (no QEMU emulation), BuildKit layer cache in GitHub
@@ -6,8 +6,8 @@
 #  - a newer push cancels the build still running for an older one;
 #  - pushes that only touch docs / tests / tooling do not build at all;
 #  - the build needs NO database and NO secrets (pages render at request time).
-# App Runner deploys automatically when :latest lands in ECR; this job then
-# waits for that deployment and checks /api/health.
+# The job then rolls the ECS service onto the new image, waits until it is
+# stable and checks /api/health through CloudFront.
 #
 # Inert until the repository variable AWS_DEPLOY_ROLE_ARN is set (it comes
 # from the bhojpatra CloudFormation stack output DeployRoleArn). GitHub signs
@@ -72,22 +72,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Wait for App Runner deployment and check health
-        if: ${{ vars.APP_RUNNER_SERVICE_ARN != '' }}
+      - name: Roll out on ECS and check health
+        if: ${{ vars.ECS_SERVICE != '' }}
         env:
-          SERVICE_ARN: ${{ vars.APP_RUNNER_SERVICE_ARN }}
+          CLUSTER: ${{ vars.ECS_CLUSTER || 'bhojpatra' }}
+          SERVICE: ${{ vars.ECS_SERVICE }}
+          APP_URL: ${{ vars.APP_URL }}
         run: |
-          # App Runner starts its own deployment when :latest is pushed.
-          sleep 20
-          for i in $(seq 1 60); do
-            STATUS=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query 'Service.Status' --output text)
-            echo "service: $STATUS"
-            [ "$STATUS" = "RUNNING" ] && break
-            [ "$STATUS" = "CREATE_FAILED" ] || [ "$STATUS" = "DELETE_FAILED" ] && exit 1
-            sleep 15
-          done
-          OP=$(aws apprunner list-operations --service-arn "$SERVICE_ARN" --max-results 1 --query 'OperationSummaryList[0].Status' --output text)
-          echo "last operation: $OP"
-          [ "$OP" = "SUCCEEDED" ] || { echo "Deployment did not succeed ($OP): App Runner kept the previous version running."; exit 1; }
-          URL=$(aws apprunner describe-service --service-arn "$SERVICE_ARN" --query 'Service.ServiceUrl' --output text)
-          curl -fsS "https://$URL/api/health"
+          # The task definition runs :latest; a new deployment re-resolves it to
+          # this build's digest. Zero downtime: new containers must pass the
+          # health check before old ones stop; on failure ECS rolls back itself.
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --force-new-deployment --query 'service.deployments[0].id' --output text
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          STATE=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" --query 'services[0].deployments[?status==`PRIMARY`].rolloutState | [0]' --output text)
+          echo "rollout: $STATE"
+          [ "$STATE" = "COMPLETED" ] || { echo "Rollout did not complete ($STATE): ECS kept or restored the previous version."; exit 1; }
+          if [ -n "$APP_URL" ]; then curl -fsS "$APP_URL/api/health"; echo; fi
