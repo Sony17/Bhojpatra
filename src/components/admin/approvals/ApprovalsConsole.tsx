@@ -96,7 +96,9 @@ export default function ApprovalsConsole() {
     fetch("/api/vendors/applications", { cache: "no-store" })
       .then((res) => res.json())
       .then((data: { applications?: VendorApplication[] }) => {
-        if (active) setApps(data.applications ?? []);
+        // Fast-track sign-ups without an account live in their own tab.
+        if (active)
+          setApps((data.applications ?? []).filter((a) => !(a.source === "fast-track" && !a.hasAccount)));
       })
       .catch(() => {
         if (active) setToast("Couldn't load applications. Please refresh.");

@@ -115,6 +115,17 @@ export interface VendorApplicationRecord {
   badges?: VendorBadgesState;
   cateringComponents?: import("@/lib/vendorMenus").CateringComponentsSelection;
 
+  /* ── Fast track (/vendor/fast-track, no-login form) ── */
+  /** "fast-track": sent from the public no-login form; ownerless until the
+   *  vendor signs up at /vendor/register with the same email. */
+  source?: "fast-track";
+  /** Storefront setup call booked on the form (date YYYY-MM-DD + IST slot). */
+  setupCall?: { date: string; slot: string; bookedAt: string };
+  /** Logo, cover photo, menu / venue / gift-box files — admin-only. */
+  attachments?: import("@/lib/vendorFastTrackFiles").FastTrackAttachment[];
+  /** Extra answers only the fast-track form asks for. */
+  fastTrack?: FastTrackDetails;
+
   status: VerificationStatus;
   /** Set with status "Rejected" when the admin asked for fixes (the vendor can
    *  edit and resubmit) rather than turning the vendor down. */
@@ -129,6 +140,23 @@ export interface VendorApplicationRecord {
   reviewedBy?: string;
   /** Audit trail, newest last (capped at {@link MAX_HISTORY}). */
   history?: VendorApplicationEvent[];
+}
+
+/** Answers only the public fast-track form asks for. */
+export interface FastTrackDetails {
+  locality: string;
+  /** ₹, per plate / box / event / guest (see `priceUnit`). */
+  startingPrice: number;
+  priceUnit: string;
+  offersVenue?: boolean;
+  socialLink?: string;
+  heardFrom?: string;
+  /** Services typed in under "Something else?". */
+  otherOfferings?: string[];
+  /** Free-text "anything else" from the vendor. */
+  notes?: string;
+  /** When they agreed to be contacted on WhatsApp / phone (ISO). */
+  consentAt: string;
 }
 
 export const MAX_HISTORY = 30;
@@ -241,5 +269,11 @@ export function toAdminApplication(
     ...(r.reviewedBy ? { reviewedBy: r.reviewedBy } : {}),
     ...(r.reviewedAt ? { reviewedAt: r.reviewedAt } : {}),
     ...(r.history?.length ? { history: r.history } : {}),
+    ...(r.source ? { source: r.source, hasAccount: Boolean(r.ownerUserId) } : {}),
+    ...(r.setupCall ? { setupCall: r.setupCall } : {}),
+    ...(r.attachments?.length ? { attachments: r.attachments } : {}),
+    ...(r.fastTrack ? { fastTrack: r.fastTrack } : {}),
+    ...(r.source === "fast-track" && r.fssaiNumber ? { fssaiNumber: r.fssaiNumber } : {}),
+    ...(r.source === "fast-track" && r.maxGuests ? { maxGuests: r.maxGuests } : {}),
   };
 }

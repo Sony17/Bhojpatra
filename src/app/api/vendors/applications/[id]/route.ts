@@ -155,6 +155,15 @@ export async function PATCH(
       typeof body.reason === "string" ? body.reason.trim().slice(0, MAX_REASON) : "";
 
     if (next === "Verified") {
+      // A fast-track (no-login form) vendor has no account or listing yet.
+      if (!record.ownerUserId && record.source === "fast-track") {
+        return Response.json(
+          {
+            error: `This fast-track vendor has no account yet. Call them on +91 ${record.phone}, then have them sign up at /vendor/register with the same email to add menu, prices and KYC. Approve once that's in.`,
+          },
+          { status: 409 },
+        );
+      }
       // KYC is finished after sign-up ("Finish setup"): a vendor can't go
       // live until the tax identity (and FSSAI for food) is on file.
       const missingKyc = applicationKycMissing(record);

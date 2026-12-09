@@ -15,6 +15,8 @@ import { useEffect, useState } from "react";
 export interface WaitingCounts {
   vendorApplications: number;
   vendorReReviews: number;
+  /** Absent from an older server response. */
+  fastTrack?: number;
   venues: number;
   menus: number;
   supportOpen: number;
@@ -88,12 +90,13 @@ export function summarize(c: WaitingCounts | null) {
   if (!c) return null;
   return {
     inbox: c.supportOpen + c.newLeads + c.newEnquiries,
-    approvals: c.vendorApplications + c.vendorReReviews + c.venues + c.menus,
+    approvals: c.vendorApplications + c.vendorReReviews + (c.fastTrack ?? 0) + c.venues + c.menus,
     tabs: {
       leads: c.newLeads,
       enquiries: c.newEnquiries,
       support: c.supportOpen,
       vendors: c.vendorApplications + c.vendorReReviews,
+      fasttrack: c.fastTrack ?? 0,
       venues: c.venues,
       menus: c.menus,
     } as Record<string, number>,

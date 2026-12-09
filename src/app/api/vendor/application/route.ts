@@ -41,7 +41,11 @@ export async function GET() {
   const guard = await requireRole("vendor");
   if (guard instanceof Response) return guard;
   try {
-    const app = await findApplicationForOwner(guard);
+    const found = await findApplicationForOwner(guard);
+    // An unclaimed fast-track row (no-login form, matched by email) isn't a
+    // wizard submission yet: the vendor fills the wizard as normal, and their
+    // Submit then takes over that row (files and answers carry over).
+    const app = found && found.source === "fast-track" && !found.ownerUserId ? null : found;
     return Response.json({ application: vendorView(app) });
   } catch (err) {
     console.error("Failed to load vendor application", err);

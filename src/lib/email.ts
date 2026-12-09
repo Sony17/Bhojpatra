@@ -669,6 +669,27 @@ export async function sendVendorApplicationAlert(
       { label: "Email", value: record.email },
       { label: "Phone", value: record.phone },
       { label: "City", value: record.city || "—" },
+      // Fast track (no-login form, /vendor/fast-track): their answers.
+      ...(record.fastTrack
+        ? [
+            { label: "Source", value: "Fast-track form (no account yet)" },
+            { label: "Offers", value: record.speciality || "—" },
+            { label: "Locality", value: record.fastTrack.locality },
+            {
+              label: "Starting price",
+              value: `₹${record.fastTrack.startingPrice.toLocaleString("en-IN")} ${record.fastTrack.priceUnit}`,
+            },
+            { label: "Largest event", value: record.maxGuests ? `${record.maxGuests} guests` : "—" },
+            { label: "Link", value: record.fastTrack.socialLink || "—" },
+            { label: "Heard about us", value: record.fastTrack.heardFrom || "—" },
+            { label: "Vendor's note", value: record.fastTrack.notes || "—" },
+            { label: "Files", value: String(record.attachments?.length ?? 0) },
+            {
+              label: "Setup call",
+              value: record.setupCall ? `${record.setupCall.date} ${record.setupCall.slot} (IST)` : "Not booked",
+            },
+          ]
+        : []),
       { label: "Cuisines", value: record.cuisines.join(", ") || "—" },
       { label: "GST", value: record.gstNumber || "—" },
       // Aadhaar is deliberately left out of email — review it in the console.

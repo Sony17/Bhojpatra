@@ -1,0 +1,148 @@
+/* Fast-track vendor form (/vendor/fast-track). Scoped under .vob like the
+   onboarding styles it sits beside; adds only .qe-* classes. */
+
+/* ── Quick enroll (one-screen sign-up) ───────────────────────────────────── */
+.vob .qe-services {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.vob .qe-service {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: var(--color-white);
+  border: 2px solid var(--color-cream-30);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  min-height: 56px;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-soft), box-shadow var(--dur) var(--ease-soft);
+}
+
+.vob .qe-service:hover {
+  border-color: var(--color-red-40);
+}
+
+.vob .qe-service.active {
+  border-color: var(--color-red);
+  background: rgba(240, 208, 158, 0.12);
+}
+
+.vob .qe-service:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+
+.vob .qe-service-icon {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.vob .qe-service-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.vob .qe-service-text strong {
+  font-size: 14px;
+  color: var(--color-black);
+}
+
+.vob .qe-service-text span {
+  font-size: 12px;
+  color: var(--color-black-60);
+}
+
+.vob .qe-service-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid var(--color-cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.vob .qe-service.active .qe-service-check {
+  background: var(--color-red);
+  border-color: var(--color-red);
+  color: var(--color-white);
+}
+
+/* Setup hub (after Join): one row per thing left to do. */
+.vob .qe-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto 20px auto;
+}
+
+.vob .qe-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--color-cream);
+  border-radius: var(--radius-control);
+  padding: 12px 14px;
+  background: var(--color-white);
+}
+
+.vob .qe-task.done {
+  background: rgba(240, 208, 158, 0.12);
+}
+
+.vob .qe-task-mark {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--color-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-red);
+}
+
+.vob .qe-task.done .qe-task-mark {
+  background: var(--color-red);
+  color: var(--color-white);
+}
+
+.vob .qe-task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vob .qe-task-text strong {
+  font-size: 14px;
+  color: var(--color-black);
+}
+
+.vob .qe-task-text span {
+  font-size: 12px;
+  color: var(--color-black-60);
+}
+
+.vob .qe-hint {
+  display: block;
+  margin-top: 2px;
+}

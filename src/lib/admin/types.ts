@@ -156,6 +156,28 @@ export interface VendorApplication extends PendingVendorApproval {
   /** KYC the vendor still has to add (sign-up no longer asks for it);
    *  approval is refused while this is non-empty. */
   kycMissing?: string[];
+  /** "fast-track": from the public no-login form (/vendor/fast-track). */
+  source?: "fast-track";
+  /** False while a fast-track vendor has no account yet. */
+  hasAccount?: boolean;
+  /** Storefront setup call booked on the fast-track form. */
+  setupCall?: { date: string; slot: string; bookedAt: string };
+  /** Fast-track files, opened via /api/vendor/fast-track/file/<id>. */
+  attachments?: { id: string; kind: string; fileName: string; mimeType: string; size: number }[];
+  /** Fast-track form answers (see `FastTrackDetails`). */
+  fastTrack?: {
+    locality: string;
+    startingPrice: number;
+    priceUnit: string;
+    offersVenue?: boolean;
+    socialLink?: string;
+    heardFrom?: string;
+    otherOfferings?: string[];
+    notes?: string;
+    consentAt: string;
+  };
+  fssaiNumber?: string;
+  maxGuests?: string;
   email: string;
   phone: string;
   documents: VendorDocument[];

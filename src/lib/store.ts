@@ -377,6 +377,8 @@ export async function venueSitemapRows(): Promise<
 export interface AdminWaitingCounts {
   vendorApplications: number;
   vendorReReviews: number;
+  /** Pending fast-track (no-login form) applications without an account. */
+  fastTrack: number;
   venues: number;
   menus: number;
   supportOpen: number;
@@ -397,11 +399,17 @@ export async function adminWaitingCounts(since: {
   //   KYC application is Verified — the Menus "Pending Review" bucket
   //   (moderationBucket). The application is matched the applicationForOwner
   //   way: by ownerUserId, else by email on an application with no owner id.
+  // - fast track: Pending no-login form applications with no account yet
+  //   (their own Approvals tab; excluded from vendor_applications);
   // - support: status Open.
   const rows = await runQuery(
     `select
        (select count(*) from vendor_applications
-         where data->>'status' = 'Pending') as vendor_applications,
+         where data->>'status' = 'Pending'
+           and not (data->>'source' = 'fast-track' and coalesce(data->>'ownerUserId', '') = '')) as vendor_applications,
+       (select count(*) from vendor_applications
+         where data->>'status' = 'Pending'
+           and (data->>'source' = 'fast-track' and coalesce(data->>'ownerUserId', '') = '')) as fast_track,
        (select count(*) from vendor_applications
          where data->>'status' = 'Verified'
            and jsonb_path_exists(data, '$.documents[*] ? (@.status == "Pending")')) as vendor_re_reviews,
@@ -434,6 +442,7 @@ export async function adminWaitingCounts(since: {
   return {
     vendorApplications: n("vendor_applications"),
     vendorReReviews: n("vendor_re_reviews"),
+    fastTrack: n("fast_track"),
     venues: n("venues"),
     menus: n("menus"),
     supportOpen: n("support_open"),
