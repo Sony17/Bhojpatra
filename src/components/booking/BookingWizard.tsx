@@ -100,7 +100,7 @@ import {
   serviceRate,
   serviceTotal as serviceChargeFor,
 } from "@/lib/servicePricing";
-import ServicePackages from "@/components/sections/ServicePackages";
+import EssentialsPicker from "@/components/booking/EssentialsPicker";
 import { vendorEssentialPackage } from "@/lib/vendorListingRules";
 import type { VendorEssentialService } from "@/lib/vendorMenus";
 import type { ServicePackage } from "@/lib/data";
@@ -1663,7 +1663,18 @@ export default function BookingWizard() {
   // crew & setup first (what they set up in onboarding), then the platform
   // packages — as Single Stall does. The server re-prices it from the same
   // public profile (`loadFeastCatalog`).
-  const ownCrew = caterer && !singleStall ? (caterer.crew ?? null) : null;
+  const catererCrew = caterer?.crew ?? null;
+  const ownCrew = useMemo<ServicePackage | null>(
+    () =>
+      catererCrew && !singleStall
+        ? {
+            ...catererCrew,
+            subtitle: "Served by the same team that cooks your feast",
+            subtitleHi: "आपकी दावत बनाने वाली टीम द्वारा ही",
+          }
+        : null,
+    [catererCrew, singleStall],
+  );
   const services = useMemo<ServicePackage[]>(
     () => (ownCrew ? [ownCrew, ...platformServices] : platformServices),
     [ownCrew, platformServices],
@@ -3102,14 +3113,32 @@ export default function BookingWizard() {
               </p>
             </div>
           )}
+          {/* Same picker as Single Stall's Essentials: compact photo tiles,
+              the picked one opened below with its price for this head-count.
+              The caterer's own crew & setup leads when booked from their page. */}
           {step === 5 && (
-            <ServicePackages
-              packages={services}
-              selectedId={serviceId}
-              onSelect={setServiceId}
-              guests={guests}
-              embedded
-            />
+            <section aria-labelledby="feast-essentials-title">
+              <h2
+                id="feast-essentials-title"
+                className="font-display text-2xl text-maroon sm:text-3xl"
+              >
+                {t("Serving & Essentials", "सर्विस और ज़रूरी सामान")}
+              </h2>
+              <p className="mb-3 mt-1 text-sm text-ink-soft">
+                {t(
+                  "Pick a serving crew & setup package for your feast, or No Service if your venue covers it.",
+                  "अपनी दावत के लिए सर्विस स्टाफ और सेटअप पैकेज चुनें, या नो सर्विस अगर वेन्यू यह देता है।",
+                )}
+              </p>
+              <EssentialsPicker
+                packages={services}
+                selectedId={serviceId}
+                onSelect={setServiceId}
+                guests={guests}
+                lang={lang}
+                t={t}
+              />
+            </section>
           )}
           {/* Confirm step — payment + placing the order. Both require a
               signed-in guest, so an anonymous visitor gets the login gate here
