@@ -125,11 +125,13 @@ export default async function RootLayout({
               the flag on mount); later views get a quick fade.
             - `hero-hold`: the entrance waits, paused, under the brand splash
               and starts as SiteLoader fades out. The timeout releases it even
-              if the client bundle never runs. */}
+              if the client bundle never runs.
+            - `splash-seen`: the brand splash shows on the first page load of
+              a session only; later loads skip it (and the hold) entirely. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement;try{if(sessionStorage.getItem('bp-hero-seen'))d.classList.add('hero-seen')}catch(e){}d.classList.add('hero-hold');setTimeout(function(){d.classList.remove('hero-hold')},3000)})();",
+              "(function(){var d=document.documentElement,s=0;try{if(sessionStorage.getItem('bp-hero-seen'))d.classList.add('hero-seen');s=sessionStorage.getItem('bp-splash-seen')}catch(e){}if(s){d.classList.add('splash-seen');return}d.classList.add('hero-hold');setTimeout(function(){d.classList.remove('hero-hold')},2000)})();",
           }}
         />
       </head>

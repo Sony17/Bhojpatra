@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { getImageProps } from "next/image";
 import { useLang } from "@/lib/i18n";
 import { formatSetupCall } from "@/lib/vendorSetupCall";
 import FastTrackFields, { type QuickEnrollData, type SetupCallChoice } from "./FastTrackFields";
@@ -13,6 +14,24 @@ import {
   FAST_TRACK_MAX_FILES,
   type FastTrackFileKind,
 } from "@/lib/vendorFastTrackFileTypes";
+
+// Banner art direction: desktop wide photo, phone crop — each resized by next/image.
+const BANNER_DESKTOP = getImageProps({
+  src: "/hero-slides/catering-copper.jpg",
+  alt: "",
+  width: 2487,
+  height: 913,
+  sizes: "(min-width: 1024px) 960px, 100vw",
+}).props;
+const BANNER_PHONE = getImageProps({
+  src: "/hero-slides/m-chef-buffet.jpg",
+  alt: "",
+  width: 1156,
+  height: 2408,
+  sizes: "100vw",
+  fetchPriority: "high",
+  loading: "eager",
+}).props;
 
 const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 const KIND_HI: Record<FastTrackFileKind, string> = {
@@ -333,15 +352,12 @@ export default function FastTrackForm() {
             className="relative mb-6 overflow-hidden rounded-2xl bg-white sm:bg-transparent"
             data-testid="fast-track-banner"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- static brand banner */}
-            <img
-              src="/hero-slides/catering-copper.jpg"
-              alt=""
-              className="hidden h-56 w-full object-cover object-right sm:block"
-            />
-            {/* Phone: photo on top, text below it on white so it stays readable. */}
-            {/* eslint-disable-next-line @next/next/no-img-element -- static brand banner (phone crop) */}
-            <img src="/hero-slides/m-chef-buffet.jpg" alt="" className="h-36 w-full object-cover sm:hidden" />
+            {/* One <picture>: the phone downloads only its own crop, resized by
+                next/image, instead of both full-size JPGs (~660 KB). */}
+            <picture>
+              <source media="(min-width: 640px)" srcSet={BANNER_DESKTOP.srcSet} sizes={BANNER_DESKTOP.sizes} />
+              <img {...BANNER_PHONE} alt="" className="h-36 w-full object-cover sm:h-56 sm:object-right" />
+            </picture>
             <div className="p-4 sm:absolute sm:inset-0 sm:flex sm:max-w-[48%] sm:flex-col sm:justify-center sm:p-10">
               <p className="font-display text-2xl text-maroon sm:text-4xl">{t("Grow with Bhojpatra", "भोजपत्र के साथ आगे बढ़ें")}</p>
               <p className="mt-1 text-sm text-ink sm:mt-2 sm:text-base">
