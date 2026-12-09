@@ -1341,8 +1341,12 @@ export default function BookingWizard() {
   const isSkipped = (catId: string): boolean =>
     singleStall && skippedCats.includes(catId);
   // A stall stops blocking "Continue" once it's either fully built or skipped.
+  // A course no caterer serves (this package, city and plate) has nothing to
+  // pick, so it never blocks the step or shows up as "still missing".
   const categoryResolved = (cat: MenuCategory): boolean =>
-    categoryComplete(cat) || isSkipped(cat.id);
+    cat.vendors.length === 0 || categoryComplete(cat) || isSkipped(cat.id);
+  const servable = (cats: MenuCategory[]): MenuCategory[] =>
+    cats.filter((c) => c.vendors.length > 0);
 
   // Check if a category has any selection made by the user (vendor, item, or skipped).
   const hasCategorySelection = (cat: MenuCategory): boolean => {
@@ -1374,7 +1378,7 @@ export default function BookingWizard() {
     const result: { id: string; name: string; missingCount: number }[] = [];
 
     for (const cat of cats) {
-      if (isSkipped(cat.id) || categoryComplete(cat)) {
+      if (cat.vendors.length === 0 || isSkipped(cat.id) || categoryComplete(cat)) {
         continue;
       }
 
@@ -1888,10 +1892,17 @@ export default function BookingWizard() {
         return packageId !== "" && packageChosen;
       case 2:
         // Menu step — can proceed if at least one selection has been made (or no categories)
+        // with no caterer for any course it stays shut (see `nextBlockers`) —
+        // an empty feast is never a booking.
         return menuStepCategories.length === 0 || hasStepAnySelection(menuStepCategories);
       case 3:
         // Live Stall step — can proceed if no live stalls, or at least one selection has been made
-        return !hasLiveStalls || liveStallCategories.length === 0 || hasStepAnySelection(liveStallCategories);
+        // Live counters nobody serves here yet are passed over, never a dead end.
+        return (
+          !hasLiveStalls ||
+          servable(liveStallCategories).length === 0 ||
+          hasStepAnySelection(liveStallCategories)
+        );
       case 4:
         return (
           occasionId !== "" &&
@@ -1912,6 +1923,15 @@ export default function BookingWizard() {
     }
   };
   const canNext = stepValid(step);
+  // No caterer serves any course of this package for this event — say so and
+  // point at a way out instead of leaving a greyed-out Next.
+  const noCaterer =
+    !singleStall && step === 2 && menuStepCategories.length > 0 && servable(menuStepCategories).length === 0
+      ? t(
+          "No caterer offers this package for your city yet. Choose another package, or ask us and we'll arrange it.",
+          "अभी आपके शहर के लिए कोई कैटरर यह पैकेज नहीं देता। दूसरा पैकेज चुनें, या हमसे पूछें — हम इंतज़ाम करेंगे।",
+        )
+      : "";
 
   // When "Next" is disabled, spell out exactly what's still required on this
   // step so the guest isn't staring at a dead button with no clue what to do.
@@ -1919,6 +1939,9 @@ export default function BookingWizard() {
     if (canNext) return [];
     if (step === 1) {
       return [t("Choose a package", "एक पैकेज चुनें")];
+    }
+    if ((step === 2 || step === 3) && noCaterer) {
+      return [noCaterer];
     }
     if (step === 4) {
       const out: string[] = [];
@@ -3232,7 +3255,8 @@ export default function BookingWizard() {
           t={t}
           categories={menuStepCategories}
           activeCat={activeCat}
-          canAdvance={hasStepAnySelection(menuStepCategories)}
+          canAdvance={stepValid(2)}
+          blockedNote={noCaterer}
           isPartial={isStepPartial(menuStepCategories)}
           missingSummaries={getMissingCategorySummaries(menuStepCategories)}
           singleStall={singleStall}
@@ -3267,7 +3291,7 @@ export default function BookingWizard() {
             t={t}
             categories={liveStallCategories}
             activeCat={liveCat}
-            canAdvance={hasStepAnySelection(liveStallCategories)}
+            canAdvance={stepValid(3)}
             isPartial={isStepPartial(liveStallCategories)}
             missingSummaries={getMissingCategorySummaries(liveStallCategories)}
             singleStall={singleStall}
@@ -3581,6 +3605,7 @@ function MenuStepNav({
   extraBanner,
   estTotal,
   guestCount,
+  blockedNote,
 }: {
   t: (en: string, hi: string) => string;
   categories: MenuCategory[];
@@ -3599,6 +3624,8 @@ function MenuStepNav({
    *  summary strip above the nav, echoing the app mockup's persistent bar. */
   estTotal?: number;
   guestCount?: number;
+  /** Why the step can't move on, when no pick on it could fix that. */
+  blockedNote?: string;
 }) {
   const atLast = activeCat >= categories.length - 1;
   const activeId = categories[activeCat]?.id ?? "";
@@ -3630,6 +3657,12 @@ function MenuStepNav({
   return (
     <div className="mt-10 space-y-4">
       {extraBanner}
+
+      {blockedNote && (
+        <p role="status" className="rounded-2xl border border-maroon/30 bg-cream px-4 py-3 text-sm text-ink">
+          {blockedNote}
+        </p>
+      )}
 
       <IncompleteSelectionDialog
         t={t}
