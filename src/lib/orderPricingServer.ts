@@ -17,6 +17,7 @@ import { readVendorApplications } from "@/lib/vendorApplications";
 import { essentialsGuestBands } from "@/lib/servicePricing";
 import type { SellerDetails } from "@/lib/sellerDetails";
 import { readServices } from "@/lib/stallOrderPricing";
+import { vendorEssentialPackage } from "@/lib/vendorListingRules";
 import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
 import { createStore } from "@/lib/store";
 import {
@@ -33,14 +34,17 @@ import {
   type ServiceVendorBrief,
 } from "@/lib/orderPricing";
 
-/** The `?caterer=` vendor's own rates per band, exactly as the wizard reads
- *  them from `/api/vendors/[id]` (Silver = `priceFrom`, Gold = `goldRate`). */
-export async function catererRatesFor(
-  id: string,
-): Promise<Partial<Record<VendorTier, number>>> {
-  if (!id) return {};
+/** The `?caterer=` vendor's public profile — the same one `/api/vendors/[id]`
+ *  serves the wizard. Null when there is no caterer or no public profile. */
+async function catererProfile(id: string) {
+  if (!id) return null;
   const record = await findVendorById(id);
-  const profile = record ? toPublicVendorProfile(record, []) : null;
+  return record ? toPublicVendorProfile(record, []) : null;
+}
+
+type CatererProfile = Awaited<ReturnType<typeof catererProfile>>;
+
+function ratesOf(profile: CatererProfile): Partial<Record<VendorTier, number>> {
   if (!profile) return {};
   return {
     ...(profile.priceFrom ? { Silver: profile.priceFrom } : {}),
@@ -48,14 +52,30 @@ export async function catererRatesFor(
   };
 }
 
-/** Everything a feast claim is priced against. */
+/** The `?caterer=` vendor's own rates per band, exactly as the wizard reads
+ *  them from `/api/vendors/[id]` (Silver = `priceFrom`, Gold = `goldRate`). */
+export async function catererRatesFor(
+  id: string,
+): Promise<Partial<Record<VendorTier, number>>> {
+  return ratesOf(await catererProfile(id));
+}
+
+/** Everything a feast claim is priced against. A feast booked from a
+ *  caterer's page may also pick that caterer's own crew & setup package
+ *  (`vendor-essential`), offered ahead of the admin packages as the wizard
+ *  shows them. */
 export async function loadFeastCatalog(catererId: string): Promise<FeastCatalog> {
-  const [categories, services, catererRates] = await Promise.all([
+  const [categories, services, profile] = await Promise.all([
     assembleMenuCategories(),
     readServices(),
-    catererRatesFor(catererId),
+    catererProfile(catererId),
   ]);
-  return { categories, services, catererRates };
+  const crew = profile ? vendorEssentialPackage(profile.business, profile.essentialService) : null;
+  return {
+    categories,
+    services: crew ? [crew, ...services] : services,
+    catererRates: ratesOf(profile),
+  };
 }
 
 const venueStore = createStore<VenueRecord>({ table: "venues", idField: "id" });

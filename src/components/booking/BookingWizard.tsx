@@ -101,6 +101,9 @@ import {
   serviceTotal as serviceChargeFor,
 } from "@/lib/servicePricing";
 import ServicePackages from "@/components/sections/ServicePackages";
+import { vendorEssentialPackage } from "@/lib/vendorListingRules";
+import type { VendorEssentialService } from "@/lib/vendorMenus";
+import type { ServicePackage } from "@/lib/data";
 import { Button } from "@/components/ui";
 import { inr, money, perPlateCost } from "@/lib/money";
 import StepDone from "@/components/booking/shared/StepDone";
@@ -320,6 +323,9 @@ export default function BookingWizard() {
     /** The caterer's crew & setup comes free with their feast (an Essential
      *  Service offer at ₹0, not "rate on request"). */
     essentialsIncluded?: boolean;
+    /** The caterer's own crew & setup package (their Event Essentials from
+     *  onboarding), offered first on the Essentials step. Null = none priced. */
+    crew?: ServicePackage | null;
   } | null>(null);
   const catererPresetDone = useRef(false);
 
@@ -390,7 +396,7 @@ export default function BookingWizard() {
   // Feast-wide service package (Step 4) — a mandatory single-select. The live
   // list is admin-managed (`useServices`, falling back to the seed); the chosen
   // tier's price folds into the order total.
-  const services = useServices();
+  const platformServices = useServices();
   const [serviceId, setServiceId] = useState<string>("");
 
   // Referral attribution — a partner's code arrives via /book?ref=CODE or is
@@ -969,11 +975,7 @@ export default function BookingWizard() {
           business: string;
           priceFrom?: number;
           goldRate?: number;
-          essentialService?: {
-            perGuest?: number;
-            onRequest?: boolean;
-            guestTiers?: { price: number }[];
-          } | null;
+          essentialService?: VendorEssentialService | null;
         };
       } | null) => {
         if (!live || !d?.vendor) return;
@@ -991,6 +993,7 @@ export default function BookingWizard() {
               !((es.perGuest ?? 0) > 0) &&
               !(es.guestTiers ?? []).some((g) => g.price > 0),
           ),
+          crew: vendorEssentialPackage(d.vendor.business, es),
         });
       })
       .catch(() => {});
@@ -1656,6 +1659,15 @@ export default function BookingWizard() {
   // per-guest floor × headcount (a flat fee when the tier isn't per-guest). A
   // ₹0 tier (e.g. Essential) adds nothing. Taxed like the venue fee, but not
   // coupon-discounted.
+  // Essentials: a feast booked from a caterer's page offers that caterer's own
+  // crew & setup first (what they set up in onboarding), then the platform
+  // packages — as Single Stall does. The server re-prices it from the same
+  // public profile (`loadFeastCatalog`).
+  const ownCrew = caterer && !singleStall ? (caterer.crew ?? null) : null;
+  const services = useMemo<ServicePackage[]>(
+    () => (ownCrew ? [ownCrew, ...platformServices] : platformServices),
+    [ownCrew, platformServices],
+  );
   const selectedService = services.find((s) => s.id === serviceId);
   // A caterer-only feast whose caterer includes crew & setup with the food:
   // the Essentials step is already covered — a package is optional there.

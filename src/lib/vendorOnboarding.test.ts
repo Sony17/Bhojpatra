@@ -12,6 +12,9 @@ import {
   applicationStage,
   buildApplication,
   checkTaxIdentity,
+  checkTaxFormat,
+  kycMissing,
+  applicationKycMissing,
   parseSubmissionIdentity,
   validateSubmission,
   type SubmissionIdentity,
@@ -123,8 +126,9 @@ test("parseSubmissionIdentity validates phone, GSTIN, PAN, Aadhaar and 14-digit 
   assert.ok(gstOnly.ok);
   assert.equal(gstOnly.value.panNumber, "");
   assert.ok(parseSubmissionIdentity({ ...base, gstNumber: "" }).ok);
-  assert.equal(parseSubmissionIdentity({ ...base, gstNumber: "", aadhaarNumber: "" }).ok, false);
-  assert.equal(parseSubmissionIdentity({ ...base, gstNumber: "", panNumber: "" }).ok, false);
+  // Blank / half KYC submits — approval waits for it (kycMissing).
+  assert.ok(parseSubmissionIdentity({ ...base, gstNumber: "", aadhaarNumber: "" }).ok);
+  assert.ok(parseSubmissionIdentity({ ...base, gstNumber: "", panNumber: "", aadhaarNumber: "" }).ok);
   // Without a GSTIN there's nothing for the PAN to match against.
   assert.ok(parseSubmissionIdentity({ ...base, gstNumber: "", panNumber: "ABCDE1234F" }).ok);
   assert.equal(parseSubmissionIdentity({ ...base, phone: "12345" }).ok, false);
@@ -157,9 +161,9 @@ test("submission errors name the wizard field at fault (QA V38)", () => {
   };
   assert.equal(field({ ...base, ownerName: "" }), "ownerName");
   assert.equal(field({ ...base, gstNumber: "BAD" }), "gstNumber");
-  assert.equal(field({ ...base, gstNumber: "", panNumber: "AAACH7409R" }), "aadhaarNumber");
-  assert.equal(field({ ...base, gstNumber: "", aadhaarNumber: "234567890124" }), "panNumber");
-  assert.equal(field({ ...base, gstNumber: "" }), "gstNumber");
+  // KYC is finished after Submit: a half-given tax identity still submits.
+  assert.equal(field({ ...base, gstNumber: "", panNumber: "AAACH7409R" }), null);
+  assert.equal(field({ ...base, gstNumber: "", aadhaarNumber: "234567890124" }), null);
   assert.equal(field({ ...base, fssaiNumber: "123" }), "fssaiNumber");
   assert.equal(field({ ...base, payout: { ifsc: "BAD" } }), "payout");
   const v = (over: Partial<LiveVendorRecord>) => {
@@ -188,12 +192,12 @@ test("validateSubmission requires a service, city, dietary offering and per-serv
 });
 
 test("FSSAI + dietary offering are required for food services only", () => {
-  // A blank FSSAI parses (any number given must still be valid)…
+  // A blank FSSAI parses (any number given must still be valid) and a food
+  // vendor may submit without one — FSSAI blocks APPROVAL instead.
   assert.ok(parseSubmissionIdentity({ ...IDENTITY, fssaiNumber: "" }).ok);
-  // …but a food vendor can't submit without one.
-  const noFssai = { fssaiNumber: "" };
-  assert.equal(validateSubmission(vendor(), noFssai).ok, false);
-  assert.ok(validateSubmission(vendor(), IDENTITY).ok);
+  assert.ok(validateSubmission(vendor()).ok);
+  assert.deepEqual(kycMissing({ ...IDENTITY, fssaiNumber: "", services: ["full-catering"] }), ["FSSAI licence"]);
+  assert.deepEqual(kycMissing({ ...IDENTITY, services: ["full-catering"] }), []);
   // An Essentials-only vendor needs neither a dietary offering nor FSSAI.
   const essentials = vendor({
     serviceCategories: ["essential"],
@@ -201,7 +205,8 @@ test("FSSAI + dietary offering are required for food services only", () => {
     dietaryOffering: undefined,
     essentialService: { perGuest: 120, includes: ["waiters"] },
   });
-  assert.ok(validateSubmission(essentials, noFssai).ok);
+  assert.ok(validateSubmission(essentials).ok);
+  assert.deepEqual(kycMissing({ ...IDENTITY, fssaiNumber: "", services: ["essential"] }), []);
   const app = buildApplication({
     existing: null,
     id: "VND-ESS",
@@ -683,7 +688,7 @@ test("checkTaxIdentity: a PAN that isn't the one inside the GSTIN fails on PAN",
   assert.equal(!r.ok && r.field, "panNumber");
 });
 
-test("checkTaxIdentity agrees with parseSubmissionIdentity on every tax case", () => {
+test("checkTaxFormat agrees with parseSubmissionIdentity on every tax case", () => {
   const base = { ownerName: "Kabir", phone: "9876543210", fssaiNumber: "12345678901234" };
   const cases = [
     { gstNumber: "09AAACH7409R1ZZ", panNumber: "", aadhaarNumber: "" },
@@ -694,9 +699,50 @@ test("checkTaxIdentity agrees with parseSubmissionIdentity on every tax case", (
     { gstNumber: "09aaach7409r1zz", panNumber: "aaach 7409r", aadhaarNumber: "2345 6789 0124" },
   ];
   for (const c of cases) {
-    const review = checkTaxIdentity(c);
+    // Submit checks the FORMAT only (KYC is finished after Submit).
+    const review = checkTaxFormat(c);
     const submit = parseSubmissionIdentity({ ...base, ...c });
     assert.equal(review.ok, submit.ok, JSON.stringify(c));
     if (!review.ok && !submit.ok) assert.equal(review.field, submit.field);
   }
+});
+
+test("kycMissing: a GSTIN, or PAN + Aadhaar, plus FSSAI for food", () => {
+  const food = ["single-stall"];
+  assert.deepEqual(kycMissing({ services: food }), ["GSTIN, or PAN + Aadhaar", "FSSAI licence"]);
+  assert.deepEqual(
+    kycMissing({ panNumber: "AAACH7409R", fssaiNumber: "12345678901234", services: food }),
+    ["GSTIN, or PAN + Aadhaar"],
+  );
+  assert.deepEqual(
+    kycMissing({ panNumber: "AAACH7409R", aadhaarNumber: "234567890124", fssaiNumber: "12345678901234", services: food }),
+    [],
+  );
+});
+
+test("applicationKycMissing reads Aadhaar from the application's document row", () => {
+  const app = buildApplication({ existing: null, id: "VND-K", vendor: vendor(), identity: IDENTITY, owner: OWNER, now: NOW });
+  assert.deepEqual(applicationKycMissing(app), []);
+  const bare = buildApplication({
+    existing: null,
+    id: "VND-K2",
+    vendor: vendor(),
+    identity: { ...IDENTITY, gstNumber: "", panNumber: "", aadhaarNumber: "", fssaiNumber: "" },
+    owner: OWNER,
+    now: NOW,
+  });
+  assert.deepEqual(applicationKycMissing(bare), ["GSTIN, or PAN + Aadhaar", "FSSAI licence"]);
+});
+
+test("a vendor who only supplies 'Also supply' items (rentals, AV…) can submit", () => {
+  const rentals = vendor({
+    serviceCategories: [],
+    priceFrom: 0,
+    dietaryOffering: undefined,
+    customOfferings: [{ id: "also-tent-and-shamiana", title: "Tent & Shamiana", blurb: "Quoted per event" }],
+  });
+  assert.ok(validateSubmission(rentals).ok);
+  assert.equal(validateSubmission({ ...rentals, customOfferings: [] }).ok, false);
+  // No food → no FSSAI needed before approval.
+  assert.deepEqual(kycMissing({ gstNumber: "09AAACH7409R1ZZ", services: [] }), []);
 });

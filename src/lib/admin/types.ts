@@ -153,6 +153,9 @@ export interface VendorQuery {
 /** A full vendor application for the KYC review console — the compact
  *  `PendingVendorApproval` plus contact details and uploaded documents. */
 export interface VendorApplication extends PendingVendorApproval {
+  /** KYC the vendor still has to add (sign-up no longer asks for it);
+   *  approval is refused while this is non-empty. */
+  kycMissing?: string[];
   email: string;
   phone: string;
   documents: VendorDocument[];

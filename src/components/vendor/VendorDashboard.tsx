@@ -545,6 +545,31 @@ export default function VendorDashboard() {
         )}
 
         <main className="flex-1 p-3 pb-[84px] lg:p-6">
+          {application && application.stage !== "verified" && (application.kycMissing?.length ?? 0) > 0 && (
+            <div
+              role="status"
+              data-testid="finish-setup-banner"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-maroon bg-white px-4 py-3"
+            >
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-maroon">
+                  {t("Finish setup to get approved", "मंज़ूरी के लिए सेटअप पूरा करें")}
+                </p>
+                <p className="text-xs text-ink">
+                  {t(
+                    `Add your KYC and payout details. Still needed: ${application.kycMissing!.join(", ")}.`,
+                    `अपनी KYC और भुगतान जानकारी जोड़ें। अभी चाहिए: ${application.kycMissing!.join(", ")}।`,
+                  )}
+                </p>
+              </div>
+              <a
+                href="/vendor/register?setup=kyc"
+                className="rounded-full bg-maroon px-4 py-2 text-sm font-semibold text-white"
+              >
+                {t("Finish setup →", "सेटअप पूरा करें →")}
+              </a>
+            </div>
+          )}
           {loading ? (
             <div className="flex min-h-[40vh] items-center justify-center">
               <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-maroon border-t-transparent" />
@@ -734,6 +759,8 @@ function buildServices(v: LiveVendorRecord | null, opted: OptedServices): Servic
 interface VendorApplicationView {
   stage: VendorApplicationStage;
   reviewReason?: string;
+  /** KYC still to add (sign-up no longer asks for it) — approval waits. */
+  kycMissing?: string[];
 }
 
 interface HomeCtx {
@@ -816,7 +843,9 @@ function useHomeStats({
         : t(`Add your ${serviceNames.en} menu`, `अपना ${serviceNames.hi} मेन्यू जोड़ें`);
   // KYC ticks once submitted (the application exists); the label tells
   // "under review" from "verified".
-  const kycSubmitted = Boolean(application && application.stage !== "not-submitted");
+  const kycSubmitted = Boolean(
+    application && application.stage !== "not-submitted" && !application.kycMissing?.length,
+  );
   const kycLabel =
     application?.stage === "verified" || vendor?.verified
       ? t("GST & FSSAI documents verified", "GST और FSSAI दस्तावेज़ सत्यापित")
@@ -824,7 +853,9 @@ function useHomeStats({
         ? t("GST & FSSAI submitted · changes requested", "GST और FSSAI जमा · बदलाव मांगे गए")
         : kycSubmitted
           ? t("GST & FSSAI submitted · under review", "GST और FSSAI जमा · समीक्षा में")
-          : t("Submit GST & FSSAI documents", "GST और FSSAI दस्तावेज़ जमा करें");
+          : application?.kycMissing?.length
+            ? t("Finish setup: add KYC & payout details", "सेटअप पूरा करें: KYC और भुगतान जानकारी")
+            : t("Submit GST & FSSAI documents", "GST और FSSAI दस्तावेज़ जमा करें");
   const checklist: { done: boolean; label: string; weight: number }[] = [
     { done: Boolean(vendor?.about && vendor?.business), label: t("Business bio & contact phone verified", "बिज़नेस परिचय और फ़ोन नंबर सत्यापित"), weight: 30 },
     { done: kycSubmitted || Boolean(vendor?.verified), label: kycLabel, weight: 25 },

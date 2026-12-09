@@ -12,6 +12,7 @@ import {
   buildApplication,
   parseSubmissionIdentity,
   validateSubmission,
+  applicationKycMissing,
 } from "@/lib/vendorOnboarding";
 import { sendVendorApplicationAlert } from "@/lib/email";
 import { needsReReview } from "@/lib/admin/types";
@@ -29,6 +30,8 @@ function vendorView(app: VendorApplicationRecord | null) {
     ...(app.reviewReason ? { reviewReason: app.reviewReason } : {}),
     ...(app.reviewedAt ? { reviewedAt: app.reviewedAt } : {}),
     submittedAt: app.submittedAt,
+    // KYC still to add from "Finish setup" (approval waits for it).
+    kycMissing: applicationKycMissing(app),
   };
 }
 
@@ -79,7 +82,7 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const complete = validateSubmission(vendor, identity.value);
+    const complete = validateSubmission(vendor);
     if (!complete.ok) {
       return Response.json({ error: complete.error, field: complete.field }, { status: 400 });
     }

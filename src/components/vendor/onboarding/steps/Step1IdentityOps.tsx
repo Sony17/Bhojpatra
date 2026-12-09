@@ -13,6 +13,7 @@ import type { VendorDietaryOffering } from "@/lib/vendorMenus";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
 import { useLang } from "@/lib/i18n";
 import DietaryOfferingSelector from "../components/DietaryOfferingSelector";
+import { DIETARY_SPECIALITIES } from "@/lib/dietarySpecialities";
 import { ChipAddInput, ChoiceChip, ContentCard, FieldError, FieldHint, FlowFooter, R, StepHeading } from "../ui";
 import PhotoUploadButton from "../builders/common/PhotoUploadButton";
 
@@ -26,6 +27,8 @@ export interface Step1Data {
   serviceCities: string[];
   cuisines: string[];
   dietaryOffering?: VendorDietaryOffering;
+  /** Special diets the kitchen cooks (lib/dietarySpecialities ids). */
+  dietarySpecialities?: string[];
   googleRating?: number;
   googleReviews?: number;
   /** Google Maps / Business profile link backing the rating. */
@@ -247,16 +250,54 @@ export default function Step1IdentityOps({
         />
       )}
 
+      {/* The homepage's "Catering for Every Preference" diets — so customers
+          searching Jain / Vegan / … find this kitchen. */}
+      {foodServices !== false && (
+        <div className="special-diets" data-testid="special-diets">
+          <div className="also-supply-group-title">
+            {t("Special diets you can cook", "आप कौन-सी खास डाइट बना सकते हैं")}{" "}
+            <span className="vob-badge">{t("Optional", "वैकल्पिक")}</span>
+          </div>
+          <p className="field-hint" style={{ margin: "2px 0 8px" }}>
+            {t(
+              "Customers search for these on Bhojpatra. Tick only what your kitchen really makes.",
+              "ग्राहक Bhojpatra पर इन्हें खोजते हैं। सिर्फ़ वही चुनें जो आपका किचन सच में बनाता है।",
+            )}
+          </p>
+          <div className="also-supply-chips">
+            {DIETARY_SPECIALITIES.filter((d) => !(d.vegOnly && data.dietaryOffering === "non-veg")).map((d) => {
+              const on = (data.dietarySpecialities ?? []).includes(d.id);
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="also-chip"
+                  aria-pressed={on}
+                  data-diet-id={d.id}
+                  onClick={() => {
+                    const cur = data.dietarySpecialities ?? [];
+                    onChange({ dietarySpecialities: on ? cur.filter((x) => x !== d.id) : [...cur, d.id] });
+                  }}
+                >
+                  {on ? "✓ " : ""}
+                  {t(d.en, d.hi)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <StepHeading
-        eyebrow={t("Vendor Identity & Operations", "वेंडर पहचान और कामकाज")}
-        heading={t("Your business identity", "आपके बिज़नेस की पहचान")}
+        eyebrow={t("Step 1 of 4", "चरण 1 / 4")}
+        heading={t("About you", "आपके बारे में")}
         subtext={t(
-          "Enter your business identity once. It will be reused across all your feast packages, stalls, and gifting storefronts.",
-          "अपने बिज़नेस की जानकारी एक बार भरें। यही जानकारी आपके सभी दावत पैकेज, स्टॉल और गिफ़्टिंग स्टोरफ़्रंट में इस्तेमाल होगी।",
+          "Tell us about your business. You only fill this in once. KYC and bank details come later, after you submit.",
+          "अपने बिज़नेस के बारे में बताएँ। यह एक ही बार भरना है। KYC और बैंक जानकारी बाद में, सबमिट करने के बाद।",
         )}
-        mEyebrow={t("Vendor Identity", "वेंडर पहचान")}
-        mHeading={t("Business details", "बिज़नेस विवरण")}
-        mSubtext={t("Collected once and reflected everywhere.", "एक बार भरें, हर जगह दिखेगा।")}
+        mEyebrow={t("Step 1 of 4", "चरण 1 / 4")}
+        mHeading={t("About you", "आपके बारे में")}
+        mSubtext={t("Filled in once. KYC comes after you submit.", "एक बार भरें। KYC सबमिट के बाद।")}
       />
 
       <ContentCard>

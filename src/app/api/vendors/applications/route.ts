@@ -1,6 +1,7 @@
 import { needsReReview, RE_REVIEW } from "@/lib/admin/types";
 import { requireRole } from "@/lib/auth";
 import { randomUUID } from "crypto";
+import { applicationKycMissing } from "@/lib/vendorOnboarding";
 import {
   applicationForOwner,
   readVendorApplications,
@@ -300,6 +301,7 @@ export async function GET(request: Request) {
     return {
       ...toAdminApplication(r),
       speciality: specialityOf(r, vendor),
+      kycMissing: applicationKycMissing(r),
       ...(summary ? { offerSummary: summary } : {}),
     };
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesDietarySearch } from "@/lib/dietarySpecialities";
 import { LineIcon } from "@/components/glyphs";
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
 import Image from "next/image";
@@ -704,7 +705,9 @@ export default function VendorCatalog({
       const matchesQuery =
         q === "" ||
         v.name.toLowerCase().includes(q) ||
-        v.cuisines.some((c) => c.toLowerCase().includes(q));
+        v.cuisines.some((c) => c.toLowerCase().includes(q)) ||
+        // The homepage's Jain / Vegan / Satvik / … tiles search these.
+        matchesDietarySearch(v.dietarySpecialities, q);
 
       // The catering-category lens: live vendors match on their declared set,
       // curated seeds on the derived one. Baina search text implies the
@@ -856,7 +859,8 @@ export default function VendorCatalog({
       (v) =>
         (q === "" ||
           v.name.toLowerCase().includes(q) ||
-          v.cuisines.some((c) => c.toLowerCase().includes(q))) &&
+          v.cuisines.some((c) => c.toLowerCase().includes(q)) ||
+          matchesDietarySearch(v.dietarySpecialities, q)) &&
         (city === ALL || v.city === city) &&
         (state === ALL || v.state === state),
     );

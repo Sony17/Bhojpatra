@@ -279,11 +279,11 @@ export default function Step2KycCompliance({
   return (
     <div className="animate-in fade-in duration-200">
       <StepHeading
-        eyebrow="Compliance & Statutory KYC"
-        heading="Statutory KYC verification"
-        subtext="Submit your statutory business credentials to complete onboarding and activate commercial listings on Bhojpatra."
-        mEyebrow="Statutory KYC"
-        mHeading="Compliance"
+        eyebrow="Finish setup"
+        heading="KYC & payout details"
+        subtext="We need these before we can approve you and send you bookings. Your listing is already with our team."
+        mEyebrow="Finish setup"
+        mHeading="KYC & payout"
         mSubtext={null}
       />
 

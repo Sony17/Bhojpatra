@@ -34,6 +34,7 @@ import {
   type FeastPricingClaim,
 } from "./orderPricing";
 import type { BookableVenue } from "./venues";
+import { vendorEssentialPackage, VENDOR_ESSENTIAL_SERVICE_ID } from "./vendorListingRules";
 
 const vendor = (id: string, perPlate: number, extra: Record<string, unknown> = {}) =>
   ({ id, name: id, perPlate, items: [{ id: `${id}-0`, name: "dish" }], ...extra }) as unknown as MenuCategory["vendors"][number];
@@ -349,4 +350,25 @@ test("service: notice is the vendor's lead time in whole days, else the default"
   assert.equal(serviceNoticeDays(6), 1);
   assert.equal(serviceNoticeDays(undefined), 2);
   assert.equal(serviceNoticeDays(0), 2);
+});
+
+test("a caterer's own crew package prices on a feast, by guest band", () => {
+  const crew = vendorEssentialPackage("Cat", {
+    perGuest: 60,
+    includes: ["Waiters"],
+    guestTiers: [
+      { minGuests: 50, maxGuests: 150, price: 60 },
+      { minGuests: 151, maxGuests: null, price: 45 },
+    ],
+  })!;
+  const withCrew: FeastCatalog = { ...catalog, services: [crew, ...services] };
+  const c = claim({ catererId: "v-cat", courses: { starters: ["v-cat"] }, serviceId: VENDOR_ESSENTIAL_SERVICE_ID });
+  const small = priceFeastClaim(c, 100, withCrew);
+  assert.ok(small.ok);
+  assert.equal(small.quote.serviceTotal, 60 * 100);
+  const big = priceFeastClaim(c, 200, withCrew);
+  assert.ok(big.ok);
+  assert.equal(big.quote.serviceTotal, 45 * 200);
+  // Without the caterer's package on the catalogue it is refused, never free.
+  assert.equal(priceFeastClaim(c, 100, catalog).ok, false);
 });

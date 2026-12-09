@@ -185,3 +185,11 @@ test("a background autosave never moves the resume point (mobile refresh → Rev
   // Nothing recorded yet: the autosave records its own position.
   assert.deepEqual(resumePointForSave({ quiet: true, requested: { step: 2 }, lastRecorded: null }), { step: 2 });
 });
+
+test("isRepeatClick: only the 2nd+ click of a multi-click is swallowed", async () => {
+  const { isRepeatClick } = await import("./vendorOnboardingWizard");
+  assert.equal(isRepeatClick(0), false); // keyboard Enter / Space
+  assert.equal(isRepeatClick(1), false); // an ordinary click, however soon
+  assert.equal(isRepeatClick(2), true); // second click of a double-click
+  assert.equal(isRepeatClick(3), true);
+});

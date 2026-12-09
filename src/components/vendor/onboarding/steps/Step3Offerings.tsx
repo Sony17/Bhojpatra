@@ -6,6 +6,8 @@ import type { RecognitionBadgeKey, VendorBadgesState, VendorCustomOffering } fro
 import { cn } from "@/components/ui/cn";
 import BadgeApplicationModal, { BADGE_DEFINITIONS, BadgeFee, BadgeReqItems } from "../components/BadgeApplicationModal";
 import { ContentCard, FlowFooter, R, StepHeading } from "../ui";
+import { ADVERTISED_GROUPS, isAdvertisedOffering, toggleAdvertised } from "@/lib/advertisedOfferings";
+import { useLang } from "@/lib/i18n";
 
 export interface Step3Data {
   serviceCategories: string[];
@@ -174,7 +176,19 @@ export default function Step3Offerings({
   continueLabel,
   checkBeforeFinish,
 }: Step3OfferingsProps) {
+  const { t } = useLang();
   const [error, setError] = useState("");
+  const [ownOffering, setOwnOffering] = useState("");
+  const custom = data.customOfferings || [];
+  const ownOfferings = custom.filter((o) => !isAdvertisedOffering(o.id));
+  const addOwnOffering = () => {
+    const title = ownOffering.trim().slice(0, 80);
+    if (!title || custom.some((o) => o.title.toLowerCase() === title.toLowerCase())) return;
+    onChange({
+      customOfferings: [...custom, { id: `cust-${Date.now().toString(36)}`, title, blurb: "Quoted per event" }],
+    });
+    setOwnOffering("");
+  };
   const [badgeModal, setBadgeModal] = useState<RecognitionBadgeKey | null>(null);
   const [expanded, setExpanded] = useState<Partial<Record<RecognitionBadgeKey, boolean>>>({});
   const selected = data.serviceCategories || [];
@@ -190,8 +204,9 @@ export default function Step3Offerings({
   };
 
   const handleContinue = () => {
-    if (!selected.some((s) => SERVICES.some((x) => x.id === s))) {
-      setError("Please select at least one service offering to proceed.");
+    // A rentals / decor / AV supplier may pick only "Also supply" items.
+    if (!selected.some((s) => SERVICES.some((x) => x.id === s)) && !custom.length) {
+      setError("Tap at least one thing you sell to continue.");
       return;
     }
     const gate = checkBeforeFinish?.(selected);
@@ -205,12 +220,12 @@ export default function Step3Offerings({
   return (
     <div className="animate-in fade-in duration-200">
       <StepHeading
-        eyebrow="Commercial Service Offerings"
-        heading="What services do you offer?"
-        subtext="Select the services that match your business. The onboarding flow will adapt and open dedicated builders for each selection."
-        mEyebrow="Commercial Offerings"
-        mHeading="What do you offer?"
-        mSubtext="Select the services that match your business."
+        eyebrow="Step 2 of 4"
+        heading="What do you sell?"
+        subtext="Tap everything you offer. Next, you'll add menus and prices for each one."
+        mEyebrow="Step 2 of 4"
+        mHeading="What do you sell?"
+        mSubtext="Tap everything you offer."
       />
 
       <ContentCard>
@@ -306,6 +321,85 @@ export default function Step3Offerings({
             {error}
           </span>
         )}
+
+        {/* Everything else the homepage and ads promise customers — so any
+            vendor (not only a Feast vendor) can say they supply it. Quoted
+            per event; stored as the listing's custom offerings. */}
+        <div className="also-supply" data-testid="also-supply">
+          <div className="card-title-row" style={{ marginBottom: 4 }}>
+            <span className="card-title" style={{ fontSize: 15 }}>
+              {t("Do you also supply any of these?", "क्या आप इनमें से कुछ भी देते हैं?")}
+            </span>
+            <span className="vob-badge">{t("Optional", "वैकल्पिक")}</span>
+          </div>
+          <p className="field-hint" style={{ marginBottom: 12 }}>
+            {t(
+              "Customers see these on Bhojpatra. Tap what you can provide. We'll send you enquiries and you quote per event.",
+              "ग्राहक इन्हें Bhojpatra पर देखते हैं। जो आप दे सकते हैं उस पर टैप करें। हम आपको पूछताछ भेजेंगे, आप हर इवेंट का दाम बताएँ।",
+            )}
+          </p>
+          {ADVERTISED_GROUPS.map((g) => (
+            <div key={g.id} className="also-supply-group">
+              <div className="also-supply-group-title">{t(g.title, g.hi)}</div>
+              <div className="also-supply-chips">
+                {g.items.map((it) => {
+                  const on = custom.some((o) => o.id === it.id);
+                  return (
+                    <button
+                      key={it.id}
+                      type="button"
+                      className="also-chip"
+                      aria-pressed={on}
+                      data-offering-id={it.id}
+                      onClick={() => onChange({ customOfferings: toggleAdvertised(custom, it.id) })}
+                    >
+                      {on ? "✓ " : ""}
+                      {it.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <div className="also-supply-group">
+            <div className="also-supply-group-title">{t("Something else?", "कुछ और?")}</div>
+            {ownOfferings.length > 0 && (
+              <div className="also-supply-chips" style={{ marginBottom: 8 }}>
+                {ownOfferings.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className="also-chip"
+                    aria-pressed
+                    aria-label={t(`Remove ${o.title}`, `${o.title} हटाएँ`)}
+                    onClick={() => onChange({ customOfferings: custom.filter((c) => c.id !== o.id) })}
+                  >
+                    {o.title} ✕
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="also-own-row">
+              <input
+                className="form-input"
+                value={ownOffering}
+                maxLength={80}
+                placeholder={t("e.g. Rangoli, Mehendi artist, Live band", "जैसे रंगोली, मेहंदी आर्टिस्ट, लाइव बैंड")}
+                aria-label={t("Add something else you supply", "और कुछ जो आप देते हैं")}
+                onChange={(e) => setOwnOffering(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addOwnOffering();
+                  }
+                }}
+              />
+              <button type="button" className="btn-back" onClick={addOwnOffering} disabled={!ownOffering.trim()}>
+                {t("Add", "जोड़ें")}
+              </button>
+            </div>
+          </div>
+        </div>
 
         {/* Bhojpatra Recognition Badges */}
         <div className="mockup-badges-section">

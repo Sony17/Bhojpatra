@@ -21,6 +21,7 @@ import {
   parseCommissionPercent,
 } from "@/lib/vendorCommission";
 import { pushApplicationDecision } from "@/lib/bookingPush";
+import { applicationKycMissing } from "@/lib/vendorOnboarding";
 
 export const dynamic = "force-dynamic";
 
@@ -154,6 +155,17 @@ export async function PATCH(
       typeof body.reason === "string" ? body.reason.trim().slice(0, MAX_REASON) : "";
 
     if (next === "Verified") {
+      // KYC is finished after sign-up ("Finish setup"): a vendor can't go
+      // live until the tax identity (and FSSAI for food) is on file.
+      const missingKyc = applicationKycMissing(record);
+      if (missingKyc.length) {
+        return Response.json(
+          {
+            error: `This vendor hasn't finished KYC yet (missing: ${missingKyc.join(", ")}). They add it from "Finish setup" in their account; approve once it's in.`,
+          },
+          { status: 409 },
+        );
+      }
       // An explicit document rejection must be resolved first — approving
       // must never silently overwrite it.
       const rejected = record.documents.filter((d) => d.status === "Rejected");

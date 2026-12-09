@@ -153,3 +153,48 @@ export function resumePointForSave(opts: {
   if (opts.quiet && opts.lastRecorded) return opts.lastRecorded;
   return opts.requested;
 }
+
+/* ── The 4 visible steps (2026-12-08 simplification) ───────────────────── */
+
+/**
+ * The wizard's internal steps are 1 Identity · 2 KYC · 3 Offerings ·
+ * 4 Service builders · 5 Review · 6 Done. Vendors see FOUR steps; KYC is no
+ * longer part of sign-up — it is "Finish setup" after Submit (step 2 is only
+ * reached from Done / the dashboard), and approval waits for it.
+ */
+export const VISIBLE_STEPS = [
+  { en: "About you", hi: "आपके बारे में", step: 1 },
+  { en: "What you sell", hi: "आप क्या बेचते हैं", step: 3 },
+  { en: "Menu & prices", hi: "मेन्यू और दाम", step: 4 },
+  { en: "Check & submit", hi: "जाँचें और भेजें", step: 5 },
+] as const;
+
+/** The visible step (0–3) an internal step belongs to; 4 = past Submit
+ *  (Done, and the post-submit KYC "Finish setup"). */
+export function visibleIndexOfStep(step: number): number {
+  if (step <= 1) return 0;
+  if (step === 3) return 1;
+  if (step === 4) return 2;
+  if (step === 5) return 3;
+  return 4;
+}
+
+/** The step Continue on About you leads to (Offerings — KYC comes later). */
+export const STEP_AFTER_IDENTITY = 3;
+/** The step Back on Offerings leads to. */
+export const STEP_BEFORE_OFFERINGS = 1;
+
+/**
+ * Continue moves the vendor on at once and saves in the background, so a
+ * double-click could land its second click on the NEXT screen's Continue
+ * (the B4 "skips a section" bug). The browser numbers the clicks of a
+ * multi-click (`MouseEvent.detail` 1, 2, …): every click after the first is
+ * swallowed on the wizard's Continue buttons — however fast or slow the
+ * vendor works. Keyboard activation reports 0 and always goes through.
+ */
+export function isRepeatClick(detail: number): boolean {
+  return detail >= 2;
+}
+
+/** The wizard's forward buttons (footer Continue, builder section Continue). */
+export const CONTINUE_BUTTON_SELECTOR = ".vob .btn-next";

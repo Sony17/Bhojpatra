@@ -16,6 +16,7 @@
  * item ids are minted as `${vendorId}-${index}` because the wizard relies on
  * that prefix to drop a de-selected vendor's items (multi-vendor tiers).
  */
+import { cleanDietarySpecialities } from "@/lib/dietarySpecialities";
 import { DEFAULT_VENDOR_IMAGE, isLinkedPhotoUrl, normalizeVendorImage } from "@/lib/photoLinks";
 import { normalizeGuestTiers } from "@/lib/servicePricing";
 import { cleanGooglePlaceUrl } from "@/lib/vendorListingRules";
@@ -474,6 +475,9 @@ export interface LiveVendorRecord {
   cutleryTier?: CutleryTierOption;
   /** Bespoke vendor-authored custom offerings / counters beyond the platform set. */
   customOfferings?: VendorCustomOffering[];
+  /** Special diets the kitchen cooks (Jain, Vegan, Satvik, Gluten-Free,
+   *  Health & Low-Oil, Diabetic-Friendly) — ids from lib/dietarySpecialities. */
+  dietarySpecialities?: string[];
   /** Single Stall configuration (categories, independent pricing, min pax, equipment, cutlery). */
   stallConfig?: SingleStallConfig;
   /** Baina Box artisan studio metadata (story, min order, lead days, packaging style). */
@@ -1107,6 +1111,7 @@ export function toVendorListing(r: LiveVendorRecord): VendorListing {
     city: r.city,
     state: r.state,
     cuisines: r.cuisines,
+    ...(r.dietarySpecialities?.length ? { dietarySpecialities: r.dietarySpecialities } : {}),
     mealTypes: mealTypes.length
       ? mealTypes
       : visible.length
@@ -1263,6 +1268,7 @@ export interface PublicVendorProfile {
   goldSpecialization?: string;
   cutleryTier?: CutleryTierOption;
   customOfferings?: VendorCustomOffering[];
+  dietarySpecialities?: string[];
   /** Display-only stall slice (see `publicStallConfig`). */
   stallConfig?: PublicStallConfig;
   bainaDetails?: VendorBainaDetails;
@@ -1436,6 +1442,7 @@ export function toPublicVendorProfile(
     ...(r.goldSpecialization ? { goldSpecialization: r.goldSpecialization } : {}),
     ...(r.cutleryTier ? { cutleryTier: r.cutleryTier } : {}),
     ...(r.customOfferings?.length ? { customOfferings: r.customOfferings } : {}),
+    ...(r.dietarySpecialities?.length ? { dietarySpecialities: r.dietarySpecialities } : {}),
     // Whitelisted, display-only slices: the stall's categories / equipment /
     // cutlery and per-course public terms — never the raw config — and only
     // badges an admin actually GRANTED (no application details/criteria).
@@ -1487,7 +1494,9 @@ const MAX_BOX_CUSTOM_SIZES = 4;
 const MAX_ESSENTIAL_INCLUDES = 20;
 const MAX_SERVICE_CITIES = 20;
 const MAX_BEST_FOR = 12;
-const MAX_CUSTOM_OFFERINGS = 10;
+// Room for every "Also supply" item the homepage advertises (see
+// lib/advertisedOfferings.ts) plus a few of the vendor's own.
+const MAX_CUSTOM_OFFERINGS = 40;
 const MAX_STALL_CATEGORIES = 15;
 const MAX_STALL_EQUIPMENT = 20;
 
@@ -1577,6 +1586,7 @@ export interface VendorMenuInput {
   goldSpecialization?: string;
   cutleryTier?: CutleryTierOption;
   customOfferings?: VendorCustomOffering[];
+  dietarySpecialities?: string[];
   stallConfig?: SingleStallConfig;
   bainaDetails?: VendorBainaDetails;
   badges?: VendorBadgesState;
@@ -2339,6 +2349,7 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
   const goldSpecialization = cleanString(body.goldSpecialization, 80);
   const cutleryTier = cleanCutleryTier(body.cutleryTier);
   const customOfferings = cleanCustomOfferings(body.customOfferings);
+  const dietarySpecialities = cleanDietarySpecialities(body.dietarySpecialities, dietaryOffering);
   const stallConfig = cleanStallConfig(body.stallConfig);
   const bainaDetails = cleanBainaDetails(body.bainaDetails);
   // Vendors may apply for badges but never grant them — see stripBadgeGrants.
@@ -2379,6 +2390,7 @@ export function validateVendorMenuInput(body: Record<string, unknown>): Check {
       ...(goldSpecialization ? { goldSpecialization } : {}),
       ...(cutleryTier ? { cutleryTier } : {}),
       ...(customOfferings.length ? { customOfferings } : {}),
+      ...(dietarySpecialities.length ? { dietarySpecialities } : {}),
       ...(stallConfig ? { stallConfig } : {}),
       ...(bainaDetails ? { bainaDetails } : {}),
       ...(badges ? { badges } : {}),
@@ -2586,6 +2598,7 @@ const CONTENT_FIELD_LABEL: Record<string, string> = {
   goldSpecialization: "Gold specialisation",
   cutleryTier: "Cutlery",
   customOfferings: "Custom offerings",
+  dietarySpecialities: "Special diets",
   stallConfig: "Single Stall setup",
   bainaDetails: "Baina Box details",
   cateringComponents: "Feast components",
@@ -2823,6 +2836,7 @@ const CLEARABLE_FIELDS = [
   "essentialService",
   "featured",
   "customOfferings",
+  "dietarySpecialities",
   "bestFor",
   "logo",
   "googlePlaceUrl",

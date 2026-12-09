@@ -174,7 +174,9 @@ export default function ApprovalsConsole() {
         const saved = data?.application;
         if (saved) {
           setApps((prev) =>
-            prev.map((a) => (a.id === id ? { ...saved, offerSummary: a.offerSummary } : a)),
+            prev.map((a) =>
+              a.id === id ? { ...saved, offerSummary: a.offerSummary, kycMissing: a.kycMissing } : a,
+            ),
           );
         }
         if (successMessage) setToast(successMessage);
@@ -367,7 +369,16 @@ export default function ApprovalsConsole() {
         ),
     },
     { key: "submitted", header: "Submitted", cell: (a) => <span className="text-ink-soft">{a.submitted}</span> },
-    { key: "status", header: "Status", cell: (a) => <AppStatus app={a} /> },
+    {
+      key: "status",
+      header: "Status",
+      cell: (a) => (
+        <span className="inline-flex flex-wrap items-center gap-1.5">
+          <AppStatus app={a} />
+          <KycPendingChip app={a} />
+        </span>
+      ),
+    },
     {
       key: "action",
       header: "",
@@ -538,7 +549,12 @@ export default function ApprovalsConsole() {
                     }
                     setConfirmApprove(true);
                   }}
-                  disabled={selected.status === "Verified"}
+                  disabled={selected.status === "Verified" || Boolean(selected.kycMissing?.length)}
+                  title={
+                    selected.kycMissing?.length
+                      ? `Waiting for the vendor's KYC: ${selected.kycMissing.join(", ")}`
+                      : undefined
+                  }
                 >
                   Approve Vendor
                 </Button>
@@ -552,6 +568,7 @@ export default function ApprovalsConsole() {
             <div className="flex flex-nowrap items-center gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <TierBadges tiers={effectiveTiers(selected)} />
               <AppStatus app={selected} />
+              <KycPendingChip app={selected} />
               {selected.offerSummary?.vendorId && (
                 <span className="text-xs text-ink-soft">
                   Vendor ID{" "}
@@ -838,6 +855,20 @@ function gstSummary(picked: number | undefined, billed: number): string {
   const chosen = picked ?? 18;
   if (chosen === billed) return `${rateName(billed)}${picked === undefined ? " (not picked yet — platform default)" : ""}`;
   return `Picked ${rateName(chosen)} · billing ${rateName(billed)} until the GSTIN is verified`;
+}
+
+/** Sign-up no longer asks for KYC: this flags an application whose vendor
+ *  still has to add it ("Finish setup") — approval waits for it. */
+function KycPendingChip({ app }: { app: VendorApplication }) {
+  if (!app.kycMissing?.length || app.status === "Verified") return null;
+  return (
+    <span
+      className="rounded-full border border-maroon px-2.5 py-0.5 text-xs font-semibold text-maroon"
+      title={`Missing: ${app.kycMissing.join(", ")}`}
+    >
+      KYC pending: {app.kycMissing.join(", ")}
+    </span>
+  );
 }
 
 /** Status pill that tells a changes request apart from a final rejection. */

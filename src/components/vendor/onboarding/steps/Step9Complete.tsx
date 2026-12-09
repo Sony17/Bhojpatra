@@ -8,7 +8,13 @@ export default function Step9Complete({
   applicationId,
   onPreview,
   onBack,
+  kycMissing = [],
+  onFinishSetup,
 }: {
+  /** KYC still to add — approval waits for it. */
+  kycMissing?: string[];
+  /** Open the KYC "Finish setup" screen. */
+  onFinishSetup?: () => void;
   /** The vendor record's real id (e.g. VEN-1A2B3C4D) — shown verbatim. */
   vendorId?: string;
   /** The submitted application's id, as admin support sees it. */
@@ -16,6 +22,7 @@ export default function Step9Complete({
   onPreview: () => void;
   onBack: () => void;
 }) {
+  const needsKyc = kycMissing.length > 0 && Boolean(onFinishSetup);
   return (
     <div className="animate-in fade-in duration-200">
       {/* Desktop (prototype desktop article) */}
@@ -39,11 +46,22 @@ export default function Step9Complete({
           ✓
         </div>
         <h1 className="step-heading" style={{ fontSize: 28 }}>
-          Registration successfully submitted!
+          Submitted! We&apos;re checking your listing.
         </h1>
         <p className="step-subtext" style={{ margin: "8px auto 20px auto" }}>
-          Your application has been received and routed for statutory KYC and menu compliance verification.
+          {needsKyc
+            ? "One last thing: add your KYC and payout details so we can approve you. It takes about 3 minutes."
+            : "We review new kitchens within 24 hours and message you on WhatsApp when you're live."}
         </p>
+        {needsKyc && (
+          <div className="vob-finish-setup" role="status">
+            <strong>Finish setup to get approved</strong>
+            <span>Still needed: {kycMissing.join(", ")}. Add a bank account or UPI to get paid.</span>
+            <button type="button" className="btn-next" onClick={onFinishSetup} data-testid="finish-setup">
+              Finish setup →
+            </button>
+          </div>
+        )}
 
         <div
           style={{
@@ -68,7 +86,9 @@ export default function Step9Complete({
             </div>
           )}
           <div style={{ fontSize: 11, color: "var(--color-black-80)", marginTop: 6 }}>
-            KYC Status: <strong style={{ color: "var(--color-veg)" }}>Under Express Review (12–24h)</strong>
+            KYC: <strong style={{ color: needsKyc ? "var(--color-red)" : "var(--color-black)" }}>
+              {needsKyc ? "Not added yet" : "Under review (12–24h)"}
+            </strong>
           </div>
         </div>
 
@@ -94,7 +114,16 @@ export default function Step9Complete({
         <div aria-hidden style={{ fontSize: 32, color: "var(--color-red)" }}>
           ✓
         </div>
-        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Registration Submitted!</h2>
+        <h2 style={{ fontSize: 20, fontWeight: 800 }}>Submitted!</h2>
+        {needsKyc && (
+          <div className="vob-finish-setup" role="status" style={{ marginTop: 10 }}>
+            <strong>Finish setup to get approved</strong>
+            <span>Still needed: {kycMissing.join(", ")}.</span>
+            <button type="button" className="btn-next" onClick={onFinishSetup} style={{ justifyContent: "center" }}>
+              Finish setup →
+            </button>
+          </div>
+        )}
         {vendorId && <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 6 }}>Vendor ID: {vendorDisplayId(vendorId)}</p>}
         {applicationId && (
           <p style={{ fontSize: 12, color: "var(--color-black-60)", marginTop: 2 }}>Application ID: {applicationId}</p>

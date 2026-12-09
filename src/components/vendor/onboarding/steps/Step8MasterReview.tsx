@@ -1,5 +1,6 @@
 "use client";
 
+import { dietarySpecialityNames } from "@/lib/dietarySpecialities";
 import { LineIcon } from "@/components/glyphs";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
@@ -206,23 +207,22 @@ export function storefrontReadiness(data: OnboardingState): ReadinessItem[] {
     fix: { step: "details" },
     focus: ["d-phone", "m-phone"],
   });
-  // The server's own tax-identity rule (GSTIN, or PAN + Aadhaar; a malformed
-  // GSTIN or a PAN that isn't the one inside it fails even when PAN + Aadhaar
-  // are fine) — the very function Submit runs, so the two can't disagree.
+  // KYC is no longer needed to submit — it's "Finish setup" afterwards and
+  // approval waits for it. Shown here as optional, so a vendor who has the
+  // numbers handy can add them now.
   const tax = checkTaxIdentity(data);
-  const taxFocus = tax.ok ? "gstNumber" : tax.field;
   items.push({
-    label: tax.ok ? "GSTIN, or PAN + Aadhaar number" : `GSTIN, or PAN + Aadhaar number — ${tax.error}`,
+    label: tax.ok
+      ? "GSTIN, or PAN + Aadhaar number"
+      : "GSTIN, or PAN + Aadhaar number (add now or after you submit; needed before approval)",
     ok: tax.ok,
-    required: true,
     fix: { step: "kyc" },
-    focus: [taxFocus === "panNumber" ? "d-pan" : taxFocus === "aadhaarNumber" ? "d-aadhaar" : "d-gst"],
+    focus: [tax.ok ? "d-gst" : tax.field === "panNumber" ? "d-pan" : tax.field === "aadhaarNumber" ? "d-aadhaar" : "d-gst"],
   });
   if (data.serviceCategories.length && sellsFood(data.serviceCategories)) {
     items.push({
-      label: "14-digit FSSAI licence",
+      label: "14-digit FSSAI licence (add now or after you submit; needed before approval)",
       ok: /^\d{14}$/.test(data.fssaiNumber.trim()),
-      required: true,
       fix: { step: "kyc" },
       focus: ["d-fssai"],
     });
@@ -346,11 +346,11 @@ export default function Step8MasterReview({
   return (
     <div className="animate-in fade-in duration-200">
       <StepHeading
-        eyebrow="Consolidated Master Review"
-        heading="Review & submit your vendor registration"
-        subtext="Review all configured service offerings, menus, and business details before final submission."
-        mEyebrow="Review"
-        mHeading="Master review"
+        eyebrow="Step 4 of 4"
+        heading="Check & submit"
+        subtext="Check your details, menus and prices, then submit. You can add KYC and bank details after you submit."
+        mEyebrow="Step 4 of 4"
+        mHeading="Check & submit"
         mSubtext={null}
       />
 
@@ -449,6 +449,12 @@ export default function Step8MasterReview({
                 {data.dietaryOffering ? DIET_NAMES[data.dietaryOffering] : "Not selected"}
               </p>
             </div>
+            <div>
+              <p style={LBL}>Special diets</p>
+              <p style={{ fontSize: 12, fontWeight: 700 }}>
+                {dietarySpecialityNames(data.dietarySpecialities).join(" · ") || "None ticked"}
+              </p>
+            </div>
             {/* Hidden with the Step 1 editor (SHOW_CUISINES_FIELD). */}
             {SHOW_CUISINES_FIELD && (
               <div>
@@ -460,11 +466,11 @@ export default function Step8MasterReview({
         </Section>
 
         {/* 1b. KYC, GST & payout — masked: only enough to spot a typo. */}
-        <Section icon="idcard" title="KYC, GST & Payout" edit="Edit KYC ✎" onEdit={() => onEdit({ step: "kyc" })}>
+        <Section icon="idcard" title="KYC, GST & Payout (after you submit)" edit="Add now ✎" onEdit={() => onEdit({ step: "kyc" })}>
           <div className="form-grid-2">
             <div>
               <p style={LBL}>GSTIN</p>
-              <p style={{ fontSize: 13, fontWeight: 700 }}>{data.gstNumber || "Not GST-registered"}</p>
+              <p style={{ fontSize: 13, fontWeight: 700 }}>{data.gstNumber || (data.gstRate === 0 ? "Not GST-registered" : "Not added yet")}</p>
             </div>
             <div>
               <p style={LBL}>GST you charge on food</p>
@@ -521,7 +527,8 @@ export default function Step8MasterReview({
                   <strong>Best For:</strong> {data.bestFor.join(", ")}
                 </span>
                 <span className="review-pill">
-                  <strong>Guest Range:</strong> {data.minPax}–{data.maxCapacity} Pax
+                  <strong>Guest Range:</strong>{" "}
+                  {data.maxCapacity > 0 ? `${data.minPax}–${data.maxCapacity} Pax` : `${data.minPax}+ Pax`}
                 </span>
                 <span className="review-pill">
                   <strong>Lead Notice:</strong> {data.leadHours} Hours

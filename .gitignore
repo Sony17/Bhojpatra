@@ -74,3 +74,10 @@ next-env.d.ts
 # Confidential client documents — never commit
 client-contract/
 open-idea-proposal-edit/
+
+# agent harness — local only, never committed (the repo is public)
+/reports/
+/specs/
+/harness-dashboard/.data/
+/test-results/
+/playwright-report/

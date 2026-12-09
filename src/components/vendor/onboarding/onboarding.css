@@ -4340,3 +4340,97 @@
   background: var(--color-red);
   color: var(--color-cream);
 }
+
+/* ── 4-step wizard: step count + save status (2026-12-08) ─────────────── */
+.vob .vob-step-count {
+  max-width: 960px;
+  margin: 0 auto 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-red);
+  letter-spacing: 0.02em;
+}
+.vob .vob-save-status {
+  max-width: 960px;
+  margin: 6px auto 0;
+  font-size: 11.5px;
+  color: var(--color-black);
+  opacity: 0.7;
+}
+.vob .vob-save-status[data-state="failed"] {
+  color: var(--color-red);
+  opacity: 1;
+  font-weight: 600;
+}
+.vob .also-supply {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--color-cream);
+}
+.vob .also-supply-group + .also-supply-group {
+  margin-top: 12px;
+}
+.vob .also-supply-group-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.vob .also-supply-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vob .also-chip {
+  border: 1px solid var(--color-cream);
+  background: var(--color-white);
+  color: var(--color-black);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.vob .also-chip[aria-pressed="true"] {
+  background: var(--color-red);
+  border-color: var(--color-red);
+  color: var(--color-white);
+}
+.vob .also-chip:focus-visible {
+  outline: 2px solid var(--color-red);
+  outline-offset: 2px;
+}
+.vob .also-own-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.vob .also-own-row input {
+  flex: 1;
+  min-width: 0;
+}
+.vob .vob-finish-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  max-width: 440px;
+  width: 100%;
+  margin: 0 auto 20px;
+  padding: 14px;
+  border: 2px solid var(--color-red);
+  border-radius: var(--radius-control, 10px);
+  background: var(--color-white);
+  font-size: 13px;
+  color: var(--color-black);
+}
+.vob .vob-finish-setup strong {
+  color: var(--color-red);
+}
+/* Phones: all 4 steps fit — inactive steps show only their number. */
+@media (max-width: 640px) {
+  .vob .stepper-track { gap: 6px; }
+  .vob .step-node:not(.active) > span { display: none; }
+  .vob .stepper-line { min-width: 12px; }
+}
+.vob .special-diets {
+  margin: 12px 0 20px;
+}

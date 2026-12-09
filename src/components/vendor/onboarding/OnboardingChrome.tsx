@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 import { useLang } from "@/lib/i18n";
-import { isPhaseCompleted } from "@/lib/vendorOnboardingWizard";
+import { isPhaseCompleted, VISIBLE_STEPS } from "@/lib/vendorOnboardingWizard";
 
 /* ── Top bar (.wizard-header): logo + "Vendor Partner Onboarding V2" + Sign In ── */
 export function OnboardingAppBar({ onSignIn }: { onSignIn: () => void }) {
@@ -33,42 +33,86 @@ export function OnboardingAppBar({ onSignIn }: { onSignIn: () => void }) {
   );
 }
 
-/* ── 6-phase stepper (.wizard-stepper-bar) ────────────────────────────────── */
-/** Phase names as English + Hindi pairs; render with `t(p.en, p.hi)`. */
-export const PHASES = [
-  { en: "Identity", hi: "पहचान" },
-  { en: "KYC", hi: "KYC" },
-  { en: "Offerings", hi: "सेवाएं" },
-  { en: "Service Setup", hi: "सेवा सेटअप" },
-  { en: "Review & Submit", hi: "जाँचें और सबमिट करें" },
-  { en: "Go Live", hi: "लाइव हों" },
-] as const;
+/* ── 4-step stepper (.wizard-stepper-bar) ─────────────────────────────────── */
+/** The steps a vendor sees; KYC is "Finish setup" after Submit. */
+export const PHASES = VISIBLE_STEPS;
+
+/** What the save-status line shows. */
+export interface SaveState {
+  saving: boolean;
+  failed: boolean;
+  /** The server's reason when it refused the save ("" = network failure). */
+  reason?: string;
+  /** Nothing can save yet (no business name) — say what starts saving. */
+  waiting?: boolean;
+  savedAt: string | null;
+  dirty: boolean;
+}
+
+/** "Saved 10:42 — you can close this page and come back" (or Saving… / a
+ *  retrying notice). Edits save on their own; nothing waits for Continue. */
+export function SaveStatus({ state }: { state: SaveState }) {
+  const { t } = useLang();
+  const text = state.failed
+    ? state.reason
+      ? t(`Not saved yet: ${state.reason}`, `अभी सेव नहीं हुआ: ${state.reason}`)
+      : t("Not saved yet: check your connection. We'll keep trying.", "अभी सेव नहीं हुआ: इंटरनेट देखें। हम फिर कोशिश करेंगे।")
+    : state.saving
+      ? t("Saving…", "सेव हो रहा है…")
+      : state.savedAt && !state.dirty
+        ? t(
+            `Saved ${state.savedAt}. You can close this page and come back anytime.`,
+            `${state.savedAt} पर सेव हुआ। आप पेज बंद करके कभी भी लौट सकते हैं।`,
+          )
+        : state.waiting
+          ? t("Type your business name and we'll start saving as you go.", "बिज़नेस का नाम लिखें, फिर सब अपने आप सेव होगा।")
+          : t("Your progress saves automatically.", "आपकी प्रगति अपने आप सेव होती है।");
+  return (
+    <p
+      className="vob-save-status"
+      role="status"
+      aria-live="polite"
+      data-state={state.failed ? "failed" : state.saving ? "saving" : "idle"}
+    >
+      {text}
+    </p>
+  );
+}
 
 export function PhaseStepper({
   phase,
   maxReached,
   onJump,
   disabled = false,
+  saveState,
 }: {
-  /** 0-based active phase */
+  /** 0-based active step (0–3). */
   phase: number;
   maxReached: number;
   onJump: (idx: number) => void;
-  /** A navigation save is in flight — no phase is reachable until it lands. */
+  /** A Submit is in flight — no step is reachable until it lands. */
   disabled?: boolean;
+  saveState?: SaveState;
 }) {
   const { t } = useLang();
-  const pct = Math.round((phase / (PHASES.length - 1)) * 100);
+  const pct = Math.round((Math.min(phase, PHASES.length - 1) / (PHASES.length - 1)) * 100);
+  const current = PHASES[Math.min(phase, PHASES.length - 1)];
   return (
     <nav className="wizard-stepper-bar" aria-label={t("Onboarding Steps", "रजिस्ट्रेशन के चरण")}>
+      <p className="vob-step-count">
+        {t(
+          `Step ${Math.min(phase, 3) + 1} of ${PHASES.length}: ${current.en}`,
+          `चरण ${Math.min(phase, 3) + 1} / ${PHASES.length}: ${current.hi}`,
+        )}
+      </p>
       <div className="stepper-track">
         {PHASES.map((p, idx) => {
           const label = t(p.en, p.hi);
-          // Phases before the furthest one reached stay ✓ while the vendor
+          // Steps before the furthest one reached stay ✓ while the vendor
           // goes back to edit an earlier one.
           const done = isPhaseCompleted(idx, phase, maxReached);
           const active = idx === phase;
-          const reachable = !disabled && idx <= maxReached && idx < PHASES.length - 1;
+          const reachable = !disabled && idx <= maxReached;
           return (
             <Fragment key={p.en}>
               <div
@@ -87,7 +131,7 @@ export function PhaseStepper({
                 }}
               >
                 <div className="step-bullet">
-                  <span className="step-bullet-icon">{done ? "✓" : "•"}</span>
+                  <span className="step-bullet-icon">{done ? "✓" : idx + 1}</span>
                 </div>
                 <span>{label}</span>
               </div>
@@ -103,6 +147,18 @@ export function PhaseStepper({
       <div className="stepper-overall-progress" aria-hidden>
         <div className="stepper-overall-fill" style={{ width: `${pct}%` }} />
       </div>
+      {saveState && <SaveStatus state={saveState} />}
+    </nav>
+  );
+}
+
+/** Header after Submit (Done / Finish setup) — no stepper, just where the
+ *  vendor is and the save status. */
+export function FinishSetupBar({ title, saveState }: { title: string; saveState: SaveState }) {
+  return (
+    <nav className="wizard-stepper-bar" aria-label={title}>
+      <p className="vob-step-count">{title}</p>
+      <SaveStatus state={saveState} />
     </nav>
   );
 }

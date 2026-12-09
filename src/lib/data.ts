@@ -2130,6 +2130,9 @@ export interface VendorListing {
   city: string;
   state: string;
   cuisines: string[];
+  /** Special diets the kitchen cooks (lib/dietarySpecialities ids) — the
+   *  homepage's Jain / Vegan / … tiles search on these. */
+  dietarySpecialities?: string[];
   /** Meals / courses this caterer serves, e.g. "Main Course", "Dinner". */
   mealTypes: string[];
   diet: "Veg" | "Non-Veg" | "Veg & Non-Veg";

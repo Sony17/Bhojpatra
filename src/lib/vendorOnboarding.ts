@@ -114,13 +114,13 @@ const str = (v: unknown, max = 120) =>
   typeof v === "string" ? v.trim().slice(0, max) : "";
 
 /**
- * The tax-identity rule of a submission — a GSTIN, OR a PAN together with the
- * owner's Aadhaar (a vendor below the GST threshold has no GSTIN). Any number
- * given must be valid, and a PAN given beside a GSTIN must be the one inside
- * it. Shared by the server ({@link parseSubmissionIdentity}) and the wizard's
- * Review readiness, so the checklist and Submit can never disagree.
+ * The tax numbers a vendor HAS given must be valid (a vendor below the GST
+ * threshold has no GSTIN), and a PAN given beside a GSTIN must be the one
+ * inside it. Blank is fine: sign-up no longer asks for KYC — Submit sends the
+ * listing first and KYC follows from "Finish setup" (approval waits for it,
+ * see {@link kycMissing}).
  */
-export function checkTaxIdentity(body: {
+export function checkTaxFormat(body: {
   gstNumber?: unknown;
   panNumber?: unknown;
   aadhaarNumber?: unknown;
@@ -140,6 +140,22 @@ export function checkTaxIdentity(body: {
   if (aadhaarNumber && !isValidAadhaar(aadhaarNumber)) {
     return { ok: false, error: "Please enter a valid 12-digit Aadhaar number.", field: "aadhaarNumber" };
   }
+  return { ok: true, value: { gstNumber, panNumber, aadhaarNumber } };
+}
+
+/**
+ * {@link checkTaxFormat} plus the approval rule: a GSTIN, OR a PAN together
+ * with the owner's Aadhaar. Shared by the admin approval gate (via
+ * {@link kycMissing}) and the KYC step, so the two can never disagree.
+ */
+export function checkTaxIdentity(body: {
+  gstNumber?: unknown;
+  panNumber?: unknown;
+  aadhaarNumber?: unknown;
+}): Result<{ gstNumber: string; panNumber: string; aadhaarNumber: string }> {
+  const fmt = checkTaxFormat(body);
+  if (!fmt.ok) return fmt;
+  const { gstNumber, panNumber, aadhaarNumber } = fmt.value;
   if (!gstNumber && !(panNumber && aadhaarNumber)) {
     return {
       ok: false,
@@ -163,7 +179,7 @@ export function parseSubmissionIdentity(
   if (!PHONE_RE.test(phone)) {
     return { ok: false, error: "WhatsApp mobile number: enter a valid 10-digit Indian mobile (Identity step).", field: "phone" };
   }
-  const tax = checkTaxIdentity(body);
+  const tax = checkTaxFormat(body);
   if (!tax.ok) return tax;
   const { gstNumber, panNumber, aadhaarNumber } = tax.value;
   const fssaiNumber = str(body.fssaiNumber, 20).replace(/\s/g, "");
@@ -196,11 +212,7 @@ export function parseSubmissionIdentity(
 /** The saved listing must be complete enough to review before it can be
  *  submitted — the server-side twin of the wizard's per-step checks (drafts
  *  stay lenient; this runs only on Submit). */
-export function validateSubmission(
-  vendor: LiveVendorRecord,
-  /** The submitted identity — when given, a food vendor must carry an FSSAI. */
-  identity?: Pick<SubmissionIdentity, "fssaiNumber">,
-): Result<true> {
+export function validateSubmission(vendor: LiveVendorRecord): Result<true> {
   if (!vendor.business || vendor.business.trim().length < 2) {
     return { ok: false, error: "Add your registered business name.", field: "business" };
   }
@@ -208,17 +220,18 @@ export function validateSubmission(
     return { ok: false, error: "Add your primary kitchen city.", field: "city" };
   }
   const services = vendor.serviceCategories ?? [];
-  // Dietary offering + FSSAI apply to food only — an Essentials-only vendor
-  // (service crew, tableware) has neither a kitchen nor a food licence.
-  const food = !services.length || sellsFood(services);
+  // Dietary offering applies to food only — an Essentials-only vendor
+  // (service crew, tableware) has no kitchen. FSSAI is a KYC item now:
+  // checked before approval (kycMissing), not on Submit.
+  // A vendor who only supplies "Also supply" items (rentals, decor, AV…)
+  // has no kitchen either.
+  const alsoOnly = !services.length && Boolean(vendor.customOfferings?.length);
+  const food = services.length ? sellsFood(services) : !alsoOnly;
   if (food && !vendor.dietaryOffering) {
     return { ok: false, error: "Select your kitchen's dietary offering.", field: "dietaryOffering" };
   }
-  if (!services.length) {
+  if (!services.length && !alsoOnly) {
     return { ok: false, error: "Select at least one service you offer.", field: "serviceCategories" };
-  }
-  if (food && identity && !FSSAI_RE.test(identity.fssaiNumber)) {
-    return { ok: false, error: "Add your 14-digit FSSAI licence — it's required to sell food.", field: "fssaiNumber" };
   }
   if (services.includes("full-catering") && !(vendor.priceFrom > 0)) {
     return { ok: false, error: "Set your Silver per-plate rate for Feast Booking.", field: "priceFrom" };
@@ -435,4 +448,41 @@ export function buildApplication(opts: {
         : withHistory(previous, event)
       : [event],
   };
+}
+
+/* ── KYC after Submit ─────────────────────────────────────────────────── */
+
+/** What KYC is still missing — empty when the vendor can be approved.
+ *  Sign-up no longer asks for KYC: a vendor submits their listing first and
+ *  finishes KYC from "Finish setup"; the admin can't approve until this is
+ *  empty. The tax identity is a GSTIN, or PAN + Aadhaar; FSSAI is needed only
+ *  for food services. */
+export function kycMissing(k: {
+  gstNumber?: string;
+  panNumber?: string;
+  aadhaarNumber?: string;
+  fssaiNumber?: string;
+  services: readonly string[];
+}): string[] {
+  const missing: string[] = [];
+  const tax = checkTaxIdentity(k);
+  if (!tax.ok) missing.push("GSTIN, or PAN + Aadhaar");
+  if (sellsFood([...k.services]) && !FSSAI_RE.test((k.fssaiNumber ?? "").replace(/\s/g, ""))) {
+    missing.push("FSSAI licence");
+  }
+  return missing;
+}
+
+/** {@link kycMissing} for a stored application (Aadhaar lives on its
+ *  document row). */
+export function applicationKycMissing(
+  app: Pick<VendorApplicationRecord, "gstNumber" | "panNumber" | "fssaiNumber" | "documents" | "cateringCategories">,
+): string[] {
+  return kycMissing({
+    gstNumber: app.gstNumber,
+    panNumber: app.panNumber,
+    aadhaarNumber: app.documents?.find((d) => d.kind === "Aadhaar")?.number,
+    fssaiNumber: app.fssaiNumber,
+    services: app.cateringCategories ?? [],
+  });
 }
