@@ -11,12 +11,15 @@ import type { PendingVendorApproval } from "@/lib/admin/types";
 interface PendingApprovalsPanelProps {
   approvals: PendingVendorApproval[];
   seeAllHref?: string;
+  /** Per-row "Review" link (e.g. straight to that application); falls back to seeAllHref. */
+  reviewHref?: (approval: PendingVendorApproval) => string;
   className?: string;
 }
 
 export default function PendingApprovalsPanel({
   approvals,
   seeAllHref,
+  reviewHref,
   className,
 }: PendingApprovalsPanelProps) {
   return (
@@ -58,9 +61,9 @@ export default function PendingApprovalsPanel({
                   Submitted {v.submitted} · {v.id}
                 </p>
               </div>
-              {seeAllHref && (
+              {(reviewHref || seeAllHref) && (
                 <Link
-                  href={seeAllHref}
+                  href={reviewHref ? reviewHref(v) : (seeAllHref as string)}
                   className="shrink-0 text-sm font-semibold text-maroon hover:underline"
                 >
                   Review

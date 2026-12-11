@@ -45,7 +45,9 @@ export default function AdminWorkspace({
   const selectTab = (id: string) => {
     const url = new URL(window.location.href);
     url.search = id === tabs[0].id ? "" : `?tab=${encodeURIComponent(id)}`;
-    window.history.replaceState(window.history.state, "", url);
+    // `null` state, not window.history.state: Next 16 only syncs
+    // useSearchParams when the state isn't one of its own entries.
+    window.history.replaceState(null, "", url);
   };
 
   return (

@@ -160,7 +160,8 @@ export default function ReferralRatesCard({
       <div className="mt-5 flex items-center gap-4">
         <Button
           variant="primary"
-          disabled={saving || loading}
+          // Never save over the real rates with defaults after a failed load.
+          disabled={saving || loading || loadError}
           onClick={save}
         >
           {saving ? "Saving…" : "Save changes"}

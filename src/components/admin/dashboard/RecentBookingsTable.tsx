@@ -1,3 +1,6 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import DataTable, { type Column } from "@/components/admin/shared/DataTable";
@@ -24,6 +27,7 @@ export default function RecentBookingsTable({
   seeAllHref,
   className,
 }: RecentBookingsTableProps) {
+  const router = useRouter();
   const columns: Column<AdminBookingRow>[] = [
     {
       key: "customer",
@@ -94,6 +98,7 @@ export default function RecentBookingsTable({
         columns={columns}
         rows={rows}
         getRowKey={(b) => b.id}
+        onRowClick={(b) => router.push(`/admin/bookings?booking=${encodeURIComponent(b.id)}`)}
         minWidthClass="min-w-[640px]"
         empty={
           <EmptyState

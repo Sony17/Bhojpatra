@@ -558,6 +558,7 @@ export async function sendLeadAlert(lead: Lead): Promise<void> {
       ...(lead.topic ? [{ label: "Topic", value: lead.topic }] : []),
       ...(lead.note ? [{ label: "Details", value: lead.note }] : []),
     ],
+    link: siteBaseUrl() ? { label: "Open Leads", url: `${siteBaseUrl()}/admin/inbox` } : null,
   });
 }
 
@@ -656,6 +657,12 @@ export async function sendVendorApplicationAlert(
   const reReview =
     record.status === "Verified" && record.documents.some((d) => d.status === "Pending");
   const changed = record.documents.filter((d) => d.status === "Pending").map((d) => d.kind);
+  const base = siteBaseUrl();
+  // Fast-track sign-ups without an account are reviewed in their own tab.
+  const reviewPath =
+    record.fastTrack && !record.ownerUserId
+      ? "/admin/approvals?tab=fasttrack"
+      : `/admin/approvals?app=${encodeURIComponent(record.id)}`;
   await sendAlert({
     subject: reReview
       ? `KYC changed — re-review ${record.business}`
@@ -710,6 +717,7 @@ export async function sendVendorApplicationAlert(
             .join(" · ") || "—",
       },
     ],
+    link: base ? { label: "Open application", url: `${base}${reviewPath}` } : null,
   });
 }
 
@@ -769,6 +777,9 @@ export async function sendVenueAlert(venue: VenueRecord): Promise<void> {
       { label: "Owner code", value: venue.ownerCode },
       { label: "Phone", value: venue.phone || "—" },
     ],
+    link: siteBaseUrl()
+      ? { label: "Open Venue Approvals", url: `${siteBaseUrl()}/admin/approvals?tab=venues` }
+      : null,
   });
 }
 

@@ -239,7 +239,11 @@ function OverviewTab({
         <WidgetCard title="Tiers">
           <p className="text-sm text-ink-soft">
             Marketplace tiers this vendor serves. Tiers are assigned during
-            review in Vendor Approvals.
+            review in{" "}
+            <Link href="/admin/approvals" className="font-semibold text-maroon hover:underline">
+              Vendor Approvals
+            </Link>
+            .
           </p>
           <div className="mt-3">
             <TierBadges tiers={tiers} />

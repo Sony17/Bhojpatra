@@ -306,7 +306,7 @@ export default function CampaignManager() {
                 className={inputClass}
                 value={draft.linkUrl}
                 onChange={(e) => setDraft({ ...draft, linkUrl: e.target.value })}
-                placeholder="/packages or https://…"
+                placeholder="/service-packages or https://…"
               />
             </Field>
 

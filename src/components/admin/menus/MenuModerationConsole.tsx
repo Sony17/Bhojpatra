@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 /**
  * Menu Moderation console — the takedown-model review queue for live vendor
  * content. A vendor's menu is published only once an admin Approves it here —
@@ -529,9 +531,17 @@ export default function MenuModerationConsole() {
 
             {selected.applicationStatus !== "Verified" && (
               <p className="rounded-control border border-maroon/30 bg-maroon/5 px-3 py-2 text-sm text-ink">
-                {selected.applicationStatus
-                  ? `KYC application is ${selected.applicationStatus}. Approve it in Vendor Approvals before publishing this menu.`
-                  : "This vendor hasn't submitted their KYC application yet — their menu can't be published."}
+                {selected.applicationStatus ? (
+                  <>
+                    KYC application is {selected.applicationStatus}. Approve it in{" "}
+                    <Link href="/admin/approvals" className="font-semibold text-maroon hover:underline">
+                      Vendor Approvals
+                    </Link>{" "}
+                    before publishing this menu.
+                  </>
+                ) : (
+                  "This vendor hasn't submitted their KYC application yet — their menu can't be published."
+                )}
               </p>
             )}
             {isLiveEdit(selected) && (

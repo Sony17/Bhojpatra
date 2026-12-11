@@ -9,6 +9,18 @@ import { Button, controlClass } from "@/components/ui";
 
 const inputClass = controlClass;
 
+/** `?next=` when it is an admin page on this site (never `//host`, `/\\host`
+ *  or the login page itself), else the dashboard. Set by the auth proxy and the
+ *  admin shell so a deep link survives signing in. */
+function adminNextPath(): string {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "";
+  const safe =
+    next.startsWith("/admin/") &&
+    !next.includes("\\") &&
+    !next.startsWith("/admin/login");
+  return safe ? next : "/admin/dashboard";
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -20,7 +32,7 @@ export default function AdminLoginPage() {
   // Already signed in → skip straight to the dashboard.
   const admin = useAdminSession();
   useEffect(() => {
-    if (admin) router.replace("/admin/dashboard");
+    if (admin) router.replace(adminNextPath());
   }, [admin, router]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -34,7 +46,8 @@ export default function AdminLoginPage() {
       setError(result.error ?? "Invalid email or password.");
       return;
     }
-    router.replace("/admin/dashboard");
+    // Full navigation: a client push can replay a prefetched →/login redirect.
+    window.location.assign(adminNextPath());
   }
 
   return (

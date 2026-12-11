@@ -221,6 +221,7 @@ export default function AdminDashboard() {
         <StatCard
           icon={Calendar}
           label="Total Bookings"
+          href="/admin/bookings"
           value={figure("bookings", String(periodBookings.length))}
           trend={bookingsTrend}
           sub={
@@ -232,12 +233,19 @@ export default function AdminDashboard() {
         <StatCard
           icon={ShieldCheck}
           label="Pending Vendor Approvals"
+          href="/admin/approvals"
           value={figure("vendor approvals", String(pending.length))}
         />
-        <StatCard icon={Wallet} label="Advance Collected" value={figure("payments", money(collected))} />
+        <StatCard
+          icon={Wallet}
+          label="Advance Collected"
+          href="/admin/finance"
+          value={figure("payments", money(collected))}
+        />
         <StatCard
           icon={TrendingUp}
           label="Booking Value"
+          href="/admin/bookings"
           value={figure(
             "bookings",
             money(periodBookings.reduce((s, b) => s + (b.amount || 0), 0)),
@@ -258,6 +266,13 @@ export default function AdminDashboard() {
       <PendingApprovalsPanel
         approvals={pending.slice(0, 5)}
         seeAllHref="/admin/approvals"
+        reviewHref={(v) => {
+          const app = v as VendorApplication;
+          // Fast-track sign-ups without an account are reviewed in their own tab.
+          return app.source === "fast-track" && !app.hasAccount
+            ? "/admin/approvals?tab=fasttrack"
+            : `/admin/approvals?app=${encodeURIComponent(v.id)}`;
+        }}
       />
 
       {/* Trend charts over the full booking history — the period filter above

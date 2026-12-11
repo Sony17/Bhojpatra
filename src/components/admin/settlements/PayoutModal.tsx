@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 /**
  * Payout dialog, shared by the period settlements and the vendor advances.
  * Two ways to pay:
@@ -215,9 +217,17 @@ export default function PayoutModal({
               ))}
             </div>
             <p className="mt-1.5 text-caption text-ink-soft">
-              {canBank || canUpi
-                ? "Money leaves your RazorpayX balance straight away. If the balance is short it waits in RazorpayX until you top up."
-                : "Only admin-verified bank / UPI details can be paid. Verify them in Vendor Approvals first."}
+              {canBank || canUpi ? (
+                "Money leaves your RazorpayX balance straight away. If the balance is short it waits in RazorpayX until you top up."
+              ) : (
+                <>
+                  Only admin-verified bank / UPI details can be paid. Verify them in{" "}
+                  <Link href="/admin/approvals" className="font-semibold text-maroon hover:underline">
+                    Vendor Approvals
+                  </Link>{" "}
+                  first.
+                </>
+              )}
             </p>
           </div>
         ) : (

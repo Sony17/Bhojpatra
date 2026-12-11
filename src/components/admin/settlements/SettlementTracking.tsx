@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import StatCard from "@/components/admin/shared/StatCard";
 import SearchBar from "@/components/admin/shared/SearchBar";
@@ -45,7 +46,9 @@ const TABS = [
 ];
 
 export default function SettlementTracking() {
-  const [tab, setTab] = useState("periods");
+  // `?view=advances` (e.g. from a vendor's commission card) opens that tab.
+  const view = useSearchParams().get("view");
+  const [tab, setTab] = useState(view === "advances" ? "advances" : "periods");
   return (
     <div className="space-y-6">
       <PageHeader

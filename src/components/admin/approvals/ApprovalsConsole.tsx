@@ -97,8 +97,12 @@ export default function ApprovalsConsole() {
       .then((res) => res.json())
       .then((data: { applications?: VendorApplication[] }) => {
         // Fast-track sign-ups without an account live in their own tab.
-        if (active)
-          setApps((data.applications ?? []).filter((a) => !(a.source === "fast-track" && !a.hasAccount)));
+        if (!active) return;
+        const list = (data.applications ?? []).filter((a) => !(a.source === "fast-track" && !a.hasAccount));
+        setApps(list);
+        // `?app=<id>` (e.g. the dashboard's Review link) opens that application.
+        const wanted = new URLSearchParams(window.location.search).get("app");
+        if (wanted && list.some((a) => a.id === wanted)) setSelectedId(wanted);
       })
       .catch(() => {
         if (active) setToast("Couldn't load applications. Please refresh.");
@@ -469,6 +473,12 @@ export default function ApprovalsConsole() {
         open={!!selected}
         onClose={() => {
           setSelectedId(null);
+          // Drop a `?app=` deep link so a refresh doesn't reopen the review.
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("app")) {
+            url.searchParams.delete("app");
+            window.history.replaceState(null, "", url);
+          }
           setReason("");
           setConfirmApprove(false);
           setCommissionDraft(null);

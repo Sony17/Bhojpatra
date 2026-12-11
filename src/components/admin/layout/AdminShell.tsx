@@ -30,7 +30,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   // means signed out — bounce to the login page.
   useEffect(() => {
     if (!isLoginRoute && admin === null) {
-      router.replace("/admin/login");
+      // Keep where they were going so the login page can send them back.
+      const here = window.location.pathname + window.location.search;
+      router.replace(`/admin/login?next=${encodeURIComponent(here)}`);
     }
   }, [isLoginRoute, admin, router]);
 

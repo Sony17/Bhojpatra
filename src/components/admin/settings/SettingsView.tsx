@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import Tabs, { type TabItem } from "@/components/admin/shared/Tabs";
@@ -21,7 +22,16 @@ const TABS: TabItem[] = [
 ];
 
 export default function SettingsView() {
-  const [tab, setTab] = useState("password");
+  // `?tab=occasions` etc. opens that tab (deep links from Content → Home Page).
+  const fromUrl = useSearchParams().get("tab");
+  const tab = TABS.some((t) => t.id === fromUrl) ? (fromUrl as string) : "password";
+  const setTab = (id: string) => {
+    const url = new URL(window.location.href);
+    if (id === "password") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", id);
+    // `null` state so Next 16 syncs useSearchParams (it skips its own entries).
+    window.history.replaceState(null, "", url);
+  };
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Admin Panel" title="Settings" subtitle="Platform configuration." />

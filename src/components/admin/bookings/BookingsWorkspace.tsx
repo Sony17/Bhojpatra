@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import PageHeader from "@/components/admin/shared/PageHeader";
 import Tabs, { type TabItem } from "@/components/admin/shared/Tabs";
@@ -19,18 +18,15 @@ const TABS: TabItem[] = [
  * where the old /admin/customers URL now redirects.
  */
 export default function BookingsWorkspace() {
-  const searchParams = useSearchParams();
-  const [tab, setTab] = useState(
-    searchParams.get("tab") === "customers" ? "customers" : "bookings",
-  );
+  const tab = useSearchParams().get("tab") === "customers" ? "customers" : "bookings";
 
   // Keep the URL in step so a refresh or a shared link reopens the same tab.
   const selectTab = (next: string) => {
-    setTab(next);
     const url = new URL(window.location.href);
     if (next === "bookings") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url);
+    // `null` state so Next 16 syncs useSearchParams (it skips its own entries).
+    window.history.replaceState(null, "", url);
   };
 
   return (

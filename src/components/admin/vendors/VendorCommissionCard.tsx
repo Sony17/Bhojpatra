@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Button, Field, Input } from "@/components/ui";
 import WidgetCard from "@/components/admin/shared/WidgetCard";
 import {
@@ -96,7 +97,9 @@ export default function VendorCommissionCard({ vendorId }: { vendorId: string })
 
   const error = commissionPercentError(draft);
   const current = info ? (info.commissionPercent ?? info.defaultPercent) : null;
-  const dirty = info != null && !error && parseCommissionPercent(draft) !== info.commissionPercent;
+  // Compare with the rate in force: a vendor on the platform default shows that
+  // default in the box, which is not an edit (saving it would pin the vendor).
+  const dirty = info != null && !error && parseCommissionPercent(draft) !== current;
 
   return (
     <WidgetCard title="Bhojpatra Commission">
@@ -171,8 +174,14 @@ export default function VendorCommissionCard({ vendorId }: { vendorId: string })
             </>
           ) : (
             <p className="text-sm text-ink-soft">
-              No application on file, so this vendor pays the platform default. Change it in
-              Settlements → Vendor Advances.
+              No application on file, so this vendor pays the platform default. Change it in{" "}
+              <Link
+                href="/admin/finance?tab=settlements&view=advances"
+                className="font-semibold text-maroon hover:underline"
+              >
+                Settlements → Vendor Advances
+              </Link>
+              .
             </p>
           )}
           {msg && (

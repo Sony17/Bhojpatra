@@ -102,7 +102,7 @@ export default function HomePageTab() {
   return (
     <div className="space-y-5">
       {/* Sticky action bar */}
-      <div className="sticky top-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-3 bg-cream/70 px-4 py-3 backdrop-blur">
+      <div className="sticky top-[65px] z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cream-3 bg-cream/70 px-4 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <a
             href="/"
@@ -242,7 +242,7 @@ export default function HomePageTab() {
           <p className="text-xs text-ink-soft">
             Each event type gets its own hero image when selected in the booking
             bar. Curated defaults are pre-filled — upload to replace. Ids match{" "}
-            <a href="/admin/settings" className="font-semibold text-maroon hover:underline">
+            <a href="/admin/settings?tab=occasions" className="font-semibold text-maroon hover:underline">
               Settings → Occasions
             </a>
             .
@@ -276,7 +276,7 @@ export default function HomePageTab() {
           <p className="text-xs text-ink-soft">
             City-specific hero images when no event override matches. Curated
             defaults are pre-filled for major cities. Ids match{" "}
-            <a href="/admin/settings" className="font-semibold text-maroon hover:underline">
+            <a href="/admin/settings?tab=locations" className="font-semibold text-maroon hover:underline">
               Settings → Locations
             </a>
             .

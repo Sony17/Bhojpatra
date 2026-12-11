@@ -171,6 +171,9 @@ export default function BookingManagement({
             const liveIds = new Set(live.map((b) => b.id));
             return [...live, ...prev.filter((b) => !liveIds.has(b.id))];
           });
+          // `?booking=<id>` (the dashboard's Recent Bookings rows) opens it.
+          const wanted = new URLSearchParams(window.location.search).get("booking");
+          if (wanted && live.some((b) => b.id === wanted)) setSelectedId(wanted);
         }
       } catch {
         // Network/server failure — keep any rows already shown, and say so.

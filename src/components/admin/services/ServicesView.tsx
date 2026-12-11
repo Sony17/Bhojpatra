@@ -7,6 +7,7 @@ import { ChevronRight } from "@/components/admin/shared/icons";
 import ImageField from "@/components/admin/shared/ImageField";
 import { Field, Toggle, inputClass } from "@/components/admin/shared/FormControls";
 import { Button } from "@/components/ui";
+import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import { servicePhoto, type ServicePackage } from "@/lib/data";
 
 /**
@@ -133,6 +134,15 @@ const textareaClass = inputClass + " min-h-[7rem] resize-y";
 export default function ServicesView() {
   const [rows, setRows] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must never look like "no packages" — saving then would
+  // overwrite the real list.
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const retryLoad = () => {
+    setLoadError(false);
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  };
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -149,19 +159,23 @@ export default function ServicesView() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/services")
+    fetch("/api/admin/services", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { services?: ServicePackage[] } | null) => {
-        if (active && Array.isArray(d?.services)) setRows(d.services.map(toDraft));
+        if (!active) return;
+        if (Array.isArray(d?.services)) setRows(d.services.map(toDraft));
+        else setLoadError(true);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const update = <K extends keyof Draft>(i: number, key: K, value: Draft[K]) => {
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, [key]: value } : r)));
@@ -278,6 +292,8 @@ export default function ServicesView() {
 
       {loading ? (
         <p className="text-sm text-ink-soft">Loading&hellip;</p>
+      ) : loadError ? (
+        <LoadErrorNotice what="service packages" onRetry={retryLoad} />
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -583,7 +599,7 @@ export default function ServicesView() {
         </p>
       )}
       <div className="flex items-center gap-4">
-        <Button variant="primary" disabled={saving} onClick={save}>
+        <Button variant="primary" disabled={saving || loading || loadError} onClick={save}>
           {saving ? "Saving…" : "Save changes"}
         </Button>
         {saved && (
