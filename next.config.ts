@@ -49,6 +49,21 @@ const nextConfig: NextConfig = {
   // component renders just to throw `redirect()`. `permanent: false` keeps the
   // 307 status that `redirect()` was already issuing.
   async redirects() {
+    // The site moved to AWS on 2026-12-08. The old Vercel deployment still
+    // builds from main and still talks to the old Neon database, so anything
+    // saved there never reaches the live site (a venue listed on 2026-12-11
+    // was lost this way). On a Vercel build (VERCEL=1, never set on AWS) send
+    // every request to the live domain instead. 307 keeps the method + body,
+    // so a form POST sent to the old host is re-sent to AWS, not saved in Neon.
+    if (process.env.VERCEL === "1") {
+      return [
+        {
+          source: "/:path*",
+          destination: "https://www.bhojpatra.co.in/:path*",
+          permanent: false,
+        },
+      ];
+    }
     return [
       // `/admin` has no page of its own — send visitors to the dashboard.
       { source: "/admin", destination: "/admin/dashboard", permanent: false },
