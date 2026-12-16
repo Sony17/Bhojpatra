@@ -235,6 +235,12 @@ export default function StepDone({
         >
           {t("View my bookings", "मेरी बुकिंग देखें")}
         </a>
+        <a
+          href="/feedback"
+          className="rounded-full border border-maroon px-4 py-3 text-sm font-semibold text-maroon transition hover:bg-maroon/5 sm:px-6"
+        >
+          {t("Rate your experience", "अपना अनुभव रेट करें")}
+        </a>
       </div>
       <div className="mt-1 flex justify-center">
         <BackLink href="/" label={t("Back to home", "होम पर वापस")} />

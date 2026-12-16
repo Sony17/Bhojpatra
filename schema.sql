@@ -188,6 +188,16 @@ create table if not exists support_tickets (
   updated_at timestamptz not null default now()
 );
 
+-- Customer feedback: platform-experience rating, how they heard of us, and
+-- an optional note. Sent from the website /feedback page and the mobile apps.
+-- The app also creates this on first use (ensureStoreTable), so no manual DDL.
+create table if not exists feedback (
+  id         text primary key,
+  seq        bigint generated always as identity,
+  data       jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
 -- Auth users (customer / vendor / partner / admin). The scrypt password hash
 -- lives inside `data` and is never returned by any API projection.
 create table if not exists users (

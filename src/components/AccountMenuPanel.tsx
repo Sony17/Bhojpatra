@@ -31,6 +31,7 @@ const ACCOUNT_LINKS: {
   { href: "/account/profile", en: "My Profile", hi: "मेरी प्रोफ़ाइल" },
   { href: "/account/settings", en: "Settings", hi: "सेटिंग्स" },
   { href: "/account/password", en: "Change Password", hi: "पासवर्ड बदलें" },
+  { href: "/feedback", en: "Give Feedback", hi: "फ़ीडबैक दें" },
 ];
 
 /**

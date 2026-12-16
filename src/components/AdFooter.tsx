@@ -153,6 +153,7 @@ function LinkFooter({ tabBarPad }: { tabBarPad: boolean }) {
   const company = [
     { href: "/about", label: t("About Us", "हमारे बारे में") },
     { href: "/contact", label: t("Contact", "संपर्क") },
+    { href: "/feedback", label: t("Feedback", "फ़ीडबैक") },
     { href: "/terms", label: t("Terms", "नियम") },
     { href: "/privacy", label: t("Privacy Policy", "गोपनीयता नीति") },
     { href: "/refund", label: t("Refund Policy", "रिफंड नीति") },

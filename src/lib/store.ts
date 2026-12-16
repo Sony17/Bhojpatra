@@ -188,8 +188,26 @@ const TABLES = [
   "vendors",
   "vendor_photos",
   "review_photos",
+  "feedback",
 ] as const;
 type Table = (typeof TABLES)[number];
+
+/** Tables a newer feature creates on first use, so shipping it needs no manual
+ *  DDL on the production database (the app user holds CREATE on `public`). */
+const ensured = new Set<Table>();
+export async function ensureStoreTable(table: Table): Promise<void> {
+  if (ensured.has(table)) return;
+  if (!TABLES.includes(table)) throw new Error(`Unknown store table: ${table}`);
+  await runQuery(
+    `create table if not exists ${table} (
+       id         text primary key,
+       seq        bigint generated always as identity,
+       data       jsonb not null,
+       updated_at timestamptz not null default now()
+     )`,
+  );
+  ensured.add(table);
+}
 
 export interface RecordStore<T> {
   /** Every record, oldest-first (insertion order), like the old file array. */
