@@ -5,6 +5,7 @@ import { markSeen, refreshWaitingCounts, useWaitingCounts } from "@/lib/admin/wa
 import LeadGeneration from "@/components/admin/leads/LeadGeneration";
 import Enquiries from "@/components/admin/enquiries/Enquiries";
 import SupportTickets from "@/components/admin/support/SupportTickets";
+import FeedbackList from "@/components/admin/feedback/FeedbackList";
 
 export default function InboxWorkspace() {
   const waiting = useWaitingCounts();
@@ -17,11 +18,12 @@ export default function InboxWorkspace() {
     { id: "leads", label: "Leads", count: waiting?.tabs.leads, render: () => <LeadGeneration /> },
     { id: "enquiries", label: "Enquiries", count: waiting?.tabs.enquiries, render: () => <Enquiries /> },
     { id: "support", label: "Support Tickets", count: waiting?.tabs.support, render: () => <SupportTickets /> },
+    { id: "feedback", label: "Feedback", render: () => <FeedbackList /> },
   ];
   return (
     <AdminWorkspace
       title="Inbox"
-      subtitle="Leads, enquiries and support requests in one place. Each list exports as CSV."
+      subtitle="Leads, enquiries, support requests and feedback in one place. Each list exports as CSV."
       tabs={tabs}
       onActiveTab={onActiveTab}
     />
