@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { createStore } from "@/lib/store";
 import { sendLeadAlert } from "@/lib/email";
 import { EMAIL_RE, normalizePhone, PHONE_RE } from "@/lib/validate";
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
 export async function GET() {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  const leads = await store.list();
+  const leads = await forDataView(await store.list(), (t, l) => t.email(l.email));
   leads.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ leads });
 }

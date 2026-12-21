@@ -1,6 +1,7 @@
 /**
- * Storage layer — Postgres (Amazon RDS via node-postgres, or Neon's serverless
- * HTTP driver until the AWS cutover). The database is REQUIRED.
+ * Storage layer — Postgres on Amazon RDS via node-postgres. The database is
+ * REQUIRED, and there is exactly one: the old Neon database is disconnected
+ * (a `*.neon.tech` connection string is refused, see `getQuery`).
  *
  * Every record store in the app (bookings, payments, leads, partners, venues,
  * vendor applications, KYC document metadata, users, sessions, CMS content, …)
@@ -21,11 +22,9 @@ import type { Pool } from "pg";
 // stub for browser builds in next.config.ts. Queries only ever run on the server.
 const nodeFs = () => process.getBuiltinModule("fs") as typeof import("fs");
 
-// Neon/Postgres connection string. Vercel's Neon integration provisions the
-// same database under several env var names (`DATABASE_URL`, `POSTGRES_URL`,
-// the *_UNPOOLED / *_NON_POOLING direct-connection variants, etc.), and which
-// ones exist can differ per environment. So we accept any of the known names,
-// preferring the pooled connection string the serverless HTTP driver wants.
+// Postgres connection string. Accepted under several env var names
+// (`DATABASE_URL`, `POSTGRES_URL`, the *_UNPOOLED / *_NON_POOLING variants)
+// for older env files; the first one that holds a connection string wins.
 //
 // Each value is matched with a regex rather than used verbatim because it's
 // often pasted with surrounding junk (a leading `DATABASE_URL=`, a comment
@@ -47,18 +46,17 @@ function getDatabaseUrl(): string | undefined {
   );
 }
 
-// Which driver talks to the database:
-//   - "pg"   node-postgres connection pool — Amazon RDS / any plain Postgres
-//            (long-running server: App Runner, ECS, `next start`, Docker).
-//   - "neon" @neondatabase/serverless over HTTP — the pre-migration Neon DB.
-// `DB_DRIVER` forces one; otherwise a `*.neon.tech` host picks "neon" and
-// every other host picks "pg". The Neon branch is deleted at migration step M6.
-export type DbDriver = "pg" | "neon";
+// The only driver: a node-postgres connection pool (Amazon RDS on ECS, or a
+// local tunnel to it). Kept as a function for /api/health's report.
+export type DbDriver = "pg";
 export function dbDriver(): DbDriver {
-  const forced = (process.env.DB_DRIVER ?? "").trim().toLowerCase();
-  if (forced === "pg" || forced === "neon") return forced;
-  const url = getDatabaseUrl() ?? "";
-  return /@[^/]*\.neon\.tech/i.test(url) ? "neon" : "pg";
+  return "pg";
+}
+
+/** The pre-AWS Neon database is decommissioned: refuse to talk to it, so a
+ *  stale env file fails loudly instead of quietly showing old data. */
+export function isDecommissionedNeonUrl(url: string): boolean {
+  return /@[^/]*\.neon\.tech/i.test(url);
 }
 
 // TLS for the pg pool. RDS certificates chain to Amazon's own RDS CA, which is
@@ -66,19 +64,30 @@ export function dbDriver(): DbDriver {
 // Dockerfile) and `DB_SSL_CA_FILE` points at it, so the server is verified.
 // `DB_SSL=disable` is for a local Postgres only; `DB_SSL=no-verify` encrypts
 // without verifying (last resort, never with a public endpoint).
+// Local tunnel (scripts/aws/db-tunnel.mjs): the URL says localhost, so set
+// `DB_SSL_SERVERNAME` to the RDS endpoint and the certificate is still
+// verified against the real database name.
 const DEFAULT_RDS_CA = "/app/certs/rds-global-bundle.pem";
-function pgSsl(url: string): false | { ca?: string; rejectUnauthorized: boolean } {
+function pgSsl(
+  url: string,
+): false | { ca?: string; rejectUnauthorized: boolean; servername?: string } {
   const mode = (process.env.DB_SSL ?? "").trim().toLowerCase();
   const host = /@([^/:?]+)/.exec(url)?.[1] ?? "";
-  if (mode === "disable" || (!mode && /^(localhost|127\.0\.0\.1|postgres|db)$/.test(host))) {
+  const servername = process.env.DB_SSL_SERVERNAME?.trim() || undefined;
+  if (
+    mode === "disable" ||
+    (!mode && !servername && /^(localhost|127\.0\.0\.1|postgres|db)$/.test(host))
+  ) {
     return false;
   }
   if (mode === "no-verify") return { rejectUnauthorized: false };
   const caFile = process.env.DB_SSL_CA_FILE?.trim() || DEFAULT_RDS_CA;
   const fs = nodeFs();
-  return fs.existsSync(caFile)
-    ? { ca: fs.readFileSync(caFile, "utf8"), rejectUnauthorized: true }
-    : { rejectUnauthorized: true };
+  return {
+    ...(fs.existsSync(caFile) ? { ca: fs.readFileSync(caFile, "utf8") } : {}),
+    rejectUnauthorized: true,
+    ...(servername ? { servername } : {}),
+  };
 }
 
 type QueryFn = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -98,32 +107,31 @@ async function getQuery(): Promise<QueryFn> {
         "(DATABASE_URL or POSTGRES_URL). There is no file fallback.",
     );
   }
-  if (dbDriver() === "neon") {
-    const { neon } = await import("@neondatabase/serverless");
-    const sql = neon(dbUrl);
-    queryFn = async (text, params) =>
-      (await sql.query(text, params)) as Record<string, unknown>[];
-  } else {
-    const { Pool } = await import("pg");
-    // sslmode in the URL would override the explicit ssl config below.
-    const connectionString = dbUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, "");
-    pool = new Pool({
-      connectionString,
-      ssl: pgSsl(dbUrl),
-      max: Number(process.env.DB_POOL_MAX) || 10,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-    });
-    // An idle client dropped by the server must not crash the process.
-    pool.on("error", (err) => console.error("Postgres pool error", err));
-    const p = pool;
-    queryFn = async (text, params) => (await p.query(text, params)).rows;
+  if (isDecommissionedNeonUrl(dbUrl)) {
+    throw new Error(
+      "DATABASE_URL points at the old Neon database, which is disconnected. " +
+        "Use the AWS database (locally: node scripts/aws/db-tunnel.mjs, see AWS-DEPLOY.md).",
+    );
   }
+  const { Pool } = await import("pg");
+  // sslmode in the URL would override the explicit ssl config below.
+  const connectionString = dbUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, "");
+  pool = new Pool({
+    connectionString,
+    ssl: pgSsl(dbUrl),
+    max: Number(process.env.DB_POOL_MAX) || 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+  // An idle client dropped by the server must not crash the process.
+  pool.on("error", (err) => console.error("Postgres pool error", err));
+  const p = pool;
+  queryFn = async (text, params) => (await p.query(text, params)).rows;
   return queryFn;
 }
 
-// Neon's serverless database autosuspends when idle, so the first query after a
-// lull can hit a cold connection and fail once. Since there's no file fallback,
+// A pooled connection can be dropped (RDS failover, an idle socket closed by
+// the network), so the first query after a lull can fail once. Since there's no file fallback,
 // that single blip would otherwise 500 the request (e.g. a support-callback that
 // then shows "Couldn't send your request"). A short backoff-and-retry turns the
 // transient hiccup into a success. All our operations are idempotent
@@ -154,7 +162,7 @@ async function runQuery(
     } catch (err) {
       lastErr = err;
       if (attempt === 2 || !isTransient(err)) throw err;
-      // 150ms, then 300ms — enough for a Neon cold-start or a dropped pooled
+      // 150ms, then 300ms — enough for a dropped pooled
       // connection to settle.
       await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
     }
@@ -404,11 +412,26 @@ export interface AdminWaitingCounts {
   newEnquiries: number;
 }
 
-export async function adminWaitingCounts(since: {
-  /** ISO time: count leads / enquiries created after it. */
-  leads: string;
-  enquiries: string;
-}): Promise<AdminWaitingCounts> {
+/** Identity fields of one waiting item — enough for the Prod / Test views to
+ *  tell a test item from a real one (see `adminWaitingCounts`'s `keep`). */
+export interface WaitingItem {
+  kind: "application" | "venue" | "vendor" | "ticket" | "lead" | "enquiry";
+  id: string;
+  userId: string;
+  email: string;
+  ownerCode: string;
+  bookingId: string;
+}
+
+export async function adminWaitingCounts(
+  since: {
+    /** ISO time: count leads / enquiries created after it. */
+    leads: string;
+    enquiries: string;
+  },
+  /** Which items to count (the Prod / Test view); default every item. */
+  keep: (item: WaitingItem) => boolean = () => true,
+): Promise<AdminWaitingCounts> {
   // Each rule mirrors its console's "Pending" figure:
   // - applications: status Pending; re-review = Verified with a document
   //   back to Pending (needsReReview);
@@ -420,21 +443,28 @@ export async function adminWaitingCounts(since: {
   // - fast track: Pending no-login form applications with no account yet
   //   (their own Approvals tab; excluded from vendor_applications);
   // - support: status Open.
+  // Each bucket returns the waiting items' identity fields only (never whole
+  // records) so the view filter can count real vs test items.
+  const item = (kind: string, user: string, email: string, code = "''", booking = "''") =>
+    `coalesce(json_agg(json_build_object('kind', '${kind}', 'id', id,
+       'userId', coalesce(${user}, ''), 'email', lower(coalesce(${email}, '')),
+       'ownerCode', coalesce(${code}, ''), 'bookingId', coalesce(${booking}, ''))), '[]'::json)`;
+  const app = item("application", "data->>'ownerUserId'", "data->>'email'");
   const rows = await runQuery(
     `select
-       (select count(*) from vendor_applications
+       (select ${app} from vendor_applications
          where data->>'status' = 'Pending'
            and not (data->>'source' = 'fast-track' and coalesce(data->>'ownerUserId', '') = '')) as vendor_applications,
-       (select count(*) from vendor_applications
+       (select ${app} from vendor_applications
          where data->>'status' = 'Pending'
            and (data->>'source' = 'fast-track' and coalesce(data->>'ownerUserId', '') = '')) as fast_track,
-       (select count(*) from vendor_applications
+       (select ${app} from vendor_applications
          where data->>'status' = 'Verified'
            and jsonb_path_exists(data, '$.documents[*] ? (@.status == "Pending")')) as vendor_re_reviews,
-       (select count(*) from venues
+       (select ${item("venue", "''", "''", "data->>'ownerCode'")} from venues
          where data->>'status' = 'Pending'
            and coalesce(data->>'deleted', 'false') <> 'true') as venues,
-       (select count(*) from vendors v
+       (select ${item("vendor", "v.data->>'ownerUserId'", "v.data->>'ownerEmail'")} from vendors v
          where coalesce(v.data->>'ownerUserId', '') <> ''
            and coalesce(v.data->>'moderation', 'Pending') = 'Pending'
            and coalesce(
@@ -447,16 +477,20 @@ export async function adminWaitingCounts(since: {
                      and lower(trim(a.data->>'email')) = lower(trim(v.data->>'ownerEmail'))
                    limit 1)
                ) = 'Verified') as menus,
-       (select count(*) from support_tickets
+       (select ${item("ticket", "''", "data->>'email'", "''", "data->>'bookingId'")} from support_tickets
          where data->>'status' = 'Open') as support_open,
-       (select count(*) from leads
+       (select ${item("lead", "''", "data->>'email'")} from leads
          where data->>'createdAt' > $1) as new_leads,
-       (select count(*) from enquiries
+       (select ${item("enquiry", "''", "data->>'email'")} from enquiries
          where data->>'createdAt' > $2) as new_enquiries`,
     [since.leads, since.enquiries],
   );
   const r = rows[0] ?? {};
-  const n = (k: string) => Number(r[k]) || 0;
+  const n = (k: string) => {
+    const raw = r[k];
+    const list = (typeof raw === "string" ? JSON.parse(raw) : raw) as WaitingItem[] | null;
+    return Array.isArray(list) ? list.filter(keep).length : 0;
+  };
   return {
     vendorApplications: n("vendor_applications"),
     vendorReReviews: n("vendor_re_reviews"),
@@ -619,4 +653,51 @@ export async function pingDatabase(): Promise<number> {
   const started = Date.now();
   await runQuery("select 1 as ok");
   return Date.now() - started;
+}
+
+/** The identity fields the Prod / Test views need to tell test rows from real
+ *  ones — ids, owner links and emails only, never whole records. One round
+ *  trip; built into an index by src/lib/testData.ts. */
+export interface TestDataSources {
+  users: { id: string; email: string; role: string; codes: string[] }[];
+  partners: { code: string; email: string }[];
+  vendors: { id: string; ownerUserId: string; ownerEmail: string }[];
+  venues: { id: string; ownerCode: string }[];
+  bookings: { id: string; userId: string; email: string }[];
+}
+
+export async function testDataSources(): Promise<TestDataSources> {
+  const rows = await runQuery(
+    `select 'u' as t, id,
+            lower(coalesce(data->>'email', '')) as a,
+            coalesce(data->>'role', '') as b,
+            coalesce((select string_agg(upper(m->>'referralCode'), ',')
+                        from jsonb_array_elements(
+                               case when jsonb_typeof(data->'partnerRoles') = 'array'
+                                    then data->'partnerRoles' else '[]'::jsonb end) m), '') as c
+       from users
+     union all
+     select 'p', upper(id), lower(coalesce(data->>'email', '')), '', '' from partners
+     union all
+     select 'v', id, coalesce(data->>'ownerUserId', ''), lower(coalesce(data->>'ownerEmail', '')), ''
+       from vendors
+     union all
+     select 'n', id, upper(coalesce(data->>'ownerCode', '')), '', '' from venues
+     union all
+     select 'b', id, coalesce(data->>'userId', ''), lower(coalesce(data->>'email', '')), ''
+       from bookings`,
+  );
+  const out: TestDataSources = { users: [], partners: [], vendors: [], venues: [], bookings: [] };
+  for (const r of rows) {
+    const id = String(r.id);
+    const a = String(r.a ?? "");
+    const b = String(r.b ?? "");
+    const c = String(r.c ?? "");
+    if (r.t === "u") out.users.push({ id, email: a, role: b, codes: c ? c.split(",") : [] });
+    else if (r.t === "p") out.partners.push({ code: id, email: a });
+    else if (r.t === "v") out.vendors.push({ id, ownerUserId: a, ownerEmail: b });
+    else if (r.t === "n") out.venues.push({ id, ownerCode: a });
+    else if (r.t === "b") out.bookings.push({ id, userId: a, email: b });
+  }
+  return out;
 }

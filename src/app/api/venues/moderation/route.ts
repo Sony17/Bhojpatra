@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { createStore } from "@/lib/store";
 import {
   sanitizeVenueImage,
@@ -19,7 +20,7 @@ export async function GET() {
   if (guard instanceof Response) return guard;
 
   try {
-    const venues = (await store.list())
+    const venues = (await forDataView(await store.list(), (t, v) => t.venue(v)))
       .filter((v) => !v.deleted)
       .map((v) => ({
         ...v,

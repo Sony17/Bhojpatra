@@ -1,4 +1,5 @@
 import { getSessionUser, requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import type { PartnerRole } from "@/lib/session";
 import { createStore } from "@/lib/store";
 import { isValidGst, normalizeGst, parseListQuery } from "@/lib/validate";
@@ -82,8 +83,10 @@ export async function GET(request: Request) {
       createdAt: u.createdAt,
     });
   }
-  const partners = [...live, ...fromUsers]
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const partners = await forDataView(
+    [...live, ...fromUsers].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
+    (t, p) => t.partnerCode(p.code) || t.email(p.email),
+  );
   const { q, type, page, pageSize, hasQuery } = parseListQuery(request.url);
   if (!hasQuery) return Response.json({ partners });
 

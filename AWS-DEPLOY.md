@@ -59,8 +59,25 @@ aws ecs update-service --cluster bhojpatra --service bhojpatra --force-new-deplo
 # Domain
 node scripts/aws/stack.mjs --service --domain --apply # HTTPS cert + CloudFront aliases
 node scripts/aws/dns.mjs --cutover --apply            # bhojpatra.co.in + www → AWS
-node scripts/aws/dns.mjs --rollback --apply           # back to Vercel
+node scripts/aws/dns.mjs --rollback --apply           # back to Vercel (gone once Neon is deleted)
 ```
+
+## Local access to the database
+
+There is one database: RDS. It stays private; your Mac reaches it through a
+Session Manager tunnel via a running app task (ECS Exec), not a public port.
+
+```bash
+brew install --cask session-manager-plugin   # once
+aws login --profile bhojpatra                # each session
+node scripts/aws/db-tunnel.mjs               # keep open; prints the .env.local lines
+```
+
+Put the printed `DATABASE_URL`, `DB_SSL_SERVERNAME` and `DB_SSL_CA_FILE` in
+`.env.local` and restart the dev server. This is the LIVE database — create
+test accounts with `e2e+…@bhojpatra-e2e.test` emails so they stay in the
+admin's Test view. The first time, the stack must be applied with ECS Exec on
+(`stack.mjs --apply`) and the service redeployed once.
 
 ## Local build (optional)
 

@@ -11,6 +11,7 @@ import type { SupportTicketStatus } from "@/lib/admin/types";
 import { createStore } from "@/lib/store";
 import { sendSupportTicketAlert } from "@/lib/email";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +111,10 @@ export async function POST(request: Request) {
 export async function GET() {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  const tickets = await readTickets();
+  const tickets = await forDataView(
+    await readTickets(),
+    (t, k) => t.email(k.email) || t.bookingId(k.bookingId),
+  );
   tickets.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ tickets });
 }

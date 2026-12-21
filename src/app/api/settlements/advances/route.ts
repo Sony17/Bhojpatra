@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import {
   deriveVendorAdvances,
   displayDate,
@@ -23,7 +24,12 @@ export async function GET() {
   if (guard instanceof Response) return guard;
   const payoutsEnabled = isRazorpayXConfigured();
   if (payoutsEnabled) await syncProcessingPayouts();
-  return Response.json({ ...(await deriveVendorAdvances()), payoutsEnabled });
+  const { rule, advances } = await deriveVendorAdvances();
+  return Response.json({
+    rule,
+    advances: await forDataView(advances, (t, a) => t.bookingId(a.bookingId)),
+    payoutsEnabled,
+  });
 }
 
 // POST /api/settlements/advances → { bookingId, amount, method, reference }

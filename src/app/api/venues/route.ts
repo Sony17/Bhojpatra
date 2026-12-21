@@ -19,6 +19,7 @@ import {
 import { createStore } from "@/lib/store";
 import { sendVenueAlert } from "@/lib/email";
 import { listVenueRecords } from "@/lib/venuesServer";
+import { dataViewIndex } from "@/lib/testDataServer";
 import { getSessionUser } from "@/lib/auth";
 
 // Owner-registered venues are written at publish time to Postgres (Neon) so the
@@ -53,10 +54,20 @@ export async function GET(request: Request) {
   // Images are sanitised on the way out too (see listVenueRecords).
   const venues = await listVenueRecords();
 
+  // Prod / Test view (bp_view cookie): lists show only that view's venues; a
+  // detail lookup in Prod refuses test venues, Test opens any. The owner's
+  // own dashboard below still sees all of its own.
+  const { view, index } = await dataViewIndex();
+  const isTestVenue = (v: VenueRecord) => Boolean(index?.venue(v));
+  const shown = (v: VenueRecord) =>
+    isVenuePublic(v) && (view === "test" ? isTestVenue(v) : !isTestVenue(v));
+  const openable = (v: VenueRecord) =>
+    isVenuePublic(v) && !(view === "prod" && isTestVenue(v));
+
   if (id) {
     // The single-venue lookup feeds the public detail page + booking flow, so
     // only ever resolve an approved venue — a pending/hidden one is unbookable.
-    const venue = venues.find((v) => v.id === id && isVenuePublic(v)) ?? null;
+    const venue = venues.find((v) => v.id === id && openable(v)) ?? null;
     return Response.json({ venue });
   }
   if (owner) {
@@ -67,12 +78,12 @@ export async function GET(request: Request) {
     const isOwner = await ownsVenueCode(owner);
     return Response.json({
       venues: venues
-        .filter((v) => v.ownerCode === owner && (isOwner || isVenuePublic(v)))
+        .filter((v) => v.ownerCode === owner && (isOwner || shown(v)))
         .reverse(),
     });
   }
   // Public catalogue: approved (and grandfathered legacy) venues only.
-  return Response.json({ venues: venues.filter(isVenuePublic).reverse() });
+  return Response.json({ venues: venues.filter(shown).reverse() });
 }
 
 export async function POST(request: Request) {

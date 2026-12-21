@@ -1,5 +1,6 @@
 import { createStore } from "@/lib/store";
 import type { StoredReview } from "../route";
+import { forDataView } from "@/lib/testDataServer";
 
 // Aggregates are computed from live rows on each request — never cache.
 export const dynamic = "force-dynamic";
@@ -28,7 +29,10 @@ function slug(name: string): string {
  *               catalogue listings, which use a different id scheme).
  */
 export async function GET() {
-  const reviews = await store.list();
+  const reviews = await forDataView(
+    await store.list(),
+    (t, r) => t.bookingId(r.bookingId) || t.vendorId(r.vendorId),
+  );
 
   const idSums = new Map<string, { sum: number; count: number }>();
   const nameSums = new Map<string, { sum: number; count: number }>();

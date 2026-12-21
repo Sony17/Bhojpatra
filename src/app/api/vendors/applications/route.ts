@@ -1,5 +1,6 @@
 import { needsReReview, RE_REVIEW } from "@/lib/admin/types";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { randomUUID } from "crypto";
 import { applicationKycMissing } from "@/lib/vendorOnboarding";
 import {
@@ -278,7 +279,9 @@ export async function GET(request: Request) {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
   const [records, vendors] = await Promise.all([
-    readVendorApplications(),
+    readVendorApplications().then((rows) =>
+      forDataView(rows, (t, a) => t.application(a)),
+    ),
     listLiveVendorRecords().catch((err) => {
       // The summary is a review aid — never fail the queue over it.
       console.error("Failed to load vendors for application summaries", err);

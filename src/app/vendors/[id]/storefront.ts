@@ -20,6 +20,7 @@ import {
   resolveBookableStall,
   type BookableStall,
 } from "@/lib/vendorStorefront";
+import { dataViewIndex, forDataViewCategories } from "@/lib/testDataServer";
 
 /** What a /vendors/[id] (or its /menu) page renders. `stall` is the Single
  *  Stall its Book button sells — resolved against the same `/api/menu` roster
@@ -45,7 +46,14 @@ export const loadStorefront = cache(
         return null;
       }),
     ]);
-    const stalls = categories ? collectStalls(categories) : [];
+    const stalls = categories
+      ? collectStalls(await forDataViewCategories(categories))
+      : [];
+
+    // Prod view: a test account's storefront is a 404. The Test view opens
+    // any storefront (testers follow links into real ones too).
+    const { view, index } = await dataViewIndex();
+    if (record && view === "prod" && index?.vendor(record)) return null;
 
     if (record?.ownerUserId) {
       const [gallery, limits, apps] = await Promise.all([

@@ -14,6 +14,7 @@ import type { InvoiceData } from "@/lib/invoice";
 import type { BookedVendor, BookingVendorReview } from "@/lib/bookings";
 import { createStore, readSingleton } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { isSelfReferral, isPhoneSelfReferral } from "@/lib/referral";
 import type { PartnerRecord } from "@/app/api/partners/route";
 import type { VenueRecord } from "@/lib/venues";
@@ -212,7 +213,7 @@ function partnerOrderView(o: StoredOrder) {
 export async function GET(request: Request) {
   const guard = await requireRole("admin", "partner");
   if (guard instanceof Response) return guard;
-  const orders = (await store.list()).slice().reverse();
+  const all = (await store.list()).slice().reverse();
   // A partner only ever sees the orders booked with their own referral code
   // (the Partner dashboard) — never anyone else's customer data.
   if (guard.role !== "admin") {
@@ -221,7 +222,7 @@ export async function GET(request: Request) {
     );
     // …and only what a referral partner needs: no phone, email, address or
     // notes, and the customer by first name only.
-    const mine = orders
+    const mine = all
       .filter(
         (o) =>
           (o.referralCode && codes.has(o.referralCode)) ||
@@ -230,6 +231,8 @@ export async function GET(request: Request) {
       .map(partnerOrderView);
     return Response.json({ orders: mine });
   }
+  // Prod / Test view (header switch): real orders in Prod, test orders in Test.
+  const orders = await forDataView(all, (t, o) => t.booking(o));
   const { q, status, city, page, pageSize, hasQuery } = parseListQuery(
     request.url,
   );

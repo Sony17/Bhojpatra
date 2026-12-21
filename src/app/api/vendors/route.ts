@@ -5,6 +5,7 @@ import {
   seedStallsHidden,
 } from "@/lib/vendorMenus";
 import { collectStalls, stallBriefsFor } from "@/lib/vendorStorefront";
+import { forDataView, forDataViewCategories } from "@/lib/testDataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +18,14 @@ export const dynamic = "force-dynamic";
 // as a stall, so the card offers the right flow / an enquiry instead).
 export async function GET() {
   try {
-    const [vendors, categories, samplesHidden] = await Promise.all([
+    const [allVendors, allCategories, samplesHidden] = await Promise.all([
       listLiveVendorListings(),
       assembleMenuCategories(),
       seedStallsHidden(),
     ]);
+    // Prod / Test view: real vendors in Prod (every ordinary visitor), test ones in Test.
+    const vendors = await forDataView(allVendors, (t, v) => t.vendorId(v.id));
+    const categories = await forDataViewCategories(allCategories);
     // `samplesHidden`: the admin has hidden the platform's demo vendors, so the
     // client must not merge the curated SAMPLE listings either.
     const stalls = stallBriefsFor(
