@@ -25,7 +25,7 @@ const SEGMENT_LABEL: Record<string, string> = {
   leads: "Lead Generation",
   support: "Support Tickets",
   enquiries: "Enquiries",
-  referrals: "Referrals",
+  referrals: "Partners",
   payments: "Payments",
   settlements: "Settlements",
   refunds: "Refunds",
