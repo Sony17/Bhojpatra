@@ -229,8 +229,7 @@ export default function PrivacyPage() {
               items={[
                 <><B>Razorpay</B> — payments, refunds and vendor payouts.</>,
                 <><B>Resend</B> — sending booking and account emails.</>,
-                <><B>Vercel</B> — website hosting and file storage.</>,
-                <><B>Neon</B> — our database.</>,
+                <><B>Amazon Web Services (AWS)</B> — website hosting, our database and file storage.</>,
                 <><B>Anthropic</B> — the AI search assistant, when switched on.</>,
                 <><B>Expo, Google and Apple</B> — delivering app push notifications.</>,
                 <><B>OpenStreetMap or Google Maps</B> — turning your browser&apos;s location into a city, if you allow it.</>,

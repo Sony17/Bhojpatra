@@ -57,7 +57,7 @@ Guidelines:
 that blocks a customer from paying, or skips commission capture, costs revenue.
 
 Stack: Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind v4,
-Neon Postgres. Shared UI primitives live in `src/components/ui` — reuse them.
+Postgres on AWS RDS. Shared UI primitives live in `src/components/ui` — reuse them.
 Brand/design guideline: `DESIGN-SYSTEM.md` (tokens in `src/app/globals.css`).
 Bilingual text: `const { t } = useLang()` from `src/lib/i18n.tsx`, then
 `t("English", "हिंदी")` — there is no i18n library; never hard-code
@@ -77,9 +77,12 @@ English-only user-facing text in new UI.
 | Harness dashboard | `npm run dashboard` → http://127.0.0.1:4545 |
 | Ready for main? | `npm run ready -- <slug>` (see "Local first" below) |
 
-Database: `.env.local` points at the live Neon DB (no file fallback). It holds
-no real customer data yet, so tests may write to it — but every account a
-test creates uses an `e2e+…@bhojpatra-e2e.test` email so it can be purged.
+Database: there is ONE database — AWS RDS (live). Locally, run
+`node scripts/aws/db-tunnel.mjs` (private tunnel) and point `.env.local` at it;
+the old Neon DB is disconnected (a `*.neon.tech` URL is refused). Local work
+and tests write LIVE rows, so every account a test creates must use an
+`e2e+…@bhojpatra-e2e.test` email: test data then shows only in the admin's
+Test view (header switch), never in Prod.
 
 # Coding rules
 

@@ -1,7 +1,7 @@
--- Bhojpatra database schema (Neon Postgres).
+-- Bhojpatra database schema (Postgres on AWS RDS).
 --
--- Run this ONCE against the Neon database after provisioning it in the Vercel
--- dashboard (Storage → Neon → open the SQL Editor, paste, run). Every record
+-- Reference for the tables; newer stores also create themselves on first use
+-- (ensureStoreTable). Apply with psql through the RDS tunnel. Every record
 -- store keeps the full record in a `data` jsonb column so the API responses are
 -- identical to the previous on-disk JSON stores; `seq` preserves insertion
 -- order. Re-running is safe — every statement is `if not exists`.

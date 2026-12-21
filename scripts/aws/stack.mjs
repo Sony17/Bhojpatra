@@ -350,6 +350,13 @@ const R = {
             Statement: [
               { Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource: sub(`\${Bucket.Arn}/*`) },
               { Effect: "Allow", Action: "s3:ListBucket", Resource: att("Bucket", "Arn") },
+              // ECS Exec: lets `scripts/aws/db-tunnel.mjs` open a private
+              // Session Manager tunnel through a running task to RDS.
+              {
+                Effect: "Allow",
+                Action: ["ssmmessages:CreateControlChannel", "ssmmessages:CreateDataChannel", "ssmmessages:OpenControlChannel", "ssmmessages:OpenDataChannel"],
+                Resource: "*",
+              },
             ],
           },
         },
@@ -539,6 +546,9 @@ if (SERVICE) {
       PlatformVersion: "LATEST",
       DesiredCount: 1,
       HealthCheckGracePeriodSeconds: 60,
+      // ECS Exec, for the private local→RDS tunnel (scripts/aws/db-tunnel.mjs).
+      // Takes effect on tasks started after it is on (the next deploy).
+      EnableExecuteCommand: true,
       // Zero-downtime rolling deploy; a release that fails its health check is rolled back.
       DeploymentConfiguration: { MinimumHealthyPercent: 100, MaximumPercent: 200, DeploymentCircuitBreaker: { Enable: true, Rollback: true } },
       NetworkConfiguration: { AwsvpcConfiguration: { AssignPublicIp: "DISABLED", Subnets: [ref("PrivateA"), ref("PrivateB")], SecurityGroups: [ref("AppSg")] } },

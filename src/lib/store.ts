@@ -1,6 +1,7 @@
 /**
- * Storage layer — Postgres (Amazon RDS via node-postgres, or Neon's serverless
- * HTTP driver until the AWS cutover). The database is REQUIRED.
+ * Storage layer — Postgres on Amazon RDS via node-postgres. The database is
+ * REQUIRED, and there is exactly one: the old Neon database is disconnected
+ * (a `*.neon.tech` connection string is refused, see `getQuery`).
  *
  * Every record store in the app (bookings, payments, leads, partners, venues,
  * vendor applications, KYC document metadata, users, sessions, CMS content, …)
@@ -21,11 +22,9 @@ import type { Pool } from "pg";
 // stub for browser builds in next.config.ts. Queries only ever run on the server.
 const nodeFs = () => process.getBuiltinModule("fs") as typeof import("fs");
 
-// Neon/Postgres connection string. Vercel's Neon integration provisions the
-// same database under several env var names (`DATABASE_URL`, `POSTGRES_URL`,
-// the *_UNPOOLED / *_NON_POOLING direct-connection variants, etc.), and which
-// ones exist can differ per environment. So we accept any of the known names,
-// preferring the pooled connection string the serverless HTTP driver wants.
+// Postgres connection string. Accepted under several env var names
+// (`DATABASE_URL`, `POSTGRES_URL`, the *_UNPOOLED / *_NON_POOLING variants)
+// for older env files; the first one that holds a connection string wins.
 //
 // Each value is matched with a regex rather than used verbatim because it's
 // often pasted with surrounding junk (a leading `DATABASE_URL=`, a comment
@@ -47,18 +46,17 @@ function getDatabaseUrl(): string | undefined {
   );
 }
 
-// Which driver talks to the database:
-//   - "pg"   node-postgres connection pool — Amazon RDS / any plain Postgres
-//            (long-running server: App Runner, ECS, `next start`, Docker).
-//   - "neon" @neondatabase/serverless over HTTP — the pre-migration Neon DB.
-// `DB_DRIVER` forces one; otherwise a `*.neon.tech` host picks "neon" and
-// every other host picks "pg". The Neon branch is deleted at migration step M6.
-export type DbDriver = "pg" | "neon";
+// The only driver: a node-postgres connection pool (Amazon RDS on ECS, or a
+// local tunnel to it). Kept as a function for /api/health's report.
+export type DbDriver = "pg";
 export function dbDriver(): DbDriver {
-  const forced = (process.env.DB_DRIVER ?? "").trim().toLowerCase();
-  if (forced === "pg" || forced === "neon") return forced;
-  const url = getDatabaseUrl() ?? "";
-  return /@[^/]*\.neon\.tech/i.test(url) ? "neon" : "pg";
+  return "pg";
+}
+
+/** The pre-AWS Neon database is decommissioned: refuse to talk to it, so a
+ *  stale env file fails loudly instead of quietly showing old data. */
+export function isDecommissionedNeonUrl(url: string): boolean {
+  return /@[^/]*\.neon\.tech/i.test(url);
 }
 
 // TLS for the pg pool. RDS certificates chain to Amazon's own RDS CA, which is
@@ -66,19 +64,30 @@ export function dbDriver(): DbDriver {
 // Dockerfile) and `DB_SSL_CA_FILE` points at it, so the server is verified.
 // `DB_SSL=disable` is for a local Postgres only; `DB_SSL=no-verify` encrypts
 // without verifying (last resort, never with a public endpoint).
+// Local tunnel (scripts/aws/db-tunnel.mjs): the URL says localhost, so set
+// `DB_SSL_SERVERNAME` to the RDS endpoint and the certificate is still
+// verified against the real database name.
 const DEFAULT_RDS_CA = "/app/certs/rds-global-bundle.pem";
-function pgSsl(url: string): false | { ca?: string; rejectUnauthorized: boolean } {
+function pgSsl(
+  url: string,
+): false | { ca?: string; rejectUnauthorized: boolean; servername?: string } {
   const mode = (process.env.DB_SSL ?? "").trim().toLowerCase();
   const host = /@([^/:?]+)/.exec(url)?.[1] ?? "";
-  if (mode === "disable" || (!mode && /^(localhost|127\.0\.0\.1|postgres|db)$/.test(host))) {
+  const servername = process.env.DB_SSL_SERVERNAME?.trim() || undefined;
+  if (
+    mode === "disable" ||
+    (!mode && !servername && /^(localhost|127\.0\.0\.1|postgres|db)$/.test(host))
+  ) {
     return false;
   }
   if (mode === "no-verify") return { rejectUnauthorized: false };
   const caFile = process.env.DB_SSL_CA_FILE?.trim() || DEFAULT_RDS_CA;
   const fs = nodeFs();
-  return fs.existsSync(caFile)
-    ? { ca: fs.readFileSync(caFile, "utf8"), rejectUnauthorized: true }
-    : { rejectUnauthorized: true };
+  return {
+    ...(fs.existsSync(caFile) ? { ca: fs.readFileSync(caFile, "utf8") } : {}),
+    rejectUnauthorized: true,
+    ...(servername ? { servername } : {}),
+  };
 }
 
 type QueryFn = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>;
@@ -98,32 +107,31 @@ async function getQuery(): Promise<QueryFn> {
         "(DATABASE_URL or POSTGRES_URL). There is no file fallback.",
     );
   }
-  if (dbDriver() === "neon") {
-    const { neon } = await import("@neondatabase/serverless");
-    const sql = neon(dbUrl);
-    queryFn = async (text, params) =>
-      (await sql.query(text, params)) as Record<string, unknown>[];
-  } else {
-    const { Pool } = await import("pg");
-    // sslmode in the URL would override the explicit ssl config below.
-    const connectionString = dbUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, "");
-    pool = new Pool({
-      connectionString,
-      ssl: pgSsl(dbUrl),
-      max: Number(process.env.DB_POOL_MAX) || 10,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-    });
-    // An idle client dropped by the server must not crash the process.
-    pool.on("error", (err) => console.error("Postgres pool error", err));
-    const p = pool;
-    queryFn = async (text, params) => (await p.query(text, params)).rows;
+  if (isDecommissionedNeonUrl(dbUrl)) {
+    throw new Error(
+      "DATABASE_URL points at the old Neon database, which is disconnected. " +
+        "Use the AWS database (locally: node scripts/aws/db-tunnel.mjs, see AWS-DEPLOY.md).",
+    );
   }
+  const { Pool } = await import("pg");
+  // sslmode in the URL would override the explicit ssl config below.
+  const connectionString = dbUrl.replace(/([?&])sslmode=[^&]*&?/i, "$1").replace(/[?&]$/, "");
+  pool = new Pool({
+    connectionString,
+    ssl: pgSsl(dbUrl),
+    max: Number(process.env.DB_POOL_MAX) || 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 10_000,
+  });
+  // An idle client dropped by the server must not crash the process.
+  pool.on("error", (err) => console.error("Postgres pool error", err));
+  const p = pool;
+  queryFn = async (text, params) => (await p.query(text, params)).rows;
   return queryFn;
 }
 
-// Neon's serverless database autosuspends when idle, so the first query after a
-// lull can hit a cold connection and fail once. Since there's no file fallback,
+// A pooled connection can be dropped (RDS failover, an idle socket closed by
+// the network), so the first query after a lull can fail once. Since there's no file fallback,
 // that single blip would otherwise 500 the request (e.g. a support-callback that
 // then shows "Couldn't send your request"). A short backoff-and-retry turns the
 // transient hiccup into a success. All our operations are idempotent
@@ -154,7 +162,7 @@ async function runQuery(
     } catch (err) {
       lastErr = err;
       if (attempt === 2 || !isTransient(err)) throw err;
-      // 150ms, then 300ms — enough for a Neon cold-start or a dropped pooled
+      // 150ms, then 300ms — enough for a dropped pooled
       // connection to settle.
       await new Promise((resolve) => setTimeout(resolve, 150 * (attempt + 1)));
     }
