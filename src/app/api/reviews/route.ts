@@ -1,5 +1,6 @@
 import { createStore } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import type { StoredOrder } from "../bookings/route";
 
 // Reviews are written at request time to Postgres (Neon) — never prerender or
@@ -214,7 +215,10 @@ export async function GET(request: Request) {
     sp.getAll("vendorId").map((v) => v.trim()).filter(Boolean),
   );
   const nameSlug = reviewNameSlug(sp.get("name") ?? "");
-  let reviews = (await store.list()).filter((r) => !r.hidden);
+  let reviews = await forDataView(
+    (await store.list()).filter((r) => !r.hidden),
+    (t, r) => t.bookingId(r.bookingId) || t.vendorId(r.vendorId),
+  );
   if (vendorIds.size) {
     reviews = reviews.filter(
       (r) =>

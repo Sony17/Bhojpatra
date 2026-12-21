@@ -1,5 +1,6 @@
 import { createStore } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { parseListQuery } from "@/lib/validate";
 import {
   store,
@@ -47,7 +48,9 @@ export async function GET(request: Request) {
       refunds: records.filter((r) => r.userId === guard.id).map(toCustomerRefund),
     });
   }
-  const refunds = records.map(toAdminRefund);
+  const refunds = (
+    await forDataView(records, (t, r) => t.bookingId(r.bookingId) || t.contact(r))
+  ).map(toAdminRefund);
 
   const { q, status, page, pageSize, hasQuery } = parseListQuery(request.url);
   if (!hasQuery) return Response.json({ refunds });

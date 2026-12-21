@@ -1,4 +1,5 @@
 import { getSessionUser, requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { newFeedbackId, readFeedback, saveFeedback } from "@/lib/feedback";
 import {
   FEEDBACK_MESSAGE_MAX,
@@ -98,5 +99,7 @@ export async function POST(request: Request) {
 export async function GET() {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  return Response.json({ feedback: await readFeedback() });
+  return Response.json({
+    feedback: await forDataView(await readFeedback(), (t, f) => t.contact(f)),
+  });
 }

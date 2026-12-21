@@ -1,3 +1,4 @@
+import { TestViewBanner } from "@/components/DataViewSwitch";
 import type { Metadata, Viewport } from "next";
 import { Open_Sans } from "next/font/google";
 import localFont from "next/font/local";
@@ -141,6 +142,8 @@ export default async function RootLayout({
           <ToastProvider>
             <ErrorDialogProvider>
               <ScrollToTop />
+              {/* Only in a browser that picked the Test data view. */}
+              <TestViewBanner />
               {content}
               <ScrollWatermark />
             </ErrorDialogProvider>

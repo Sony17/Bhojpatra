@@ -7,6 +7,7 @@ import { Menu, ChevronRight, LogOut } from "@/components/admin/shared/icons";
 import BrandIcon from "@/components/BrandIcon";
 import { adminProfile } from "@/lib/admin/mockData";
 import { logoutAdmin } from "@/lib/adminAuth";
+import DataViewSwitch from "@/components/DataViewSwitch";
 
 /** Human labels for admin path segments (drives the breadcrumb). */
 const SEGMENT_LABEL: Record<string, string> = {
@@ -111,8 +112,9 @@ export default function AdminTopbar({ onMenu }: AdminTopbarProps) {
           </nav>
         </div>
 
-        {/* Right — profile */}
+        {/* Right — Prod | Test data view, then profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          <DataViewSwitch />
           <span className="font-script hidden text-base text-ink-soft sm:inline">
             Welcome, {firstName}
           </span>

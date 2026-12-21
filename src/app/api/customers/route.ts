@@ -8,6 +8,7 @@ import {
 } from "@/lib/customers";
 import { isValidEmail, isValidPhone, normalizePhone, parseListQuery } from "@/lib/validate";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,9 @@ export async function GET(request: Request) {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
   const { q, city, status, page, pageSize } = parseListQuery(request.url);
-  const rows = await listAdminCustomers();
+  const rows = await forDataView(await listAdminCustomers(), (t, c) =>
+    t.contact({ userId: c.id, email: c.email }),
+  );
   const result = queryCustomers(
     { q, city, status: status as never, page, pageSize },
     rows,

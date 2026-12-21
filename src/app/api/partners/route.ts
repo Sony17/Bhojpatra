@@ -1,4 +1,5 @@
 import { getSessionUser, requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import type { PartnerRole } from "@/lib/session";
 import { createStore } from "@/lib/store";
 import { isValidGst, normalizeGst, parseListQuery } from "@/lib/validate";
@@ -60,7 +61,10 @@ export async function GET(request: Request) {
   }
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  const partners = live.slice().reverse();
+  const partners = await forDataView(
+    live.slice().reverse(),
+    (t, p) => t.partnerCode(p.code) || t.email(p.email),
+  );
   const { q, type, page, pageSize, hasQuery } = parseListQuery(request.url);
   if (!hasQuery) return Response.json({ partners });
 

@@ -9,6 +9,7 @@
  * client hooks then fetch as before.
  */
 import { cache } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { vendorListings } from "@/lib/data";
 import {
   assembleMenuCategories,
@@ -16,6 +17,7 @@ import {
   seedStallsHidden,
 } from "@/lib/vendorMenus";
 import { collectStalls, stallBriefsFor } from "@/lib/vendorStorefront";
+import { forDataView, forDataViewCategories } from "@/lib/testDataServer";
 import type { VendorsPayload } from "@/lib/useAllVendors";
 import type { MenuCategory } from "@/lib/data";
 
@@ -29,17 +31,23 @@ export interface CatalogSnapshot {
 export const loadCatalogSnapshot = cache(
   async (): Promise<CatalogSnapshot | null> => {
     try {
-      const [vendors, categories, samplesHidden] = await Promise.all([
+      const [allVendors, allCategories, samplesHidden] = await Promise.all([
         listLiveVendorListings(),
         assembleMenuCategories(),
         seedStallsHidden(),
       ]);
+      // Same Prod / Test view filter as /api/vendors and /api/menu.
+      const vendors = await forDataView(allVendors, (t, v) => t.vendorId(v.id));
+      const categories = await forDataViewCategories(allCategories);
       const stalls = stallBriefsFor(
         [...(samplesHidden ? [] : vendorListings), ...vendors],
         collectStalls(categories),
       );
       return { categories, vendors: { vendors, stalls, samplesHidden } };
     } catch (err) {
+      // The Prod / Test view reads a cookie: let Next's "render this per
+      // request" signal through instead of treating it as a DB failure.
+      unstable_rethrow(err);
       console.error("Failed to load catalog snapshot", err);
       return null;
     }

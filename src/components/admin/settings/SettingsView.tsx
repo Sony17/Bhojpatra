@@ -9,6 +9,7 @@ import { Field, inputClass, PasswordInput } from "@/components/admin/shared/Form
 import { Button } from "@/components/ui";
 import LoadErrorNotice from "@/components/admin/shared/LoadErrorNotice";
 import { DEFAULT_MERCHANT, isValidVpa } from "@/lib/upi";
+import TestDataTab from "@/components/admin/settings/TestDataTab";
 
 /** Cap the uploaded QR file so its base64 form stays within the settings row's
  *  budget (data URLs are ~1.37× the binary size; see MAX_QR_IMAGE_CHARS). */
@@ -19,6 +20,7 @@ const TABS: TabItem[] = [
   { id: "occasions", label: "Occasions" },
   { id: "locations", label: "Locations" },
   { id: "payments", label: "Payments (UPI)" },
+  { id: "test-data", label: "Test data" },
 ];
 
 export default function SettingsView() {
@@ -65,6 +67,7 @@ export default function SettingsView() {
         />
       )}
       {tab === "payments" && <PaymentsTab />}
+      {tab === "test-data" && <TestDataTab />}
     </div>
   );
 }

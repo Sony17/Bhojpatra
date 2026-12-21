@@ -1,4 +1,5 @@
 import { assembleMenuCategories } from "@/lib/vendorMenus";
+import { forDataViewCategories } from "@/lib/testDataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,10 @@ export const dynamic = "force-dynamic";
 // taxonomy with every vendor (curated seed + live) publishing in it.
 export async function GET() {
   try {
-    const categories = await assembleMenuCategories();
+    // Display roster for this browser's Prod / Test view.
+    const categories = await forDataViewCategories(
+      await assembleMenuCategories(),
+    );
     return Response.json({ categories });
   } catch (err) {
     console.error("Failed to assemble menu categories", err);

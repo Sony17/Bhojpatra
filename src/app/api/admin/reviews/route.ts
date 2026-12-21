@@ -1,5 +1,6 @@
 import { createStore } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import type { StoredReview } from "../../reviews/route";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,11 @@ export async function GET() {
   // bookingId alone, so their stored blob has no `id`. Backfill it from the
   // bookingId (which is their table key) so every row is addressable for
   // hide/restore.
-  const reviews = (await store.list()).map((r) => ({
+  const rows = await forDataView(
+    await store.list(),
+    (t, r) => t.bookingId(r.bookingId) || t.vendorId(r.vendorId),
+  );
+  const reviews = rows.map((r) => ({
     ...r,
     id: r.id ?? r.bookingId,
   }));

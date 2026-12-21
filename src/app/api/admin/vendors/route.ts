@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { listAdminVendors } from "@/lib/admin/vendors";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,10 @@ export async function GET() {
   if (guard instanceof Response) return guard;
 
   try {
-    const vendors = await listAdminVendors();
+    const vendors = await forDataView(
+      await listAdminVendors(),
+      (t, v) => t.vendorId(v.id) || t.email(v.email),
+    );
     return Response.json({ vendors });
   } catch (err) {
     console.error("Failed to list admin vendors", err);

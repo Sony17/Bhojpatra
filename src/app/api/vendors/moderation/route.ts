@@ -1,4 +1,5 @@
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import {
   changedPublicFields,
   effectiveGstRateOf, listLiveVendorRecords } from "@/lib/vendorMenus";
@@ -20,7 +21,9 @@ export async function GET() {
 
   try {
     const [records, apps] = await Promise.all([
-      listLiveVendorRecords(),
+      listLiveVendorRecords().then((rows) =>
+        forDataView(rows, (t, v) => t.vendor(v)),
+      ),
       readVendorApplications(),
     ]);
     const vendors = await Promise.all(

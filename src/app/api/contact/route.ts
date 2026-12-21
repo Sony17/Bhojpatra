@@ -7,6 +7,7 @@ import {
 import { isValidEmail, isValidPhone, normalizePhone } from "@/lib/validate";
 import { sendEnquiryAlert } from "@/lib/email";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
 export async function GET() {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  const enquiries = await readEnquiries();
+  const enquiries = await forDataView(await readEnquiries(), (t, e) => t.email(e.email));
   enquiries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return Response.json({ enquiries });
 }

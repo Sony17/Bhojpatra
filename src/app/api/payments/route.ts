@@ -1,6 +1,7 @@
 import { isValidVpa, isValidTxnId, normalizeTxnId } from "@/lib/upi";
 import { createStore } from "@/lib/store";
 import { requireRole } from "@/lib/auth";
+import { forDataView } from "@/lib/testDataServer";
 import { parseListQuery } from "@/lib/validate";
 import { sendPaymentAlert } from "@/lib/email";
 import { getBooking, syncBookingWithLedger } from "@/lib/bookingPaymentSync";
@@ -83,7 +84,10 @@ const store = createStore<StoredPayment>({
 export async function GET(request: Request) {
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
-  const payments = (await store.list()).slice().reverse();
+  const payments = await forDataView(
+    (await store.list()).slice().reverse(),
+    (t, p) => t.bookingId(p.bookingId) || t.userId(p.userId),
+  );
   const { q, status, method, page, pageSize, hasQuery } = parseListQuery(
     request.url,
   );
