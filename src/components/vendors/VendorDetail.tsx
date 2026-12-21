@@ -33,7 +33,7 @@ import StickyBookingBar from "@/components/StickyBookingBar";
 import VendorReviewPanel from "@/components/vendors/VendorReviewPanel";
 import ReviewCard from "@/components/vendors/ReviewCard";
 import VendorActionRow from "@/components/vendors/VendorActionRow";
-import { Stars, StarIcon } from "@/components/reviews/reviewDisplay";
+import { Stars, StarIcon, ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 import { AppBar, BackLink, WishlistButton } from "@/components/ui";
 import WhatsAppShareButton, { SITE_ORIGIN } from "@/components/WhatsAppShareButton";
 
@@ -494,8 +494,8 @@ function VendorProfile({
               href="#reviews"
               className="absolute bottom-3 left-3 flex overflow-hidden rounded-full shadow-sm sm:bottom-4 sm:left-4"
             >
-              <span className="flex items-center gap-1 bg-maroon px-2.5 py-1.5 text-xs font-bold text-white">
-                <StarIcon className="h-3.5 w-3.5 text-cream" />
+              <span className={`flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold ${ratingBadgeClass(Number(shownRating))}`}>
+                <StarIcon className="h-3.5 w-3.5" />
                 {shownRating}
               </span>
               <span className="flex items-center bg-white px-2.5 py-1.5 text-xs font-medium text-ink">

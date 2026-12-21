@@ -35,6 +35,7 @@ interface Partner {
   phone?: string;
   email?: string;
   city?: string;
+  gst?: string;
   createdAt: string;
 }
 
@@ -62,6 +63,10 @@ interface LeaderRow {
   city?: string;
   phone?: string;
   email?: string;
+  businessName?: string;
+  gst?: string;
+  /** When the partner signed up (registered partners only). */
+  joined?: string;
   /** True when this code only exists on orders (no signed-up partner record). */
   unregistered: boolean;
   total: number;
@@ -73,13 +78,21 @@ interface LeaderRow {
   orders: ReferredOrder[];
 }
 
+/** "21 Dec 2026" from an ISO timestamp; "—" when missing/invalid. */
+const fmtDate = (iso?: string) => {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    : "—";
+};
+
 const isConfirmed = (s: BookingStatus) => s === "Confirmed" || s === "Completed";
 
 const isPartnerRole = (v: unknown): v is PartnerRole =>
   v === "planner" || v === "individual" || v === "venue";
 
 const TYPE_OPTIONS = [
-  { label: "All Referrers", value: "All" },
+  { label: "All Partners", value: "All" },
   { label: PARTNER_ROLE_LABEL.planner, value: "planner" },
   { label: PARTNER_ROLE_LABEL.individual, value: "individual" },
   { label: PARTNER_ROLE_LABEL.venue, value: "venue" },
@@ -172,6 +185,9 @@ export default function ReferralManagement() {
         city: p.city,
         phone: p.phone,
         email: p.email,
+        businessName: p.businessName,
+        gst: p.gst,
+        joined: p.createdAt,
         unregistered: false,
         total: 0,
         confirmed: 0,
@@ -221,6 +237,7 @@ export default function ReferralManagement() {
         !needle ||
         r.name.toLowerCase().includes(needle) ||
         r.code.toLowerCase().includes(needle) ||
+        (r.businessName ?? "").toLowerCase().includes(needle) ||
         (r.email ?? "").toLowerCase().includes(needle) ||
         (r.phone ?? "").toLowerCase().includes(needle);
       const matchesType = type === "All" || r.type === type;
@@ -256,6 +273,9 @@ export default function ReferralManagement() {
         Code: r.code,
         Referrer: r.name,
         Type: PARTNER_ROLE_LABEL[r.type],
+        Business: r.businessName ?? "",
+        GST: r.gst ?? "",
+        Joined: r.joined ? r.joined.slice(0, 10) : "",
         Email: r.email ?? "",
         Phone: r.phone ?? "",
         City: r.city ?? "",
@@ -288,7 +308,7 @@ export default function ReferralManagement() {
     },
     {
       key: "referrer",
-      header: "Referrer",
+      header: "Partner",
       mobile: "title",
       cell: (r) => (
         <div className="min-w-0">
@@ -300,6 +320,7 @@ export default function ReferralManagement() {
               </span>
             )}
           </p>
+          {r.businessName && <p className="text-xs text-ink-soft">{r.businessName}</p>}
           <p className="font-display text-xs tracking-wider text-maroon">{r.code}</p>
         </div>
       ),
@@ -314,6 +335,11 @@ export default function ReferralManagement() {
           <p className="text-xs text-ink-soft">{r.phone ?? "—"}</p>
         </div>
       ),
+    },
+    {
+      key: "joined",
+      header: "Joined",
+      cell: (r) => <span className="whitespace-nowrap text-xs text-ink-soft">{fmtDate(r.joined)}</span>,
     },
     {
       key: "total",
@@ -358,8 +384,8 @@ export default function ReferralManagement() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin Panel"
-        title="Referrals"
-        subtitle="Track who's driving bookings — Event Planners, Individual Referrers and Venue Owners."
+        title="Partners"
+        subtitle="Every partner — Event Planners, Individual Referrers and Venue Owners — with their details and the bookings they bring in."
         actions={
           <Button
             variant="secondary"
@@ -376,7 +402,7 @@ export default function ReferralManagement() {
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
         <StatCard
           icon={Share}
-          label="Referrers"
+          label="Partners"
           value={loading ? "…" : String(summary.referrers)}
           sub={
             loading
@@ -416,7 +442,7 @@ export default function ReferralManagement() {
         <SearchBar
           value={q}
           onChange={setQ}
-          placeholder="Search by name, code, email or phone…"
+          placeholder="Search by name, business, code, email or phone…"
           className="lg:max-w-sm lg:flex-1"
         />
         <div className="flex flex-nowrap gap-2.5 overflow-x-auto no-scrollbar [&>*]:shrink-0">
@@ -432,11 +458,11 @@ export default function ReferralManagement() {
         minWidthClass="min-w-[960px]"
         empty={
           <EmptyState
-            title={loading ? "Loading referrals…" : "No referrers yet"}
+            title={loading ? "Loading partners…" : "No partners yet"}
             message={
               loading
                 ? "Fetching partners and referred bookings."
-                : "Referrers appear here once partners sign up and share their codes."
+                : "Partners appear here as soon as they sign up."
             }
           />
         }
@@ -445,7 +471,7 @@ export default function ReferralManagement() {
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
-        title={selected ? selected.name : "Referrer"}
+        title={selected ? selected.name : "Partner"}
         size="lg"
       >
         {selected && (
@@ -474,8 +500,17 @@ export default function ReferralManagement() {
               <Field label="Phone">
                 <p className="text-sm text-ink">{selected.phone ?? "—"}</p>
               </Field>
+              <Field label={selected.type === "venue" ? "Venue / Business" : "Business"}>
+                <p className="text-sm text-ink">{selected.businessName ?? "—"}</p>
+              </Field>
+              <Field label="GST">
+                <p className="text-sm text-ink">{selected.gst ?? "—"}</p>
+              </Field>
               <Field label="City">
                 <p className="text-sm text-ink">{selected.city ?? "—"}</p>
+              </Field>
+              <Field label="Joined">
+                <p className="text-sm text-ink">{fmtDate(selected.joined)}</p>
               </Field>
               <Field label="Status">
                 <p className="text-sm text-ink">

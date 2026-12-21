@@ -9,6 +9,7 @@ import { AppBar, WishlistButton } from "@/components/ui";
 import BainaBoxOrderPanel from "@/components/vendors/BainaBoxOrderPanel";
 import { bainaProductsFromVendorBoxes } from "@/lib/bainaBoxData";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
+import { ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 
 /** A sweet house's Baina Box listing only: a compact header (logo, name,
  *  rating) over the per-box order panel. The full profile stays one tap away. */
@@ -40,7 +41,7 @@ export default function VendorBainaListing({ profile }: { profile: PublicVendorP
             <h1 className="text-base font-bold leading-tight text-ink sm:text-xl">{profile.business}</h1>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink sm:text-sm">
               {rating ? (
-                <span className="rounded-[5px] bg-maroon px-1.5 py-0.5 font-bold text-white">{rating} ★</span>
+                <span className={`rounded-[5px] px-1.5 py-0.5 font-bold ${ratingBadgeClass(rating)}`}>{rating} ★</span>
               ) : null}
               {place}
             </p>

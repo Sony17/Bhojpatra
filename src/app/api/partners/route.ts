@@ -4,6 +4,7 @@ import type { PartnerRole } from "@/lib/session";
 import { createStore } from "@/lib/store";
 import { isValidGst, normalizeGst, parseListQuery } from "@/lib/validate";
 import { sendPartnerAlert } from "@/lib/email";
+import { effectiveRole, listUsers } from "@/lib/users";
 
 // Referral partners are written at signup to Postgres (Neon) so the booking
 // wizard can resolve a referral code to a name and the admin can see who's
@@ -61,8 +62,29 @@ export async function GET(request: Request) {
   }
   const guard = await requireRole("admin");
   if (guard instanceof Response) return guard;
+  // The partners row is written by a best-effort call AFTER signup; if that
+  // call failed the person still has a partner account (users.partnerRoles)
+  // but no row here, and the admin never saw them. Fill those gaps from the
+  // user record. Codes that have a row at all (soft-deleted included) are
+  // left alone, so an admin delete stays deleted.
+  const known = new Set(all.map((p) => p.code));
+  const fromUsers: PartnerRecord[] = [];
+  for (const u of await listUsers()) {
+    if (u.deletedAt || effectiveRole(u) !== "partner") continue;
+    const m = u.partnerRoles?.[0];
+    if (!m?.referralCode || known.has(m.referralCode)) continue;
+    known.add(m.referralCode);
+    fromUsers.push({
+      code: m.referralCode,
+      name: u.name ?? u.email,
+      type: m.type,
+      email: u.email,
+      ...(u.phone ? { phone: u.phone } : {}),
+      createdAt: u.createdAt,
+    });
+  }
   const partners = await forDataView(
-    live.slice().reverse(),
+    [...live, ...fromUsers].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)),
     (t, p) => t.partnerCode(p.code) || t.email(p.email),
   );
   const { q, type, page, pageSize, hasQuery } = parseListQuery(request.url);

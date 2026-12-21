@@ -55,11 +55,13 @@ export const adminNav: AdminNavItem[] = [
   { label: "Finance", href: "/admin/finance", iconKey: "payments", group: "operations" },
   { label: "Vendors", href: "/admin/vendors", iconKey: "vendors", group: "operations" },
   { label: "Venues", href: "/admin/venues", iconKey: "venues", group: "operations" },
+  // Every signed-up partner (planner / individual / venue owner) with their
+  // contact + business details and the bookings their code brought in.
+  { label: "Partners", href: "/admin/referrals", iconKey: "referrals", group: "operations" },
   { label: "Service Packages", href: "/admin/services", iconKey: "services", group: "operations" },
 
   { label: "Coupons", href: "/admin/coupons", iconKey: "coupons", group: "marketing" },
   { label: "Campaigns", href: "/admin/campaigns", iconKey: "campaigns", group: "marketing" },
-  { label: "Referrals", href: "/admin/referrals", iconKey: "referrals", group: "marketing" },
 
   { label: "Content Control", href: "/admin/content", iconKey: "content", group: "site" },
   { label: "Settings", href: "/admin/settings", iconKey: "settings", group: "site" },

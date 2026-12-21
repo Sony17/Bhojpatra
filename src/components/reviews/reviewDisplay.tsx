@@ -9,6 +9,24 @@
  * brand cream (`text-cream-3`). Nothing else.
  */
 
+export type RatingTone = "good" | "mid" | "low";
+
+/** Rating → tone: above 3 is good (green), 2–3 is mid (yellow), below 2 —
+ *  i.e. a 1-star — is low (red). */
+export function ratingTone(rating: number): RatingTone {
+  if (rating > 3) return "good";
+  if (rating >= 2) return "mid";
+  return "low";
+}
+
+/** Solid badge classes (background + readable text) for a rating pill. */
+export function ratingBadgeClass(rating: number): string {
+  const tone = ratingTone(rating);
+  if (tone === "good") return "bg-rating-good text-white";
+  if (tone === "mid") return "bg-rating-mid text-ink";
+  return "bg-rating-low text-white";
+}
+
 const MONTHS = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",

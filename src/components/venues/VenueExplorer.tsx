@@ -32,6 +32,7 @@ import {
   AppSearchBar,
   cn,
 } from "@/components/ui";
+import { ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 
 const ALL = "all";
 
@@ -770,8 +771,8 @@ function VenueCard({
             {venue.name}
           </h2>
           {rating > 0 && count > 0 ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-cream/60 px-2 py-0.5 text-[12.5px] text-ink sm:px-2.5 sm:text-sm">
-              <span aria-hidden="true" className="text-maroon">★</span>
+            <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[12.5px] sm:px-2.5 sm:text-sm ${ratingBadgeClass(rating)}`}>
+              <span aria-hidden="true">★</span>
               <span className="font-semibold">{rating.toFixed(1)}</span>
               <span>({count})</span>
             </span>
