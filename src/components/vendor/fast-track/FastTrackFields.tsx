@@ -60,11 +60,11 @@ const GLYPH = "h-[1em] w-[1em] text-maroon";
 
 /** What a vendor can sell — the same service ids the full wizard uses. */
 const SERVICES: { id: string; icon: ReactNode; en: string; hi: string; subEn: string; subHi: string }[] = [
-  { id: "full-catering", icon: <Pot className={GLYPH} />, en: "Feast / Catering", hi: "दावत / कैटरिंग", subEn: "Full multi-course events", subHi: "पूरे कई-कोर्स वाले आयोजन" },
-  { id: "single-stall", icon: <Lantern className={GLYPH} />, en: "Single Stall", hi: "सिंगल स्टॉल", subEn: "One food station: chaat, biryani…", subHi: "एक फ़ूड स्टेशन: चाट, बिरयानी…" },
-  { id: "live-stall", icon: <ChefHat className={GLYPH} />, en: "Live Counters", hi: "लाइव काउंटर", subEn: "Live cooking & drinks stations", subHi: "लाइव कुकिंग और ड्रिंक्स स्टेशन" },
+  { id: "full-catering", icon: <Pot className={GLYPH} />, en: "Feast / Catering", hi: "दावत / कैटरिंग", subEn: "Work with Bhojpatra multi-brand catering", subHi: "भोजपत्र मल्टी-ब्रांड कैटरिंग के साथ काम करें" },
+  { id: "single-stall", icon: <Lantern className={GLYPH} />, en: "Single Stall", hi: "सिंगल स्टॉल", subEn: "Direct to customer", subHi: "सीधे ग्राहक तक" },
+  { id: "live-stall", icon: <ChefHat className={GLYPH} />, en: "Live Counters", hi: "लाइव काउंटर", subEn: "For Bhojpatra multi-brand catering, when needed separately", subHi: "भोजपत्र मल्टी-ब्रांड कैटरिंग के लिए, अगर अलग से ज़रूरत हो" },
   { id: "baina-box", icon: <Gift className={GLYPH} />, en: "Baina Gift Boxes", hi: "बैना गिफ़्ट बॉक्स", subEn: "Sweet boxes & hampers", subHi: "मिठाई के डिब्बे और हैम्पर" },
-  { id: "essential", icon: <Users className={GLYPH} />, en: "Event Essentials", hi: "इवेंट ज़रूरतें", subEn: "Serving crew, setup, rentals", subHi: "सर्विस स्टाफ़, सेटअप, किराया" },
+  { id: "essential", icon: <Users className={GLYPH} />, en: "Event Essentials", hi: "इवेंट ज़रूरतें", subEn: "Service, setup, crockery & more", subHi: "सर्विस, सेटअप, क्रॉकरी और भी बहुत कुछ" },
 ];
 
 const DIETS: { id: VendorDietaryOffering; en: string; hi: string }[] = [
@@ -137,8 +137,8 @@ export default function FastTrackFields({
           icon: <HomeIcon className={GLYPH} />,
           en: "Venue / Banquet hall",
           hi: "वेन्यू / बैंक्वेट हॉल",
-          subEn: "Lawns, halls, farmhouses",
-          subHi: "लॉन, हॉल, फ़ार्महाउस",
+          subEn: "Resorts, lawns, farmhouses",
+          subHi: "रिज़ॉर्ट, लॉन, फ़ार्महाउस",
         },
       ]
     : SERVICES;
