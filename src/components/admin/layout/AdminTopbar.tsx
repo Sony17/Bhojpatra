@@ -59,7 +59,7 @@ export default function AdminTopbar({ onMenu }: AdminTopbarProps) {
     <header className="sticky top-0 z-20 border-b border-cream-3 bg-white/95 backdrop-blur-sm">
       <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Left — menu toggle + breadcrumb */}
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onMenu}
@@ -78,7 +78,7 @@ export default function AdminTopbar({ onMenu }: AdminTopbarProps) {
           </Link>
 
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-            <ol className="flex items-center gap-1.5 text-sm">
+            <ol className="flex min-w-0 items-center gap-1.5 text-sm">
               {segments.map((seg, i) => {
                 const href = "/" + segments.slice(0, i + 1).join("/");
                 const last = i === segments.length - 1;
@@ -94,7 +94,7 @@ export default function AdminTopbar({ onMenu }: AdminTopbarProps) {
                       />
                     )}
                     {last ? (
-                      <span className="leading-tight font-semibold text-ink sm:truncate">
+                      <span className="min-w-0 truncate leading-tight font-semibold text-ink">
                         {label}
                       </span>
                     ) : (

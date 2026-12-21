@@ -52,7 +52,8 @@ export default function DataViewSwitch() {
               if (!active) setDataView(o.id);
             }}
             className={
-              "min-h-11 rounded-full px-3 text-sm font-semibold transition-colors sm:px-4 " +
+              // Compact on phones (the header is tight); still a 44px tap target.
+              "min-h-11 min-w-11 rounded-full px-2.5 text-xs font-semibold transition-colors sm:px-4 sm:text-sm " +
               (active
                 ? o.id === "test"
                   ? "bg-maroon text-white"
