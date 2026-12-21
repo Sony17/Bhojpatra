@@ -41,6 +41,7 @@ import BainaBoxOrderPanel from "@/components/vendors/BainaBoxOrderPanel";
 import ReviewCard from "@/components/vendors/ReviewCard";
 import { useVendorReviews } from "@/components/vendors/useVendorReviews";
 import { useStallAvailabilityGate } from "@/components/booking/VendorAvailability";
+import { ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 
 type TabId = "menu" | "baina" | "counters" | "services" | "reviews";
 
@@ -665,7 +666,7 @@ function RatingLine({
     <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink">
       {profile.googleRating ? (
         <>
-          <span className="rounded-md bg-maroon px-1.5 py-0.5 font-bold text-white">
+          <span className={`rounded-md px-1.5 py-0.5 font-bold ${ratingBadgeClass(profile.googleRating)}`}>
             {profile.googleRating.toFixed(1)} ★
           </span>
           {profile.googleReviews

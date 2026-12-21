@@ -58,6 +58,13 @@
      <DietMark> (veg dot) only. Non-veg stays the brand red. */
   --color-diet-veg: #008a00;
 
+  /* Rating badges — the second sanctioned exception (requested by Sony,
+     2026-12-21): above 3 = green, 2–3 = yellow, below 2 (a "1") = brand red.
+     Use via ratingTone() in components/reviews/reviewDisplay.tsx only. */
+  --color-rating-good: #008a00;
+  --color-rating-mid: #f5b400;
+  --color-rating-low: #b92025;
+
   /* ── Red — every red role is the one brand red ──────────── */
   --color-maroon: #b92025;
   --color-maroon-soft: #b92025;

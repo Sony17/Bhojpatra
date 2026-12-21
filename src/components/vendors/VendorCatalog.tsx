@@ -73,6 +73,7 @@ import {
   SkeletonList,
   useErrorDialog,
 } from "@/components/ui";
+import { ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 
 const ALL = "all";
 
@@ -2100,7 +2101,7 @@ function VendorCard({
               >
                 <span
                   aria-hidden="true"
-                  className="grid h-3.5 w-3.5 place-items-center rounded-full bg-maroon text-[8px] text-white"
+                  className={`grid h-3.5 w-3.5 place-items-center rounded-full text-[8px] ${ratingBadgeClass(Number(rating))}`}
                 >
                   ★
                 </span>
@@ -2320,9 +2321,8 @@ function VendorCard({
               href={`/vendors/${vendor.id}#reviews`}
               className={
                 "relative z-10 inline-flex items-center gap-0.5 font-bold shadow-sm " +
-                (compact
-                  ? "rounded-full bg-black/40 px-2 py-0.5 text-[11px] text-white ring-1 ring-white/30 backdrop-blur-md sm:rounded sm:bg-maroon sm:px-1.5 sm:text-cream sm:ring-0"
-                  : "rounded bg-maroon px-1.5 py-0.5 text-[11px] text-cream")
+                (compact ? "rounded-full px-2 py-0.5 text-[11px] sm:rounded sm:px-1.5 " : "rounded px-1.5 py-0.5 text-[11px] ") +
+                ratingBadgeClass(stats?.rating ?? vendor.rating)
               }
               aria-label={t(
                 `Rated ${stats?.rating ?? vendor.rating}`,
@@ -2330,21 +2330,18 @@ function VendorCard({
               )}
             >
               {(stats?.rating ?? vendor.rating).toFixed(1)}
-              <span aria-hidden="true" className={compact ? "text-cream" : ""}>★</span>
+              <span aria-hidden="true">★</span>
             </Link>
           ) : vendor.googleRating ? (
             <span
               className={
                 "inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[11px] font-bold shadow-sm " +
-                (compact
-                  ? "rounded-full bg-black/40 px-2 text-white ring-1 ring-white/30 backdrop-blur-md sm:rounded sm:bg-white/95 sm:px-1.5 sm:text-ink sm:ring-0"
-                  : "rounded bg-white/95 text-ink")
+                (compact ? "rounded-full px-2 sm:rounded sm:px-1.5 " : "rounded ") +
+                ratingBadgeClass(vendor.googleRating)
               }
             >
               {vendor.googleRating}
-              <span aria-hidden="true" className={compact ? "text-cream sm:text-maroon" : "text-maroon"}>
-                ★
-              </span>
+              <span aria-hidden="true">★</span>
             </span>
           ) : (
             <span className="rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-maroon shadow-sm">

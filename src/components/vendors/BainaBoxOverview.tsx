@@ -11,6 +11,7 @@ import { Button, EmptyState, SkeletonList, WishlistButton } from "@/components/u
 import { listingCateringCategories, type VendorListing } from "@/lib/data";
 import { photoNeedsUnoptimized } from "@/lib/photoLinks";
 import { useAllVendorsStatus, type VendorsPayload } from "@/lib/useAllVendors";
+import { ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 
 // Sharp sources only (the old /landing/gif_* files are ~400px thumbnails);
 // `focus` crops/zooms a shared photo differently so no two tiles look alike
@@ -275,8 +276,9 @@ function SweetHouseCard({ vendor }: { vendor: VendorListing }) {
         <div className="mt-2.5 text-[18px] text-ink">
           {rating > 0 ? (
             <>
-              <span aria-hidden="true" className="text-maroon">★</span>{" "}
-              <span className="font-bold text-maroon">{rating.toFixed(1)}</span>
+              <span className={`inline-flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 font-bold ${ratingBadgeClass(rating)}`}>
+                {rating.toFixed(1)} <span aria-hidden="true">★</span>
+              </span>
               {reviews > 0 && <> ({reviews} {t("reviews", "रिव्यू")})</>}
             </>
           ) : (
@@ -582,7 +584,7 @@ function PhoneSweetHouseCard({ vendor }: { vendor: VendorListing }) {
         <div className="mt-[3px] flex items-center gap-[5px] text-[10px] text-ink">
           {rating > 0 ? (
             <>
-              <span className="rounded-[5px] bg-maroon px-1.5 py-0.5 font-bold text-white">{rating.toFixed(1)} ★</span>
+              <span className={`rounded-[5px] px-1.5 py-0.5 font-bold ${ratingBadgeClass(rating)}`}>{rating.toFixed(1)} ★</span>
               {reviews > 0 && <>{reviews} {t("reviews", "रिव्यू")} · </>}
               {vendor.city}
             </>

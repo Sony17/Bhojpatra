@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useLang } from "@/lib/i18n";
 import { useBookingBarDock } from "@/lib/bookingBar";
 import { AppBar, Button, Card, CategoryChip, CategoryChips } from "@/components/ui";
-import { StarIcon } from "@/components/reviews/reviewDisplay";
+import { StarIcon, ratingBadgeClass } from "@/components/reviews/reviewDisplay";
 import type { PublicVendorProfile, VendorBainaBox, VendorEssentialService } from "@/lib/vendorMenus";
 import { packageCategoryItems, type VendorListing } from "@/lib/data";
 import type { VendorTier } from "@/lib/admin/types";
@@ -330,8 +330,8 @@ export default function VendorFullMenu({
                 </p>
               )}
               {reviews > 0 && (
-                <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-maroon px-2 py-0.5 text-xs font-bold text-white">
-                  <StarIcon className="h-3 w-3 text-cream" />
+                <div className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ${ratingBadgeClass(Number(rating))}`}>
+                  <StarIcon className="h-3 w-3" />
                   {rating} ({reviews})
                 </div>
               )}
