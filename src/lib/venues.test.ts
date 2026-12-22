@@ -11,6 +11,11 @@ import {
   venueQuote,
   venueSpaceKinds,
   venueDescription,
+  cleanVenueTypes,
+  cleanVenueAmenities,
+  venueTypesOf,
+  VENUE_MAX_TYPES,
+  VENUE_CUSTOM_MAX_LEN,
 } from "@/lib/venues";
 
 const base = {
@@ -116,4 +121,27 @@ test("legacy records saved before unit counts keep working", () => {
   );
   // No declared inventory falls back to the assumed ten rooms.
   assert.equal(opts.at(-1)!.units, 10);
+});
+
+test("venue types: multi-select keeps order, snaps catalogue spelling, allows owner's own", () => {
+  assert.deepEqual(
+    cleanVenueTypes(["  resort ", "Rooftop   Terrace", "RESORT", "", 7, "Banquet Hall"]),
+    ["Resort", "Rooftop Terrace", "Banquet Hall"],
+  );
+  assert.deepEqual(cleanVenueTypes("Resort"), []);
+  const many = Array.from({ length: 10 }, (_, i) => `Type ${i}`);
+  assert.equal(cleanVenueTypes(many).length, VENUE_MAX_TYPES);
+  assert.equal(cleanVenueTypes(["x".repeat(100)])[0].length, VENUE_CUSTOM_MAX_LEN);
+});
+
+test("facilities: catalogue ones first in catalogue order, then owner-added ones", () => {
+  assert.deepEqual(
+    cleanVenueAmenities(["Swimming pool", "valet", "Parking", "swimming POOL", "  "]),
+    ["Parking", "Valet", "Swimming pool"],
+  );
+});
+
+test("venueTypesOf falls back to the legacy single type", () => {
+  assert.deepEqual(venueTypesOf({ type: "Open Lawn" }), ["Open Lawn"]);
+  assert.deepEqual(venueTypesOf({ type: "Resort", types: ["Resort", "Farmhouse"] }), ["Resort", "Farmhouse"]);
 });

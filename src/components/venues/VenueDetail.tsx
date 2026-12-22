@@ -35,6 +35,7 @@ import {
   venueSpaceOptions,
   venueQuote,
   venueTypeLabel,
+  venueTypesLabel,
   spaceName,
   VENUE_GST_RATE,
   VENUE_ADVANCE_RATE,
@@ -990,7 +991,7 @@ function VenueScreen({
                   {venue.name}
                 </h1>
                 <p className="mt-1 text-[13px] text-ink">
-                  {venueTypeLabel(venue.type, lang)} · {placeLine}
+                  {venueTypesLabel(venue, lang)} · {placeLine}
                 </p>
               </div>
               <a

@@ -94,7 +94,12 @@ export interface VenueRecord {
   name: string;
   city: string; // matches an id in `cities`
   location: string;
+  /** Primary venue type — always `types[0]` when `types` is set. Kept so every
+   *  single-type consumer (cards, filters, seed data) keeps working. */
   type: string;
+  /** Every type the owner picked (catalogue or their own), primary first.
+   *  Absent on legacy records — read through {@link venueTypesOf}. */
+  types?: string[];
   capacity: string;
   /** Display price, e.g. "₹85,000". */
   priceFrom: string;
@@ -113,7 +118,8 @@ export interface VenueRecord {
   catering?: VenueCatering;
   /** The owner's own words about the venue (optional, ≤ VENUE_DESCRIPTION_MAX). */
   description?: string;
-  /** Facilities the owner ticked, from {@link VENUE_AMENITIES}. */
+  /** Facilities the owner ticked from {@link VENUE_AMENITIES}, plus any they
+   *  typed themselves (catalogue ones first). */
   amenities?: string[];
   /** Referral code of the Venue-Owner partner who published this venue. */
   ownerCode: string;
@@ -138,6 +144,7 @@ export interface VenueRecord {
  */
 export interface BookableVenue extends Venue {
   price: number;
+  types?: string[];
   images?: string[];
   spaces?: VenueSpacePrice[];
   catering?: VenueCatering;
@@ -164,11 +171,56 @@ export const VENUE_AMENITIES = [
   "Valet",
 ] as const;
 
-/** Keep only known amenities, de-duplicated, in catalogue order. */
-export function cleanVenueAmenities(v: unknown): string[] {
+/** Longest owner-typed venue type / facility, in characters. */
+export const VENUE_CUSTOM_MAX_LEN = 40;
+/** Most venue types one listing may carry. */
+export const VENUE_MAX_TYPES = 6;
+/** Most facilities one listing may carry (catalogue + owner-typed). */
+export const VENUE_MAX_AMENITIES = 20;
+
+/** Trim, collapse inner whitespace and cap an owner-typed label; "" if unusable. */
+export function cleanVenueLabel(v: unknown): string {
+  if (typeof v !== "string") return "";
+  return v.replace(/\s+/g, " ").trim().slice(0, VENUE_CUSTOM_MAX_LEN).trim();
+}
+
+/** Normalise a list of labels: drop blanks, snap a catalogue match to its
+ *  canonical spelling, de-dupe case-insensitively, keep first-seen order. */
+function cleanLabelList(v: unknown, catalogue: readonly string[]): string[] {
   if (!Array.isArray(v)) return [];
-  const picked = new Set(v.filter((x): x is string => typeof x === "string"));
-  return VENUE_AMENITIES.filter((a) => picked.has(a));
+  const byKey = new Map(catalogue.map((c) => [c.toLowerCase(), c]));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of v) {
+    const label = cleanVenueLabel(raw);
+    if (!label) continue;
+    const key = label.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(byKey.get(key) ?? label);
+  }
+  return out;
+}
+
+/** Facilities: catalogue ones in catalogue order, then the owner's own (in the
+ *  order typed), de-duplicated and capped at {@link VENUE_MAX_AMENITIES}. */
+export function cleanVenueAmenities(v: unknown): string[] {
+  const list = cleanLabelList(v, VENUE_AMENITIES);
+  const known = VENUE_AMENITIES.filter((a) => list.includes(a));
+  const custom = list.filter((a) => !(VENUE_AMENITIES as readonly string[]).includes(a));
+  return [...known, ...custom].slice(0, VENUE_MAX_AMENITIES);
+}
+
+/** Venue types as the owner ordered them (first = primary), catalogue matches
+ *  snapped to canonical spelling, de-duplicated, capped at {@link VENUE_MAX_TYPES}. */
+export function cleanVenueTypes(v: unknown): string[] {
+  return cleanLabelList(v, VENUE_TYPES).slice(0, VENUE_MAX_TYPES);
+}
+
+/** Every type of a venue — `types` when set, else the single legacy `type`. */
+export function venueTypesOf(v: { type: string; types?: string[] }): string[] {
+  if (v.types?.length) return v.types;
+  return v.type ? [v.type] : [];
 }
 
 /** Fallback venue photo used when an owner submits no (or an unusable) image URL. */
@@ -280,11 +332,17 @@ export const VENUE_TYPE_HI: Record<string, string> = {
   "Hotel Ballroom": "होटल बॉलरूम",
   Resort: "रिज़ॉर्ट",
   "Heritage Venue": "हेरिटेज वेन्यू",
+  Farmhouse: "फ़ार्महाउस",
 };
 
 /** Localised venue-type label — the English value stays the source of truth. */
 export function venueTypeLabel(type: string, lang: "en" | "hi"): string {
   return lang === "hi" ? (VENUE_TYPE_HI[type] ?? type) : type;
+}
+
+/** All of a venue's types, localised and joined for display ("Banquet Hall · Resort"). */
+export function venueTypesLabel(v: { type: string; types?: string[] }, lang: "en" | "hi"): string {
+  return venueTypesOf(v).map((t) => venueTypeLabel(t, lang)).join(" · ");
 }
 
 /**
@@ -542,6 +600,7 @@ export function recordToBookable(r: VenueRecord): BookableVenue {
     city: r.city,
     location: r.location,
     type: r.type,
+    ...(r.types?.length ? { types: r.types } : {}),
     capacity: r.capacity,
     priceFrom: r.priceFrom || formatVenuePrice(r.price),
     rating: r.rating,

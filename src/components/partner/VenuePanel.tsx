@@ -23,6 +23,12 @@ import {
   VENUE_MAX_SPACE_UNITS,
   VENUE_AMENITIES,
   VENUE_DESCRIPTION_MAX,
+  VENUE_MAX_TYPES,
+  VENUE_MAX_AMENITIES,
+  VENUE_CUSTOM_MAX_LEN,
+  cleanVenueLabel,
+  venueTypeLabel,
+  venueTypesOf,
   type VenueRecord,
   type VenueSpaceKey,
   type VenueCatering,
@@ -42,7 +48,8 @@ interface SpaceForm {
 interface VenueForm {
   id: string;
   name: string;
-  type: string;
+  /** Picked venue types, primary first (catalogue or owner-typed). */
+  types: string[];
   city: string;
   location: string;
   capacity: string;
@@ -58,7 +65,7 @@ function freshForm(): VenueForm {
   return {
     id: "",
     name: "",
-    type: VENUE_TYPES[0],
+    types: [VENUE_TYPES[0]],
     city: "",
     location: "",
     capacity: "",
@@ -175,7 +182,7 @@ export default function VenuePanel({
     setForm({
       id: v.id,
       name: v.name,
-      type: v.type,
+      types: venueTypesOf(v),
       city: v.city,
       location: v.location,
       capacity: v.capacity,
@@ -276,6 +283,10 @@ export default function VenuePanel({
       setError(t("Please enter a venue name.", "कृपया वेन्यू का नाम दर्ज करें।"));
       return;
     }
+    if (form.types.length === 0) {
+      setError(t("Please choose at least one venue type.", "कृपया कम से कम एक वेन्यू प्रकार चुनें।"));
+      return;
+    }
     if (!form.city) {
       setError(t("Please choose a city.", "कृपया एक शहर चुनें।"));
       return;
@@ -314,7 +325,8 @@ export default function VenuePanel({
           ownerCode: code,
           ownerName: name,
           name: form.name.trim(),
-          type: form.type,
+          type: form.types[0],
+          types: form.types,
           city: form.city,
           location: form.location.trim(),
           capacity: form.capacity.trim(),
@@ -465,22 +477,20 @@ export default function VenuePanel({
               />
             </label>
 
-            <label className="block">
-              <span className="text-xs font-medium text-ink-soft">
-                {t("Venue type", "वेन्यू प्रकार")}
-              </span>
-              <select
-                value={form.type}
-                onChange={(e) => update("type", e.target.value)}
-                className={inputClass}
-              >
-                {VENUE_TYPES.map((vt) => (
-                  <option key={vt} value={vt}>
-                    {vt}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <ChipPicker
+              className="sm:col-span-2"
+              legend={t("Venue type (pick all that apply)", "वेन्यू प्रकार (जो भी लागू हों, सब चुनें)")}
+              hint={t(
+                "The first one you pick shows on your venue card.",
+                "आपका पहला चुना हुआ प्रकार वेन्यू कार्ड पर दिखेगा।",
+              )}
+              options={VENUE_TYPES}
+              value={form.types}
+              onChange={(next) => update("types", next)}
+              max={VENUE_MAX_TYPES}
+              labelFor={(o) => venueTypeLabel(o, lang)}
+              addPlaceholder={t("Add another type", "दूसरा प्रकार जोड़ें")}
+            />
 
             <label className="block">
               <span className="text-xs font-medium text-ink-soft">
@@ -559,32 +569,15 @@ export default function VenuePanel({
               />
             </label>
 
-            <fieldset className="block sm:col-span-2">
-              <legend className="text-xs font-medium text-ink-soft">
-                {t("Facilities (optional)", "सुविधाएँ (वैकल्पिक)")}
-              </legend>
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                {VENUE_AMENITIES.map((a) => {
-                  const on = form.amenities.includes(a);
-                  return (
-                    <button
-                      key={a}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() =>
-                        update("amenities", on ? form.amenities.filter((x) => x !== a) : [...form.amenities, a])
-                      }
-                      className={
-                        "focus-ring rounded-full border px-3 py-1.5 text-xs transition-colors " +
-                        (on ? "border-maroon bg-maroon text-white" : "border-cream-3 text-ink hover:border-maroon")
-                      }
-                    >
-                      {a}
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <ChipPicker
+              className="sm:col-span-2"
+              legend={t("Facilities (optional)", "सुविधाएँ (वैकल्पिक)")}
+              options={VENUE_AMENITIES}
+              value={form.amenities}
+              onChange={(next) => update("amenities", next)}
+              max={VENUE_MAX_AMENITIES}
+              addPlaceholder={t("Add another facility", "और सुविधा जोड़ें")}
+            />
 
             {/* Spaces & pricing — tick what the venue offers; each space gets
                 its own fee and the cheapest becomes the "starts at" price. */}
@@ -833,7 +826,7 @@ export default function VenuePanel({
                     className="object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-maroon shadow-sm backdrop-blur-sm">
-                    {v.type}
+                    {venueTypesOf(v).map((x) => venueTypeLabel(x, lang)).join(" · ")}
                   </span>
                   <span
                     className={
@@ -912,5 +905,129 @@ function FormSection({ n, title, sub }: { n: number; title: string; sub?: string
         {sub && <p className="text-xs text-ink-soft">{sub}</p>}
       </div>
     </div>
+  );
+}
+
+/**
+ * Multi-select chips over a fixed catalogue, plus an "add your own" box for
+ * anything not listed. Owner-added entries show as selected chips too; tapping
+ * any selected chip removes it. Order of `value` is the order picked.
+ */
+function ChipPicker({
+  legend,
+  hint,
+  options,
+  value,
+  onChange,
+  max,
+  labelFor = (o) => o,
+  addPlaceholder,
+  className = "",
+}: {
+  legend: string;
+  hint?: string;
+  options: readonly string[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  max: number;
+  labelFor?: (option: string) => string;
+  addPlaceholder: string;
+  className?: string;
+}) {
+  const { t } = useLang();
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState("");
+  const has = (label: string) => value.some((x) => x.toLowerCase() === label.toLowerCase());
+  const custom = value.filter((x) => !options.some((o) => o.toLowerCase() === x.toLowerCase()));
+  const full = value.length >= max;
+  const fullNote = t(`You can pick up to ${max}.`, `आप अधिकतम ${max} चुन सकते हैं।`);
+
+  function toggle(label: string) {
+    setNote("");
+    if (has(label)) {
+      onChange(value.filter((x) => x.toLowerCase() !== label.toLowerCase()));
+    } else if (full) {
+      setNote(fullNote);
+    } else {
+      onChange([...value, label]);
+    }
+  }
+
+  function add() {
+    const label = cleanVenueLabel(draft);
+    if (!label) return;
+    // A typed catalogue name snaps to the catalogue spelling.
+    const known = options.find((o) => o.toLowerCase() === label.toLowerCase());
+    const final = known ?? label;
+    if (has(final)) {
+      setNote(t("Already added.", "पहले से जुड़ा हुआ है।"));
+      setDraft("");
+      return;
+    }
+    if (full) {
+      setNote(fullNote);
+      return;
+    }
+    setNote("");
+    onChange([...value, final]);
+    setDraft("");
+  }
+
+  const chip = (label: string, on: boolean, text: string) => (
+    <button
+      key={label}
+      type="button"
+      aria-pressed={on}
+      onClick={() => toggle(label)}
+      className={
+        "focus-ring inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs transition-colors " +
+        (on ? "border-maroon bg-maroon text-white" : "border-cream-3 text-ink hover:border-maroon")
+      }
+    >
+      {text}
+      {on && custom.includes(label) && (
+        <span aria-hidden="true" className="text-sm leading-none">×</span>
+      )}
+    </button>
+  );
+
+  return (
+    <fieldset className={"block min-w-0 " + className}>
+      <legend className="text-xs font-medium text-ink-soft">{legend}</legend>
+      {hint && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {options.map((o) => chip(o, has(o), labelFor(o)))}
+        {custom.map((c) => chip(c, true, c))}
+      </div>
+      <div className="mt-2 flex gap-2">
+        <input
+          type="text"
+          value={draft}
+          maxLength={VENUE_CUSTOM_MAX_LEN}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setNote("");
+          }}
+          onKeyDown={(e) => {
+            // Enter adds the entry instead of submitting the whole venue form.
+            if (e.key === "Enter") {
+              e.preventDefault();
+              add();
+            }
+          }}
+          placeholder={addPlaceholder}
+          aria-label={addPlaceholder}
+          className={controlClass + " min-w-0 flex-1"}
+        />
+        <Button type="button" variant="secondary" onClick={add} disabled={!cleanVenueLabel(draft)} className="shrink-0">
+          {t("Add", "जोड़ें")}
+        </Button>
+      </div>
+      {note && (
+        <p role="status" className="mt-1.5 text-xs text-maroon">
+          {note}
+        </p>
+      )}
+    </fieldset>
   );
 }

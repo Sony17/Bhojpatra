@@ -12,6 +12,7 @@ import {
   VENUE_MAX_SPACE_UNITS,
   isVenueCatering,
   cleanVenueAmenities,
+  cleanVenueTypes,
   VENUE_DESCRIPTION_MAX,
   type VenueRecord,
   type VenueSpacePrice,
@@ -187,6 +188,9 @@ export async function POST(request: Request) {
   // Optional owner copy + facilities (jsonb fields, absent when not given).
   const description = str(b.description)?.slice(0, VENUE_DESCRIPTION_MAX);
   const amenities = cleanVenueAmenities(b.amenities);
+  // Types: the multi-select list (owner's own types allowed); an older client
+  // sends only `type`. The first one stays the primary `type`.
+  const types = cleanVenueTypes(Array.isArray(b.types) ? b.types : [b.type]);
 
   const venues = await store.list();
 
@@ -210,7 +214,8 @@ export async function POST(request: Request) {
     name,
     city,
     location: str(b.location) ?? "",
-    type: str(b.type) ?? "Banquet Hall",
+    type: types[0] ?? "Banquet Hall",
+    ...(types.length ? { types } : {}),
     capacity: str(b.capacity) ?? "",
     // With owner-set spaces the display price must track the derived minimum,
     // not whatever the client formatted.

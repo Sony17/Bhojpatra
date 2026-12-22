@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cities } from "@/lib/data";
 import {
+  venueTypesOf,
   publicSampleVenues,
   mergeVenues,
   fetchRegisteredVenues,
@@ -187,7 +188,7 @@ export default function VenueExplorer({
   );
 
   const typeOptions = useMemo(
-    () => Array.from(new Set(venues.map((v) => v.type).filter(Boolean))).sort(),
+    () => Array.from(new Set(venues.flatMap((v) => venueTypesOf(v)).filter(Boolean))).sort(),
     [venues],
   );
 
@@ -221,7 +222,7 @@ export default function VenueExplorer({
     const money = BUDGET_BANDS.find((b) => b.value === budget);
     const list = venues.filter((v) => {
       if (city !== ALL && v.city !== city) return false;
-      if (venueType !== ALL && !v.type.startsWith(venueType)) return false;
+      if (venueType !== ALL && !venueTypesOf(v).some((x) => x.startsWith(venueType))) return false;
       if (band) {
         const range = capacityRange(v.capacity);
         if (!range || range[1] < band.min || range[0] > band.max) return false;
@@ -233,7 +234,7 @@ export default function VenueExplorer({
       return (
         v.name.toLowerCase().includes(q) ||
         v.location.toLowerCase().includes(q) ||
-        v.type.toLowerCase().includes(q) ||
+        venueTypesOf(v).some((x) => x.toLowerCase().includes(q)) ||
         cityName(v.city).toLowerCase().includes(q)
       );
     });

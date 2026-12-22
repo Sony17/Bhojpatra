@@ -27,6 +27,7 @@ import {
   venueCityName,
   formatVenuePrice,
   venueImages,
+  venueTypesOf,
   VENUE_SPACE_CATALOG,
   type VenueRecord,
   type VenueStatus,
@@ -259,7 +260,7 @@ export default function VenueApprovalsConsole() {
     {
       key: "type",
       header: "Type",
-      cell: (v) => <span className="text-ink-soft">{v.type}</span>,
+      cell: (v) => <span className="text-ink-soft">{venueTypesOf(v).join(" · ")}</span>,
     },
     {
       key: "verification",
@@ -470,7 +471,7 @@ export default function VenueApprovalsConsole() {
               <VerificationPill verified={selected.verified} />
               <StatusPill status={selected.status} />
               <span className="inline-flex items-center rounded-full bg-cream-2 px-3 py-1 text-xs font-semibold text-ink">
-                {selected.type}
+                {venueTypesOf(selected).join(" · ")}
               </span>
               <span className="text-xs text-ink-soft">{selected.id}</span>
             </div>
