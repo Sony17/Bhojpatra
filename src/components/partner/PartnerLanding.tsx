@@ -20,14 +20,13 @@ import {
   UserStar,
 } from "@/components/icons";
 import { siteStats } from "@/lib/siteStats";
+import { usePublicFaqs } from "@/lib/usePublicFaqs";
 import {
   partnerBenefits,
-  partnerFaqs,
   partnerSteps,
   partnerTypes,
   partnerVoices,
   type PartnerBenefit,
-  type PartnerFaq,
   type PartnerStep,
   type PartnerType,
   type PartnerVoice,
@@ -111,6 +110,7 @@ function SectionHead({
 
 export default function PartnerLanding() {
   const { t } = useLang();
+  const faqs = usePublicFaqs("partner");
   const [form, setForm] = useState<EnquiryForm>(emptyForm);
   const [submitted, setSubmitted] = useState(false);
 
@@ -591,7 +591,8 @@ export default function PartnerLanding() {
         </section>
       </div>
 
-      {/* ─── 4.75 FAQ ─────────────────────────────────────────────────── */}
+      {/* ─── 4.75 FAQ (admin-managed: Content Control → FAQs) ──────────── */}
+      {faqs.length > 0 && (
       <section className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         <Reveal>
           <SectionHead
@@ -605,11 +606,11 @@ export default function PartnerLanding() {
         </Reveal>
 
         <Reveal as="ul" stagger className="mt-6 flex flex-col gap-3">
-          {partnerFaqs.map((faq: PartnerFaq) => (
-            <li key={faq.q}>
+          {faqs.map((faq) => (
+            <li key={faq.id}>
               <details className="group rounded-hero border border-maroon/10 bg-white transition hover:border-maroon/25 open:border-maroon/25 open:shadow-pop">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden sm:p-6 sm:text-base">
-                  {t(faq.q, faq.qHi)}
+                  {t(faq.question, faq.questionHi || faq.question)}
                   <span
                     aria-hidden="true"
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-maroon/15 text-maroon transition-transform duration-200 group-open:rotate-45"
@@ -617,14 +618,15 @@ export default function PartnerLanding() {
                     +
                   </span>
                 </summary>
-                <p className="px-5 pb-5 text-sm leading-relaxed text-ink-soft sm:px-6 sm:pb-6">
-                  {t(faq.a, faq.aHi)}
+                <p className="whitespace-pre-line px-5 pb-5 text-sm leading-relaxed text-ink-soft sm:px-6 sm:pb-6">
+                  {t(faq.answer, faq.answerHi || faq.answer)}
                 </p>
               </details>
             </li>
           ))}
         </Reveal>
       </section>
+      )}
 
       {/* ─── 5. PARTNER ENQUIRY FORM ──────────────────────────────────── */}
       <div className="border-t border-maroon/10 bg-surface-beige-2">

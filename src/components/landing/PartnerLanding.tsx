@@ -1,11 +1,11 @@
 import BhojpatraWorld from "@/components/landing/BhojpatraWorld";
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowRight } from "@/components/icons";
 import { Button } from "@/components/ui";
 import { Icon, type FeatureIcon } from "@/components/landing/LandingParts";
 import LandingFinder from "@/components/landing/LandingFinder";
+import PartnerFaqPanel from "@/components/landing/PartnerFaqPanel";
 import {
   BandStrip,
   ClosingBanner,
@@ -101,12 +101,7 @@ const CHECKLIST: { t: string; d: string; i: FeatureIcon }[] = [
   { t: "Service Cities", d: "Where you can serve", i: "pin" },
 ];
 
-const FAQS = [
-  { q: "Does it cost anything to join?", a: `The joining fee is ${siteStats.joiningFee.value.toLowerCase()}. You can list your business and menu for free.` },
-  { q: "Who sets my prices?", a: "You do. Set your per-plate rates, packages, counters, days off and the notice you need." },
-  { q: "How do I get paid?", a: "Customers pay an advance online when they book. Payouts go to the bank account or UPI you add at sign-up." },
-  { q: "Can I list a venue?", a: "Yes. Venue owners sign up as partners, add their spaces and prices, and go live after our team approves the listing." },
-];
+// FAQs: admin-managed (Content Control → FAQs), rendered by PartnerFaqPanel.
 
 const WHY: { t: string; d: string; i: FeatureIcon }[] = [
   { t: `${siteStats.joiningFee.value} Joining Fee`, d: "List your business free", i: "rupee" },
@@ -228,24 +223,7 @@ export default function PartnerLanding() {
           <Panel title="Keep These Ready to Sign Up">
             <IconGrid items={CHECKLIST} />
           </Panel>
-          <Panel title="Partner Questions, Answered">
-            <div className="divide-y divide-cream rounded-[14px] border border-cream">
-              {FAQS.map((f) => (
-                <details key={f.q} className="group px-3.5 py-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[14px] font-semibold">
-                    {f.q}
-                    <span aria-hidden className="text-[20px] leading-none text-maroon transition group-open:rotate-45">
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-1.5 text-[13px] leading-relaxed">{f.a}</p>
-                </details>
-              ))}
-            </div>
-            <Link href={TALK} className="focus-ring mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-maroon underline underline-offset-4">
-              Another question? Ask our partner team
-            </Link>
-          </Panel>
+          <PartnerFaqPanel talkHref={TALK} />
         </div>
 
         <WhyHow why={WHY} steps={STEPS} />

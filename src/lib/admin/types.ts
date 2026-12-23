@@ -533,11 +533,20 @@ export interface ContentTestimonial {
   visible: boolean;
 }
 
+/** Where an FAQ shows: the chat bubble, /partner, or /partners. */
+export type FaqPlacement = "chat" | "partner" | "partners";
+
 export interface ContentFaq {
   id: string;
   question: string;
   answer: string;
   visible: boolean;
+  questionHi?: string;
+  answerHi?: string;
+  /** Absent on legacy sample rows — those are never shown or listed. */
+  placement?: FaqPlacement;
+  /** Ascending within a placement. */
+  order?: number;
 }
 
 /* ── Reports ─────────────────────────────────────────────────────────────── */

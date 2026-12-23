@@ -11,7 +11,9 @@ import { useLang } from "@/lib/i18n";
 import { useCompareTrayState } from "@/lib/compareTray";
 import { useBookingBarState } from "@/lib/bookingBar";
 import { Button, Chip } from "@/components/ui";
-import { KNOWLEDGE, findAnswer } from "@/lib/assistantKnowledge";
+import { findAnswer } from "@/lib/assistantKnowledge";
+import { usePublicFaqs } from "@/lib/usePublicFaqs";
+import type { PublicFaq } from "@/lib/faqDefaults";
 import { CHAT_TOGGLE_EVENT, announceChatState } from "@/lib/chatLauncher";
 
 /* Bhojpatra contact — mirrors the placeholder in the Footer. Swap for the
@@ -20,15 +22,6 @@ const WHATSAPP_NUMBER = "911234567890";
 
 const waLink = (text: string) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
-
-/* Collapsible FAQ shortcuts — tapping one drops the answer straight into chat.
-   `kb` indexes into KNOWLEDGE so the answer follows the active language. */
-const FAQS: { q: string; qHi: string; kb: number }[] = [
-  { q: "What does it cost?", qHi: "इसकी कीमत क्या है?", kb: 0 },
-  { q: "Which cities do you serve?", qHi: "आप किन शहरों में सेवा देते हैं?", kb: 1 },
-  { q: "How does booking work?", qHi: "बुकिंग कैसे होती है?", kb: 3 },
-  { q: "Are your caterers verified?", qHi: "क्या आपके कैटरर वेरिफाइड हैं?", kb: 4 },
-];
 
 interface Message {
   from: "bot" | "user";
@@ -214,6 +207,9 @@ export default function FloatingChat() {
   ]);
   const [draft, setDraft] = useState("");
   const [faqOpen, setFaqOpen] = useState(false);
+  // Collapsible FAQ shortcuts (admin-managed, Content Control → FAQs) —
+  // tapping one drops the answer straight into chat. Loaded once the chat opens.
+  const faqs = usePublicFaqs("chat", open);
 
   // ── "Request a callback" form ──────────────────────────────────────
   const [phone, setPhone] = useState("");
@@ -308,12 +304,11 @@ export default function FloatingChat() {
     inputRef.current?.focus();
   }
 
-  function askFaq(faq: { q: string; qHi: string; kb: number }) {
-    const k = KNOWLEDGE[faq.kb];
+  function askFaq(faq: PublicFaq) {
     setMessages((prev) => [
       ...prev,
-      { from: "user", text: lang === "hi" ? faq.qHi : faq.q },
-      { from: "bot", text: lang === "hi" ? k.answerHi : k.answer },
+      { from: "user", text: t(faq.question, faq.questionHi || faq.question) },
+      { from: "bot", text: t(faq.answer, faq.answerHi || faq.answer) },
     ]);
     // Collapse the shortcuts once one is picked so the answer takes focus.
     setFaqOpen(false);
@@ -468,17 +463,18 @@ export default function FloatingChat() {
 
           {/* Pinned FAQ quick-replies — stacked above the input, WhatsApp-style.
               Collapsed to a single pill; tapping expands the full list. */}
+          {faqs.length > 0 && (
           <div className="border-t border-cream-3 bg-white px-3 pt-2.5">
             {faqOpen && (
               <div className="animate-rise flex flex-col gap-1.5 pb-2 [animation-duration:0.25s]">
-                {FAQS.map((faq) => (
+                {faqs.map((faq) => (
                   <button
-                    key={faq.q}
+                    key={faq.id}
                     type="button"
                     onClick={() => askFaq(faq)}
                     className="rounded-full border border-cream-3 bg-surface-beige px-4 py-2 text-left text-sm text-ink transition-colors hover:border-maroon hover:bg-cream-2"
                   >
-                    {lang === "hi" ? faq.qHi : faq.q}
+                    {t(faq.question, faq.questionHi || faq.question)}
                   </button>
                 ))}
               </div>
@@ -503,6 +499,7 @@ export default function FloatingChat() {
               </svg>
             </button>
           </div>
+          )}
 
           {/* Input + WhatsApp handoff */}
           <div className="bg-white px-3 pb-3 pt-2.5">

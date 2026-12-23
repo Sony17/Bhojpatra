@@ -2493,45 +2493,9 @@ export const partnerVoices: PartnerVoice[] = [
   },
 ];
 
-export interface PartnerFaq {
-  q: string;
-  qHi: string;
-  a: string;
-  aHi: string;
-}
-
-export const partnerFaqs: PartnerFaq[] = [
-  {
-    q: "How much does it cost to join?",
-    qHi: "जुड़ने में कितना खर्च आता है?",
-    a: "Nothing. Listing is completely free — there is no joining fee, no subscription and no charge for leads. We earn a small commission only on bookings that actually confirm.",
-    aHi: "कुछ नहीं। लिस्टिंग पूरी तरह मुफ़्त है — कोई जॉइनिंग फीस, सब्सक्रिप्शन या लीड शुल्क नहीं। हम केवल पुष्ट होने वाली बुकिंग पर छोटा कमीशन लेते हैं।",
-  },
-  {
-    q: "How quickly do I get verified?",
-    qHi: "वेरिफिकेशन में कितना समय लगता है?",
-    a: "Upload your KYC documents (GST and FSSAI where applicable) and our team typically verifies your profile within 24–48 hours. You go live the moment verification completes.",
-    aHi: "अपने KYC दस्तावेज़ (जहाँ लागू हो GST और FSSAI) अपलोड करें — हमारी टीम आमतौर पर 24–48 घंटों में आपकी प्रोफ़ाइल वेरिफाई कर देती है। वेरिफिकेशन पूरा होते ही आप लाइव हो जाते हैं।",
-  },
-  {
-    q: "When and how do I get paid?",
-    qHi: "भुगतान कब और कैसे मिलता है?",
-    a: "Confirmed bookings turn payable the moment your event completes. Earnings, active payouts, due amounts and dates are all tracked live on your partner dashboard.",
-    aHi: "इवेंट पूरा होते ही पुष्ट बुकिंग भुगतान-योग्य हो जाती है। कमाई, सक्रिय भुगतान, बकाया राशि और तिथियाँ — सब कुछ आपके पार्टनर डैशबोर्ड पर लाइव दिखता है।",
-  },
-  {
-    q: "Who can become a partner?",
-    qHi: "पार्टनर कौन बन सकता है?",
-    a: "Caterers and food vendors, event planners, individual referrers and venue owners. Venue partnerships need a GST number; individual referrers just need a phone number to start.",
-    aHi: "कैटरर और फूड वेंडर, इवेंट प्लानर, इंडिविजुअल रेफरर और वेन्यू मालिक। वेन्यू पार्टनरशिप के लिए GST नंबर चाहिए; इंडिविजुअल रेफरर को शुरू करने के लिए सिर्फ़ फ़ोन नंबर चाहिए।",
-  },
-  {
-    q: "Do I have to work exclusively with Bhojpatra?",
-    qHi: "क्या मुझे सिर्फ़ Bhojpatra के साथ ही काम करना होगा?",
-    a: "No. There is no lock-in and no exclusivity clause — keep serving your own clients and channels. Bhojpatra simply becomes one more source of quality bookings.",
-    aHi: "नहीं। कोई लॉक-इन या एक्सक्लूसिविटी शर्त नहीं है — अपने क्लाइंट और चैनल पहले की तरह चलाते रहें। Bhojpatra बस क्वालिटी बुकिंग का एक और ज़रिया बन जाता है।",
-  },
-];
+// Partner FAQs now live with the other built-in FAQs (admin-editable via
+// Content Control → FAQs); re-exported here for existing imports.
+export { partnerFaqs, type PartnerFaq } from "@/lib/faqDefaults";
 
 /* ───────────────────────────────────────────────────────────────────────
    VENDOR DASHBOARD — booking requests, calendar, earnings, notifications.

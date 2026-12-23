@@ -20,6 +20,8 @@ import PagesTab from "./PagesTab";
 import ContactInfoTab from "./ContactInfoTab";
 import HomePageTab from "./HomePageTab";
 import StallTilesTab from "./StallTilesTab";
+import FaqsTab from "./FaqsTab";
+import { useLang } from "@/lib/i18n";
 
 const TABS: TabItem[] = [
   { id: "home", label: "Home Page" },
@@ -30,21 +32,24 @@ const TABS: TabItem[] = [
 ];
 
 export default function ContentManager() {
+  const { t } = useLang();
   const [tab, setTab] = useState("home");
+  const tabs: TabItem[] = [...TABS, { id: "faqs", label: t("FAQs", "FAQ") }];
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin Panel"
         title="Content Control"
-        subtitle="Edit the home page, site pages, contact details, Single Stall tile photos, customer reviews and home-page testimonials."
+        subtitle="Edit the home page, site pages, contact details, Single Stall tile photos, customer reviews, home-page testimonials and FAQs."
       />
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
+      <Tabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === "home" && <HomePageTab />}
       {tab === "pages" && <PagesTab />}
       {tab === "contact" && <ContactInfoTab />}
       {tab === "stalls" && <StallTilesTab />}
       {tab === "testimonials" && <TestimonialsTab />}
+      {tab === "faqs" && <FaqsTab />}
     </div>
   );
 }

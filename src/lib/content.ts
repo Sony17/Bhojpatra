@@ -17,6 +17,16 @@ import {
   contentBanners as SEED_BANNERS,
   contentFaqs as SEED_FAQS,
 } from "@/lib/admin/mockData";
+import {
+  defaultFaqRecords,
+  faqSeedMarker,
+  isFaqPlacement,
+  isPlacedFaq,
+  loadPublicFaqs,
+  needsFaqSeed,
+  type PublicFaq,
+} from "@/lib/faqDefaults";
+import type { FaqPlacement } from "@/lib/admin/types";
 
 export type ContentKind = "banner" | "testimonial" | "faq";
 
@@ -45,8 +55,13 @@ export function newContentId(kind: ContentKind): string {
   return `${ID_PREFIX[kind]}-${randomUUID().slice(0, 6).toUpperCase()}`;
 }
 
-export function getContent(id: string): Promise<ContentRecord | null> {
-  return store.get(id);
+/** One content item by id. FAQ rows without a placement (old sample rows and
+ *  the seed marker) are treated as not found, so the [id] routes can never
+ *  read, edit, publish or delete them. */
+export async function getContent(id: string): Promise<ContentRecord | null> {
+  const rec = await store.get(id);
+  if (rec && rec.kind === "faq" && !isPlacedFaq(rec)) return null;
+  return rec;
 }
 
 export function upsertContent(rec: ContentRecord): Promise<void> {
@@ -70,9 +85,44 @@ export async function ensureSeededContent(): Promise<ContentRecord[]> {
   return seeded;
 }
 
+/**
+ * One-time FAQ seed. `ensureSeededContent` only seeds an empty table, so on a
+ * live database the built-in FAQs are copied in here instead: while no FAQ row
+ * has a placement, upsert the 13 defaults under stable ids. Idempotent (same
+ * ids every time) and never touches legacy rows (they keep no placement).
+ */
+export async function ensureFaqSeed(
+  rows: ContentRecord[],
+  upsertMany: (recs: ContentRecord[]) => Promise<void> = (recs) => store.upsertMany(recs),
+): Promise<ContentRecord[]> {
+  const faqs = rows.filter((r): r is Extract<ContentRecord, { kind: "faq" }> => r.kind === "faq");
+  if (!needsFaqSeed(faqs)) return rows;
+  const seeded: ContentRecord[] = [
+    ...defaultFaqRecords().map((f) => ({ kind: "faq" as const, ...f })),
+    { kind: "faq" as const, ...faqSeedMarker() },
+  ];
+  await upsertMany(seeded);
+  const ids = new Set(seeded.map((r) => r.id));
+  return [...rows.filter((r) => !ids.has(r.id)), ...seeded];
+}
+
+/** Every content item of a kind. FAQ rows without a placement (old sample
+ *  rows) are left in the table but never returned. */
 export async function readContent(kind?: ContentKind): Promise<ContentRecord[]> {
-  const rows = await ensureSeededContent();
+  let rows = await ensureSeededContent();
+  if (!kind || kind === "faq") rows = await ensureFaqSeed(rows);
+  rows = rows.filter((r) => r.kind !== "faq" || isPlacedFaq(r));
   return kind ? rows.filter((r) => r.kind === kind) : rows;
+}
+
+/** The public FAQ list for one place (visible, ordered, no admin fields);
+ *  falls back to the built-in FAQs if the store fails. */
+export function readPublicFaqs(
+  placement: FaqPlacement,
+): Promise<{ items: PublicFaq[]; fallback: boolean }> {
+  return loadPublicFaqs(placement, async () =>
+    (await readContent("faq")).filter((r) => r.kind === "faq"),
+  );
 }
 
 export interface ContentValidation {
@@ -128,17 +178,41 @@ export function validateContent(
     return { ok: true, value: out };
   }
 
-  // faq
+  // faq — every message is bilingual ("English / हिंदी") for the admin form.
   const out: Partial<ContentFaq> = {};
-  if (body.question !== undefined || !partial) {
-    if (!need(body.question))
-      return { ok: false, error: "A question is required." };
-    out.question = str(body.question);
+  const text = (
+    key: "question" | "questionHi" | "answer" | "answerHi",
+    max: number,
+    missing: string,
+    tooLong: string,
+  ): string | null => {
+    if (body[key] === undefined && partial) return null;
+    if (!need(body[key])) return missing;
+    const v = str(body[key]);
+    if (v.length > max) return tooLong;
+    out[key] = v;
+    return null;
+  };
+  const err =
+    text("question", 200, "A question is required. / सवाल ज़रूरी है।",
+      "Keep the question under 200 characters. / सवाल 200 अक्षरों से छोटा रखें।") ??
+    text("questionHi", 200, "A Hindi question is required. / हिंदी में सवाल ज़रूरी है।",
+      "Keep the Hindi question under 200 characters. / हिंदी सवाल 200 अक्षरों से छोटा रखें।") ??
+    text("answer", 1000, "An answer is required. / जवाब ज़रूरी है।",
+      "Keep the answer under 1000 characters. / जवाब 1000 अक्षरों से छोटा रखें।") ??
+    text("answerHi", 1000, "A Hindi answer is required. / हिंदी में जवाब ज़रूरी है।",
+      "Keep the Hindi answer under 1000 characters. / हिंदी जवाब 1000 अक्षरों से छोटा रखें।");
+  if (err) return { ok: false, error: err };
+  if (body.placement !== undefined || !partial) {
+    if (!isFaqPlacement(body.placement))
+      return { ok: false, error: "Choose where this FAQ shows. / FAQ कहाँ दिखे, चुनें।" };
+    out.placement = body.placement;
   }
-  if (body.answer !== undefined || !partial) {
-    if (!need(body.answer))
-      return { ok: false, error: "An answer is required." };
-    out.answer = str(body.answer);
+  if (body.order !== undefined) {
+    const o = Number(body.order);
+    if (typeof body.order !== "number" || !Number.isFinite(o))
+      return { ok: false, error: "Invalid order. / गलत क्रम।" };
+    out.order = o;
   }
   if (body.visible !== undefined || !partial) out.visible = Boolean(body.visible);
   return { ok: true, value: out };
